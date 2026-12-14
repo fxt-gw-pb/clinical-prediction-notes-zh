@@ -1,0 +1,250 @@
+\compstart{Riley 等 2021}{惩罚与收缩方法会产生不可靠的临床预测模型，样本量较小时尤其如此}{Penalization and shrinkage methods produced unreliable clinical prediction models especially when sample size was small}
+
+\begin{supnote}[导读]
+第 13 章说明收缩与惩罚平均而言能减轻过拟合。本文与文末摘译的 Van Calster 等（2020）补充了另一面：收缩因子和惩罚参数本身也要由开发数据估计，样本量小时估计误差很大，落到\textbf{某一个}具体数据集上，所得模型仍可能校准很差。因此收缩不能代替足够的样本量。
+\begin{itemize}
+  \item \textbf{对应主线}：13.2 节（均匀收缩）、13.3 节（惩罚极大似然与 Firth 回归）、13.4、13.5 节（lasso、弹性网）和 13.6 节（收缩后的性能，表 13.3 只列均值）。样本量计算见第 25 章。
+  \item \textbf{记号与术语}：本文的均匀收缩因子记作 $S$，原书记作 $s$；$p$ 是候选预测因子的参数个数；$R^2_{\mathrm{app}}$ 是表观 Cox--Snell $R^2$；$\alpha^*$ 是收缩后重新估计的截距。附录中弹性网的 $L_2$ 惩罚系数写作 $(1-\alpha)$，原书 13.5.1 节写作 $(1-\alpha)/2$。
+  \item \textbf{阅读顺序}：先看第 1 节和 2.1 节，分清“平均有效”与“单次可靠”；再看 3.1、3.2 节的三个实例（原文图 1、图 2）和 3.3 节的模拟（原文图 3）；最后看 4.1 节的建议与文末摘译。
+\end{itemize}
+\end{supnote}
+
+\compsub{1}{引言}
+
+在医疗实践中，诊断与预后常借助统计模型预测个体的患病状态或结局发生情况（Riley 等 2019c）。这类模型统称为临床预测模型（Steyerberg 2009），通常在多变量回归框架（如 logistic 回归、生存回归或线性回归）下开发，通过给定多个变量（即预测因子）的取值，给出个体结局概率（针对二分类或事件发生时间结局）或结局数值（针对连续结局）的预测方程。
+
+在特定数据集上估计回归模型时，研究者常采用传统估计技术，尤其是普通最小二乘法（OLS）或标准极大似然估计（MLE）。然而，这类方法所得模型方程容易对开发数据集产生过拟合，应用于新个体时会给出过于极端的预测，即部分预测结局值偏离总体均值过远。例如，在开发 logistic 回归模型时采用标准极大似然估计，可能导致低风险个体的预测概率过于接近 0，高风险个体的预测概率过于接近 1。随着开发数据样本量减小、候选预测因子数量增加，以及（针对二分类或事件发生时间结局）结局事件数减少，过拟合问题通常会加剧。
+
+为解决过拟合问题，学界提出了多种惩罚与收缩方法，包括基于自助法（bootstrap）估计的均匀收缩、岭回归、最小绝对收缩和选择算子（lasso）以及弹性网（Tibshirani 1996；Hoerl 与 Kennard 1970a, 1970b；Zou 与 Hastie 2005）。惩罚技术将估计出的预测因子效应——即比值比、危险率比（《生存分析》讲义译作“风险比”）或均数差——向无效值方向收缩（实际上是引入了偏倚）。与标准估计方法相比，这种做法能够降低模型在新个体上预测值的方差，从而减小预测的均方误差。例如，在 logistic 回归模型中，惩罚方法会将预测因子效应（比值比）向 1 收缩，使新个体预测概率的变异更小，即远离 0 和 1、向数据集的总体结局概率靠拢。
+
+因此，惩罚技术常获推荐为预测模型开发的核心工具（Tibshirani 1996；Ambler 等 2012；Pavlou 等 2015；Steyerberg 等 2001a；Copas 1983, 1997；Van Houwelingen 2001），尤其适用于有效样本量较小、标准方法潜在过拟合幅度较大的情形（Steyerberg 等 2001b）。例如，Pavlou 等（2015）总结称“惩罚回归是一种灵活的收缩方法，在每变量事件数（EPV）较低（$< 10$）时有效”；Ambler 等（2012）亦指出，“模拟研究中岭回归与 lasso 的表现表明，只要审慎操作，即便在 EPV 低至 2.5 时也有可能开发风险模型”。面对此类建议，作者担心应用研究者可能将惩罚方法视为“无条件许可”（carte blanche），
+以为无论手头开发数据集的规模多小，都能借此可靠地开发预测模型。然而，既有模拟研究已提示，惩罚方法尽管在平均意义上确有成效，但在用于模型开发的某个具体数据集上仍可能失效（Van Houwelingen 2001；Van Calster 等 2020）。
+
+本文在既有统计学文献（Van Houwelingen 2001；Van Calster 等 2020）的基础上，面向更广泛的读者剖析这一问题。下文通过应用实例与图形展示说明：惩罚回归中的收缩因子与调节参数在估计时往往伴随巨大的不确定性；随着有效样本量降低——即相对候选预测因子数量，开发数据集中的研究对象数或事件数减少（Riley 等 2019a, 2019b, 2020）——这一问题会愈发严重，并在模型应用于新个体时导致校准不良与性能下降。本文以血压预测为例展示该问题对个体预测值的影响，并结合解析推导与模拟研究加以印证。第 2 节介绍研究方法，第 3 节报告应用实例与模拟研究结果，第 4 节展开讨论并提出实践建议。
+
+\compsub{2}{方法}
+
+本节依次介绍用于预测模型开发的惩罚方法，以及用于评估其表现的应用实例与模拟研究设计。
+
+\compsub{2.1}{收缩与惩罚方法}
+
+最简便的惩罚方法，是用一个均匀（线性且全局的）收缩因子 $S$ 收缩标准（未惩罚）极大似然估计所得的预测因子效应。例如，在 logistic 回归模型中，施加均匀收缩后的修正预测方程为
+\[
+  \ln\!\left(\frac{\hat{p}_i}{1 - \hat{p}_i}\right) = \alpha^* + S\bigl(\hat{\beta}_1 X_{1i} + \hat{\beta}_2 X_{2i} + \hat{\beta}_3 X_{3i} + \cdots\bigr),
+\]
+其中 $S$ 为介于 0 与 1 之间的收缩值，用于对标准极大似然估计得到的各预测因子效应（$\hat{\beta}_1, \hat{\beta}_2, \dots$）作均匀缩放；$\alpha^*$ 为确定并施加 $S$ 后重新估计的截距，用以保证整体校准正确（即预测概率的均值等于观测事件的总体比例\footnote{译注：原文误作“预测概率之和”。}）。
+
+真实的 $S$ 是使模型在开发数据集所抽自的同一总体中预期均方预测误差达到最小的取值。但 $S$ 是未知参数，必须通过数据估计，例如采用 Van Houwelingen 与 Le Cessie（1990）提出的启发式闭式解（见附录），
+或采用文献所述的自助法程序（Riley 等 2019c；Steyerberg 2009；Harrell 2015；Moons 等 2015）。Riley 等（2019b）证明，$S$ 的启发式估计依赖于表观 Cox--Snell $R^2$（记作 $R^2_{\mathrm{app}}$，用于衡量模型在开发数据集中解释的方差比例；Cox 与 Snell 1989）。
+
+除了在标准极大似然估计之后施加估计后均匀收缩，另一类方法在模型估计过程中直接施加惩罚（Van Houwelingen 2001）。本文聚焦三种常用的惩罚回归方法：岭回归（Hoerl 与 Kennard 1970a, 1970b）、lasso（Tibshirani 1996）与弹性网（Zou 与 Hastie 2005）。这类方法在目标函数中加入惩罚项 $\lambda\,\mathrm{pen}(\beta)$，其中 $\mathrm{pen}(\beta)$ 为特定的惩罚函数，$\lambda$ 为控制收缩强度的非负调节参数（各方法惩罚项的具体形式见附录）。当 $\lambda = 0$ 时不施加收缩，等价于使用标准极大似然估计拟合模型（如 logistic 回归）。弹性网与 lasso 的惩罚形式可将部分预测因子效应精确收缩为零，从而实现变量剔除；岭回归的惩罚项则使许多预测因子系数接近零，但不会精确等于零。
+
+与均匀收缩因子 $S$ 类似，调节参数 $\lambda$ 的真值是使模型在目标总体中的均方预测误差最小化的取值。由于 $\lambda$ 未知，实际建模中常从开发数据集出发，借助 $K$ 折交叉验证、重复 $K$ 折交叉验证或自助法 $K$ 折交叉验证来估计（Fu 等 2005）。
+调节参数 $\lambda$ 估计的不确定性越大，模型实际预测准确性的不确定性也随之增大（Roberts 与 Nowak 2014）。
+
+\compsub{2.2}{阐明均匀收缩估计不确定性的应用实例}
+
+下文采用三个连续结局预测模型，展示均匀收缩方法及 $S$ 估计值潜在的不确定性。首先，构建两个用于预测高血压患者 1 年后收缩压（SBP）的模型。开发数据集取自 Riley 等（2013）研究的子集；为对比不同 $R^2_{\mathrm{app}}$ 水平下的表现，分别在心血管疾病（CVD）低风险人群（模型 A，262 名无合并症患者）和高风险人群（模型 B，253 名有合并症患者）中建立模型。建模纳入 7 项基线测量的预测因子：收缩压（mmHg）、舒张压（DBP，mmHg）、体质指数（BMI，$\mathrm{kg/m^2}$）、年龄（岁）、性别（女 $= 0$，男 $= 1$）、当前吸烟（是 $= 1$，否 $= 0$）以及降压治疗（是 $= 1$，否 $= 0$）。
+
+其次，采用 654 名儿童的数据建立模型 C，利用 4 项预测因子——年龄（岁）、身高（英寸）、性别（女 $= 0$，男 $= 1$）和当前吸烟（是 $= 1$，否 $= 0$）——预测经自然对数变换的用力呼气容积（FEV，单位：升）。
+该数据集获自 \url{http://biostat.mc.vanderbilt.edu/DataSets}，原始出处为 Rosner（1999）。
+
+\compsub{2.3}{检验调节参数估计不确定性的模拟研究}
+
+下面说明考察各类惩罚方法不稳定程度的模拟研究设计。相应 R 代码公开于 \url{https://github.com/gscollins1973}。
+
+\compsub{2.3.1}{情景设定}
+
+研究共设置 10 种模拟情景。所有情景的结局事件比例均固定为 0.5（50\%），样本量从 $N = 100$ 递增至 $N = 1000$（步长 100），对应的每参数事件数
+从 2.5（$N = 100$，50 例事件）增至 25（$N = 1000$，500 例事件）。这些情景是务实选取的结果，以覆盖一定范围的每参数事件数，并与已有文献（Van Houwelingen 2001；Van Calster 等 2020）的设定有所区别，但并不能涵盖所有可能的模型开发场景。
+
+\compsub{2.3.2}{数据生成}
+
+每种情景均生成 500 份对应样本量的数据集。每份数据集包含一个二分类结局和 20 个连续预测因子。首先，从均值为 0、方差为 1 的多元正态分布生成 20 个连续预测因子，其中包含 5 个弱相关的真实预测因子（两两相关系数均为 0.1）和 15 个互不相关的噪声预测因子（两两相关系数均为 0）。随后，在全部 20 个预测因子的条件下，按预设的底层 logistic 回归模型生成真实结局 $Y$（具体方程见附录）。
+
+\compsub{2.3.3}{模型开发}
+
+在每种情景的 500 份模拟数据集中，均基于全部 20 个预测因子采用六种方法拟合 logistic 回归模型：三种惩罚回归方法（岭回归、弹性网与 lasso）、两种均匀收缩方法（启发式收缩与自助法收缩），以及作为对照的标准（未惩罚）回归。岭回归、弹性网与 lasso 的调节参数 $\lambda$ 均通过 R 语言 \code{glmnet} 包的 \code{cv.glmnet} 函数执行 5 折交叉验证、以最小化偏差为准则确定（Friedman 等 2010）。除 5 折交叉验证外，研究还考察了在岭回归中引入自助法能否提升稳定性：在 200 个自助样本中，对每个自助样本分别用 5 折交叉验证选择调节参数，并取 200 个自助样本所得 $\lambda$ 的中位数用于构建最终模型。
+
+\compsub{2.3.4}{模型验证}
+
+为评估各开发模型的预测性能，按完全相同的数据生成机制构造了一份大型独立验证数据集（$N = 5000$，含 2500 例结局事件），其有效样本量远高于预测模型外部验证通常建议的 100 至 250 例事件（Collins 等 2016；Van Calster 等 2016）。在验证数据集中计算每个开发模型的 $c$ 指数、Nagelkerke $R^2$、整体校准（CITL）以及校准斜率。
+
+\compsub{2.3.5}{模拟结果汇总}
+
+在每种情景下，针对各类建模方法（如均匀收缩、lasso、弹性网、岭回归），重点总结 500 个开发模型的平均性能，尤其关注模型性能在 500 次重复间的变异性，以及调节参数估计值的变异性，并以箱线图展示各情景的结果。
+
+\compsub{3}{结果}
+
+本节报告应用实例与模拟研究的主要发现。
+
+\compsub{3.1}{均匀收缩估计的不确定性：应用实例结果}
+
+考察第 2.2 节引入的三个连续结局预测模型。原文表 1 列出了对应的未惩罚普通最小二乘方程，涵盖 $R^2_{\mathrm{app}}$ 较低（模型 A，0.23）、中等（模型 B，0.56）和较高（模型 C，0.81）三种情形，并给出 1000 次自助重抽样所得均匀收缩因子 $S$ 的均值估计及其 95\% 置信区间（取自助样本估计值的第 2.5 与第 97.5 百分位数）。1000 个自助样本的均值是对真实 $S$ 的“最佳点估计”，而这 1000 个数值的分布宽度则反映了该估计的不确定性：分布越窄，越有把握认为均值估计适宜；分布越宽，均值估计就越可能大幅偏离目标总体的真实 $S$。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{原文表 1}\quad 三个线性回归预测模型的性能汇总与自助法均匀收缩估计}
+  \footnotesize
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lp{2.7cm}p{5.6cm}ccp{2.8cm}}
+    \toprule
+    模型 & 结局 & 普通最小二乘估计所得模型方程（未收缩） & 患者数／预测因子参数数 & $R^2_{\mathrm{app}}$ & 1000 次自助样本估计的均匀收缩因子 $S$（95\% 置信区间） \\
+    \midrule
+    A & 收缩压（SBP）（CVD 低风险人群） & $28.10 + 0.46\times\text{SBP} + 0.41\times\text{DBP} + 0.013\times\text{BMI} + 0.45\times\text{age} - 2.05\times\text{sex} - 17.81\times\text{treat} - 2.08\times\text{smoker}$ & $262/7 = 37$ & $0.23$ & $0.94$（$0.77$ 至 $1.18$） \\[4pt]
+    B & 收缩压（SBP）（CVD 高风险人群） & $-12.69 + 0.94\times\text{SBP} + 0.21\times\text{DBP} - 0.001\times\text{BMI} + 0.06\times\text{age} + 1.72\times\text{sex} - 1.04\times\text{treat} + 0.17\times\text{smoker}$ & $253/7 = 36$ & $0.56$ & $0.98$（$0.87$ 至 $1.10$） \\[4pt]
+    C & $\ln(\text{FEV})$ & $-2.07 + 0.02\times\text{age} + 0.04\times\text{height} + 0.03\times\text{sex} + 0.05\times\text{smoker}$ & $654/4 = 164$ & $0.81$ & $1.00$（$0.96$ 至 $1.04$） \\
+    \bottomrule
+  \end{tabular}}
+  \par\smallskip
+  {\small\raggedright 注：DBP 为舒张压，BMI 为体质指数，CVD 为心血管疾病，FEV 为用力呼气容积。\par}
+\end{table}
+
+在完整开发数据集中，模型 A 的 $R^2_{\mathrm{app}}$ 最小（0.23），含 7 个预测因子参数，其自助法均匀收缩均值估计为 $S = 0.94$。由于平均每个预测因子参数对应 37 名患者，该点估计反映出过拟合程度较低。尽管如此，自助法所得 $S$ 的取值范围依然相当宽，95\% 的数值落在 0.77 至 1.18 之间，说明研究者对实际（真实）收缩因子应当取何值并无充分把握。因此，即便在预期过拟合较轻的实例中，仅凭手头数据集也难以准确确定真实收缩因子。原文图 1A 显示，随着开发数据集患者人数减少、$S$ 的均值估计向零移动，$S$ 的估计不确定性进一步扩大。例如，仅随机抽取 100 名患者重新拟合模型 A 时，$S$ 的自助法均值降至 0.82，95\% 的估计值分布在 0.52 至 1.27 之间；若样本量进一步缩减至 50 人，$S$ 的均值降至 0.78，95\% 区间展宽至 0.43 至 1.21。可见，模型所需收缩力度越大，收缩因子本身的不确定性也越大。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.54]{C13-orig-1.jpg}
+  \caption*{\textbf{原文图 1}\quad 在不同开发样本量下，基于 1000 个自助样本估计的模型 A、B、C（见原文表 1）均匀收缩因子 $S$ 的均值与 95\% 置信区间。曲线由 lowess 平滑器拟合生成。}
+\end{figure}
+
+再看模型 B，该模型同样基于 7 个预测因子与相近的样本量（253 人）构建，但在完整开发数据集上具有高得多的 $R^2_{\mathrm{app}}$（0.56），其收缩均值估计（0.98）更接近 1，$S$ 的取值区间也更窄（95\% 置信区间：0.87 至 1.10）。通过逐例随机剔除个体来缩减样本量并重复建模，可见 $S$ 的自助法均值再次下降、观测区间随之展宽（原文图 1B），在样本量低于 100 人时尤为明显。例如，样本量仅为 50 人时，$S$ 的均值估计降至 0.84，95\% 的自助估计值分布在 0.52 至 1.10 之间。
+
+模型 C 在完整开发数据集上的 $R^2_{\mathrm{app}}$ 高达 0.81，远超模型 A 与模型 B。其收缩均值估计为 1，95\% 置信区间极窄（0.96 至 1.04，见原文图 1C），表明有充分证据无需对预测因子效应施加收缩。鉴于该模型仅含 4 个预测因子参数却有 654 名儿童，这一结果符合预期。即便仅随机抽取 20 名儿童构建模型，$S$ 的均值估计仍接近 1，95\% 置信区间依然较窄（约 0.9 至 1.1）。
+
+上述三个实例揭示出一条规律：当 $S$ 的估计值越接近 1——即过拟合担忧越轻时，$S$ 的估计不确定性越小；而当 $R^2_{\mathrm{app}}$ 越接近 1 时，$S$ 的估计值越接近 1（附录给出了这一关系的解析说明）。然而，大多数临床预测模型的 $R^2_{\mathrm{app}}$ 并不接近 1。特别是针对二分类与事件发生时间结局，Cox--Snell $R^2_{\mathrm{app}}$ 的理论上限严格小于 1，实际取值往往远低于 1（Riley 等 2019b）。因此，在 logistic 回归和 Cox 回归等模型中，尤其是在样本量小且预测因子参数多时，均匀收缩因子的估计值往往远离 1 而偏向 0。
+
+\compsub{3.2}{精确估计收缩因子的重要性：模型 A 的示例}
+
+为说明精确估计 $S$ 的实际意义，对原文表 1 中的模型 A 施加均匀收缩以修订预测方程。基于 262 名患者的完整开发数据集，自助法给出的 $S$ 估计值为 0.94，95\% 置信区间为 0.77 至 1.18（原文表 1）。分别取区间下限 0.77 与上限 1.18 对模型施加收缩并比较个体预测值，可见大多数患者的收缩压预测差值在 7--8 mmHg 以内，仅有 7 例（2.7\%）患者的绝对差值超过 10 mmHg（原文图 2A\footnote{译注：按图 2A 的直方柱计数，绝对差值超过 10 mmHg 者至多 3 例，与正文不符。}）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{C13-orig-2.jpg}
+  \caption*{\textbf{原文图 2}\quad 采用自助法所得收缩因子 $S$ 的 95\% 置信区间下限与上限分别修订模型 A 时，个体收缩压（SBP）预测值之差（mmHg）：（A）基于 262 名患者开发模型；（B）基于 50 名患者开发模型。}
+\end{figure}
+
+随后，将开发数据集随机缩减至 50 名患者并重新估计模型 A 方程。受样本量减小影响，自助法估计的 $S$ 降至 0.78，95\% 置信区间显著展宽至 0.43 至 1.21。对比分别施加 0.43 与 1.21 收缩因子后的个体预测结果，差值分布较全样本时大幅加宽：此时有 10 例（20\%\footnote{译注：原文作 25\%；样本为 50 例，$10/50=20\%$。}）
+患者的预测绝对差值超过 10 mmHg，其中 3 例甚至超过 15 mmHg（原文图 2B）。由此可见，收缩因子的估计不确定性越大，个体预测值的不确定性也越大，模型预测在临床实践中越难以令人信赖。
+
+\compsub{3.3}{均匀收缩与惩罚回归方法的不确定性：模拟研究结果}
+
+本节基于模拟研究，讨论拟合均匀收缩、岭回归、lasso 与弹性网等惩罚回归模型时产生的不确定性。
+
+\compsub{3.3.1}{自助法与启发式均匀收缩估计量 $S$ 的不确定性比较}
+
+在均匀收缩方法中，模拟结果印证了应用实例中的发现：过拟合越严重（即 $S$ 越远离 1 而靠近 0），均匀收缩因子估计值的变异性越大（见原文补充材料图 S1）。此外，当开发样本量较小且所需收缩力度较大（$S < 0.8$）时，自助法估计的 $S$ 变异性明显小于启发式收缩公式估计的 $S$（原文补充材料图 S1）。当开发样本量较大、所需收缩较轻（$S > 0.8$）时，自助法与启发式公式所得 $S$ 估计值的分布则十分接近。这再次表明，在过拟合较轻（即 $S$ 接近 1）的情形下，$S$ 的估计值更为稳定。
+
+\compsub{3.3.2}{调节参数估计的不确定性与预测模型性能}
+
+原文图 3A 展示了三种惩罚回归方法在各模拟情景下调节参数 $\lambda$ 估计值的变异性。对所有三种方法而言，样本量越小，$\lambda$ 估计值的不确定性越大。在岭回归中，相比标准 5 折交叉验证，采用自助法 5 折交叉验证降低了 $\lambda$ 估计的变异性（原文补充材料图 S5）。此外，5 折交叉验证与 10 折交叉验证之间的差异微乎其微（原文补充材料表 S1--S3）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.85]{C13-orig-3.jpg}
+  \caption*{\textbf{原文图 3}\quad 不同开发样本量下多种方法在（A）调节参数估计值（$\lambda$）与（B）大型验证集预测性能上的中位数（短横线）及散点分布。每种样本量均按第 2.3 节所述模拟 500 份数据集，逐一拟合各类模型以估计调节参数（A）并验证预测性能（B）。图（B）中的长水平线表示大样本性能值。CITL 为整体校准；各样本量分组内的水平分散仅为便于展示而施加的随机抖动；启发式收缩与自助法收缩不改变预测值的排序，其 $c$ 指数与极大似然估计完全相同，故未单独绘出。}
+\end{figure}
+
+更重要的是，原文图 3B 表明，$\lambda$ 估计值的变异性越大，所开发模型在大型验证数据集上预测性能的变异性也越大（另见原文补充材料图 S2、S3、S5）。即便采用表现最佳的建模方法，只要开发样本量较小，模型在验证集上的预测性能仍存在巨大波动。尤其是校准斜率：各类方法在验证集上的校准斜率均波动剧烈，且常常显著偏离 1（即出现校准不良），在最小样本量下部分方法的校准斜率取值范围甚至宽达约 0 至 5（原文图 3B）。因此，尽管设计初衷是克服过拟合，各类惩罚与收缩方法并不能提供“无条件许可”，无法确保所得模型在新个体中可靠适用。
+
+只有具备较大的开发样本量，才能同时缩小 $\lambda$ 估计值与验证集预测性能的变异性，从而使惩罚和收缩方法产出适合临床实践的可靠模型——随着开发样本量增大，各方法在独立验证数据上的校准斜率愈发稳定地集中在 1 附近。在这一情形下，不同惩罚与收缩方法的表现相近（原文图 3B 及原文补充材料图 S5），校准斜率均值接近 1，变异范围亦较为合理（如 0.8 至 1.2）。与此同时，Nagelkerke $R^2$、$c$ 指数与整体校准等其余指标也更为稳定（原文图 3B）；可以预期，积分校准指数（ICI）
+或估计校准指数（ECI）等其他校准指标同样如此（Austin 与 Steyerberg 2019；Van Hoorde 等 2014）。
+
+\compsub{4}{讨论}
+
+本研究的结果凸显了预测模型开发中使用惩罚方法时，收缩因子与调节参数估计值可能面临的巨大不确定性。尽管惩罚方法因在平均意义上优于标准估计方法而备受推崇，但在某个具体数据集上，它们可能并不可靠。问题最突出的情形是开发数据集的有效样本量较小，且所建模型的 $R^2_{\mathrm{app}}$ 远低于 1——这恰恰是二分类与事件发生时间结局预测模型的常态（Riley 等 2019b）。此类不确定性可能导致模型应用于开发样本之外的新个体时出现严重的预测校准不良。
+
+本研究的局限在于模拟情景出于务实考量而设定，未能囊括所有可能的数据结构与建模环境。不过，本文发现与 Van Houwelingen（2001）和 Van Calster 等（2020）的相关模拟研究相互印证。在此基础上，本文采用了不同的模拟设定，额外考察了相比普通 $K$ 折交叉验证，重复 $K$ 折交叉验证与自助法 $K$ 折交叉验证能否缩小调节参数估计的不确定性及其对模型性能变异的影响，并结合解析论证与应用实例面向更广泛的读者阐明了这一机制。
+
+\compsub{4.1}{建议}
+
+当开发数据集存在较大的潜在过拟合风险时，对真实惩罚力度的估计不确定性往往极高，因此惩罚方法实际上无法保证改善模型在新个体中的校准。恰恰在最需要惩罚方法的情形下，这些方法最容易失效。为此，本文建议研究者应在有效样本量足够大、预期所需收缩与惩罚幅度较小的条件下应用惩罚方法开发预测模型。在近期的样本量计算指南（Riley 等 2019a, 2019b, 2020）中，研究者可设定目标均匀收缩因子不低于 0.9（即将全局收缩幅度控制在 10\% 以内）来确定所需最小样本量。在此条件下，收缩与调节参数的估计不确定性较窄，所得模型在新个体中更可能保持可靠与良好校准。原文图 1 支持这一判断：当样本量达到使 $S$ 的均值估计落在 0.9 至 1.0 之间时，自助法所得 $S$ 的观测区间较为合理；反之，一旦 $S$ 的估计值低于 0.9，自助估计值的变异性便可能急剧扩大。需注意的是，即便 $S$ 的点估计接近或高于 0.9，某些应用中的不确定性仍可能出人意料地大（例如原文表 1 中模型 A 的置信区间）。此外，样本量还应足以精确估计模型的总体拟合优度及截距等关键参数（Riley 等 2019a, 2019b, 2020）。
+
+另一项重要发现是，在较小样本量下，采用自助法估计收缩参数所得变异性低于其他方法（包括启发式均匀收缩估计和基于 $K$ 折交叉验证的惩罚回归调节参数估计）。不过，在样本量较大时，各方法在收缩估计变异性及后续验证性能方面表现相近。因此，当样本量充足时，本文所考察的任意一种惩罚或收缩方法均可采用，其表现大体相当，且均优于未惩罚回归——除非样本量极大且 $R^2_{\mathrm{app}}$ 很高（如模型 C 所示）。
+
+\compsub{4.2}{小结}
+
+总之，不应将惩罚与收缩方法视作解决预测模型开发中有效样本量不足的方案。建议最好在开发数据集足够大时应用这类方法，以最大限度降低过拟合风险、提升模型参数（包括收缩因子与调节参数）的估计精密度，从而为临床实践提供更为稳健的预测模型。
+
+\compsub{附录}{收缩方法公式与模拟设定的补充说明}
+
+原文在线附录给出了正文引用的关键数学表达式与模拟生成方程。第一，Van Houwelingen 与 Le Cessie（1990）提出的启发式收缩因子定义为
+\[
+  S_{\mathrm{VH}} = 1 - \frac{p}{\mathrm{LR}},
+\]
+其中 $p$ 为全部候选预测因子所消耗的总参数个数（涵盖建模时考察过的所有变量），$\mathrm{LR}$ 为模型的似然比卡方统计量。Riley 等（2019b）将其改写为表观 Cox--Snell $R^2$ 的函数形式：
+\[
+  S_{\mathrm{VH}} = 1 + \frac{p}{n \ln(1 - R^2_{\mathrm{app}})}.
+\]
+该式表明，在给定样本量 $n$ 与参数个数 $p$ 时，随着 $R^2_{\mathrm{app}}$ 由 1 趋向 0，$S_{\mathrm{VH}}$ 向 0 加速下降：当 $S_{\mathrm{VH}} < 0.8$ 时，$R^2_{\mathrm{app}}$ 的微小变动即可引发 $S_{\mathrm{VH}}$ 剧烈变化；而在 $S_{\mathrm{VH}} > 0.9$ 的区域，曲线相对平缓。这从解析上解释了为何 $S$ 越接近 1（过拟合越轻），其估计不确定性越小。
+
+第二，惩罚回归的对数似然一般写作 $\ln L_{\mathrm{model}} - \lambda\,\mathrm{pen}(\beta)$。以弹性网为例，附录将惩罚对数似然写作
+\[
+  \ln L_p = \ln L_{\mathrm{model}} - \lambda\left[(1 - \alpha)\sum_{j=1}^{p}\beta_j^2 + \alpha\sum_{j=1}^{p}|\beta_j|\right],
+\]
+其中 $\ln L_{\mathrm{model}}$ 为未惩罚模型的对数似然，混合参数 $\alpha \in [0, 1]$：$\alpha = 0$ 对应岭回归，$\alpha = 1$ 对应 lasso。尽管可同时调节 $\alpha$ 与 $\lambda$，本文在弹性网模拟中为简便起见固定 $\alpha = 0.5$。
+
+第三，第 2.3.2 节模拟研究中，生成 20 个预测因子 $x_1, \dots, x_{20}$ 后，按底层 logistic 回归模型 $\ln\bigl[p/(1-p)\bigr] = \alpha + \mathrm{LP}$ 设定事件概率，其中截距 $\alpha = 0$，线性预测子为
+\[
+  \mathrm{LP} = 0.5x_1 + 0.3x_2 + 0.3x_3 + 0.25x_4 + 0.25x_5 + 0(x_6 + \cdots + x_{20}),
+\]
+个体事件概率取 $p(Y = 1 \mid \mathrm{LP}) = 1 / [1 + \exp(-\mathrm{LP})]$，据此按 Bernoulli 分布抽样生成二分类结局 $Y$。
+
+\compsub{要点摘译}{Van Calster 等 2020：回归收缩方法并不能保证提升临床预测模型性能}
+
+以往研究普遍指出，在样本量有限时采用回归收缩可在多次重复的平均意义上改善预测模型性能。然而，Van Houwelingen（2001）在一项小规模模拟中曾观察到，估计的均匀收缩因子往往偏离理想值，且与消除过拟合所需的“最优收缩因子”呈负相关。Van Calster 等（2020）首先给出了一则来自国际卵巢肿瘤分析（IOTA）超声诊断研究的临床实例（Timmerman 等 2005）：该研究将 1066 例拟手术患者随机拆分为 754 例开发集（191 例恶性）与 312 例验证集（75 例恶性），建模时考察了逾 40 个变量（共 52 个参数，EPV $= 3.7$），经数据驱动变量选择得到含 12 个预测因子的标准 logistic 回归模型；结果该未收缩模型在验证集上的校准斜率反而为 1.09（提示轻度欠拟合），若按似然比公式施加 0.89 的均匀收缩因子，验证校准斜率进一步恶化为 1.22。针对这一现象，作者开展了大规模模拟研究，系统评估多种现代回归收缩方法在单个数据集上的性能变异性。
+
+该模拟针对二分类结局采用完全析因设计，共设 60 种情景：EPV 取 3、5、10、20、50；预测因子分三类——5 个真实预测因子、10 个真实预测因子，以及 5 个真实预测因子加 5 个噪声预测因子（真实系数按 Cohen $d$ 效应量设弱、中、强三档，取 0.2、0.5、0.8，对应比值比 1.22、1.65、2.23；5 因子时分别含 3 弱、1 中、1 强，10 因子时加倍）；预测因子两两相关系数取 0 或 0.5；结局事件率取 0.1 或 0.5。在 100 万例模拟开发总体中按固定事件率分层不放回抽样（各情景样本量 30 至 5000，模型真实 $c$ 统计量 0.74 至 0.93），每情景重复 1000 次，并在独立的 100 万例验证总体上评估。共比较 8 种估计方法：标准极大似然（ML）、基于似然比的均匀收缩（LU）、基于自助法的均匀收缩（BU，200 次重复）、经典岭回归（L2，用 \code{glmnet} 以 10 折交叉验证在 251 个网格点上最小化偏差）、Harrell 惩罚极大似然（PML，用 \code{rms} 以小样本校正 AIC 调参）、经典 lasso（L1）、自适应 lasso（AL，初始权重 $w_j = 1/|\hat{b}_j|$；Zou 2006）以及 Firth 惩罚似然校正（F，用 \code{logistf} 并重估截距；Firth 1993；Puhr 等 2017）；
+标准 ML 与报错时的 PML 遇分离迹象以 Firth 校正替代（LU 与 BU 则基于 Firth 拟合计算收缩因子）。性能评价聚焦验证集校准斜率的中位数、$\log(\text{slope})$ 的中位数绝对离差（MAD）
+以及兼顾偏倚与变异的均方根距离（RMSD，即 $\sqrt{\mathrm{mean}\{[\log(1) - \log(\text{slope})]^2\}}$）；
+同时以 $\log(\text{slope}_{\text{shrinkage}}) - \log(\text{slope}_{\mathrm{ML}})$ 度量估计收缩量、以 $\log(1) - \log(\text{slope}_{\mathrm{ML}})$ 度量最优收缩量，计算两者的 Spearman 相关系数（计算前校准斜率下限缩尾于 0.01，lasso 或 AL 未入选任何变量时斜率设为 10）。
+
+模拟结果可归结为四项核心发现。第一，平均而言，收缩使校准斜率中位数更接近 1：标准 ML 的中位数最低，BU 通常最贴近 1；经典岭回归在低 EPV 下中位数持续高于 1（平均收缩过度），PML 与 L1 在许多情景下亦呈轻度过度收缩；Firth 校正改善幅度最小。第二，除 Firth 校正始终降低变异外，其余收缩方法往往使校准斜率的样本间变异性高于 ML，尤其在低 EPV 与预测因子相关性较低时更为剧烈。以 5 个不相关真实预测因子、事件率 50\% 的情景为例（原文图 2\footnote{译注：原文正文误称该情景预测因子两两相关 0.5，按图 2 图注为互不相关。}），
+EPV $= 3$ 时 ML 的 RMSD 为 1.25，仅 BU（0.94）与 Firth 校正（0.98）优于 ML，而 LU（1.69）、PML（1.29）、L2（2.23）、AL（3.11）与 L1（4.05）均劣于 ML；EPV $= 5$ 时 ML 为 0.71，BU（0.46）与 Firth 校正（0.56）继续领先，LU（1.06）、PML（0.77）、L2（1.39）、AL（2.19）与 L1（2.91）依然高于 ML；直至 EPV 升至 10（各方法 0.28--0.38）、20（0.19--0.23）和 50（0.12--0.13）后，各方法才普遍收敛并相近。在全部 60 种情景中，仅 BU 与 Firth 校正的 RMSD 始终低于 ML。第三，估计收缩量与最优收缩量之间的 Spearman 相关通常为负，意味着收缩在最需要时往往用力不足，反之则过度收缩，由此把 Van Houwelingen（2001）的结论推广到了岭回归、PML、lasso 与自适应 lasso；Firth 校正则是唯一始终呈现正相关的例外。第四，系数估计与区分度方面，ML 夸大真实预测因子系数，Firth 校正消除了该偏倚，其余方法均引入负偏倚；预测因子相关时 L2 与 PML 的 $c$ 统计量最高，但 L2、PML、L1 与 AL 均会对噪声变量产生正偏倚；不相关且无噪声时 L1 的 $c$ 统计量反而低于 ML，Firth 校正不改善区分度。
+
+作者总结指出，尽管收缩在平均意义上改善校准，但极高的样本间变异以及与最优收缩的负相关性决定了它在单个数据集上常常表现欠佳。综合偏倚与变异，BU（直接以校准斜率为估计目标）与 Firth 校正（无需估计调节参数、稳定性好，但收缩幅度偏小）在各方法中相对稳健。根本而言，回归收缩无法解决样本量不足或 EPV 过低带来的问题（作者明确表示无法支持在 EPV $= 2.5$ 下借助岭回归或 lasso 开发模型的此前主张），小样本下的正确应对是扩大样本量、在建模前依据临床专业知识缩减候选预测因子，或在数据条件不具备时暂缓构建预测模型。
+
+\begin{supfig}{收缩不能代替样本量}
+\supgraphic[0.96]{C13-shrinkage-limits.pdf}
+图 A 用 Van Calster 等（2020）正文给出的数字绘制（5 个互不相关的真实预测因子、事件率 50\%）：横轴综合了校准斜率的偏倚与波动，越小越好；虚线为不收缩的极大似然估计。只有自助法均匀收缩和 Firth 校正优于不收缩，岭回归和 lasso 在平均意义上改善了校准，单次结果却波动更大。图 B 为附录公式 $S_{\mathrm{VH}}=1+p/\{n\ln(1-R^2_{\mathrm{app}})\}$：$R^2$ 小或每个参数的患者少时曲线很陡，$R^2$ 估计稍有误差，收缩因子就差很多；$S$ 达到 0.9 以后曲线变平，收缩因子才估得准。以 $R^2_{\mathrm{app}}=0.2$ 为例，每个参数 10 名患者时 $S=0.55$，50 名患者时 $S=0.91$。
+\end{supfig}
+
+\compsub{}{参考文献}
+
+\begin{comprefs}
+  \item Ambler G, Seaman S, Omar RZ. An evaluation of penalised survival methods for developing prognostic models with rare events. \emph{Stat Med}. 2012;31:1150--1161. doi: \nolinkurl{10.1002/sim.4371}.
+  \item Austin PC, Steyerberg EW. The Integrated Calibration Index (ICI) and related metrics for quantifying the calibration of logistic regression models. \emph{Stat Med}. 2019;38:4051--4065. doi: \nolinkurl{10.1002/sim.8281}.
+  \item Collins GS, Ogundimu EO, Altman DG. Sample size considerations for the external validation of a multivariable prognostic model: a resampling study. \emph{Stat Med}. 2016;35:214--226. doi: \nolinkurl{10.1002/sim.6787}.
+  \item Copas JB. Regression, prediction and shrinkage. \emph{J R Stat Soc Ser B Methodol}. 1983;45:311--354.
+  \item Copas JB. Using regression models for prediction: shrinkage and regression to the mean. \emph{Stat Methods Med Res}. 1997;6:167--183. doi: \nolinkurl{10.1177/096228029700600206}.
+  \item Cox DR, Snell EJ. \emph{The Analysis of Binary Data}. 2nd ed. London: Chapman and Hall; 1989.
+  \item Firth D. Bias reduction of maximum likelihood estimates. \emph{Biometrika}. 1993;80:27--38.
+  \item Friedman J, Hastie T, Tibshirani R. Regularization paths for generalized linear models via coordinate descent. \emph{J Stat Softw}. 2010;33:1--22.
+  \item Fu WJ, Carroll RJ, Wang S. Estimating misclassification error with small samples via bootstrap cross-validation. \emph{Bioinformatics}. 2005;21:1979--1986. doi: \nolinkurl{10.1093/bioinformatics/bti294}.
+  \item Harrell FE Jr. \emph{Regression Modeling Strategies: With Applications to Linear Models, Logistic and Ordinal Regression, and Survival Analysis}. 2nd ed. New York: Springer; 2015.
+  \item Hoerl AE, Kennard RW. Ridge regression: biased estimation for nonorthogonal problems. \emph{Technometrics}. 1970a;12:55--67.
+  \item Hoerl AE, Kennard RW. Ridge regression: applications to nonorthogonal problems. \emph{Technometrics}. 1970b;12:69--82.
+  \item Moons KG, Altman DG, Reitsma JB, Ioannidis JP, Macaskill P, Steyerberg EW, et al. Transparent Reporting of a multivariable prediction model for Individual Prognosis or Diagnosis (TRIPOD): explanation and elaboration. \emph{Ann Intern Med}. 2015;162:W1--W73. doi: \nolinkurl{10.7326/M14-0698}.
+  \item Pavlou M, Ambler G, Seaman SR, Guttmann O, Elliott P, King M, et al. How to develop a more accurate risk prediction model when there are few events. \emph{BMJ}. 2015;351:h3868. doi: \nolinkurl{10.1136/bmj.h3868}.
+  \item Puhr R, Heinze G, Nold M, et al. Firth's logistic regression with rare events: accurate effect estimates and predictions? \emph{Stat Med}. 2017;36:2302--2317.
+  \item Riley RD, Kauser I, Bland M, Thijs L, Staessen JA, Wang J, et al. Meta-analysis of randomised trials with a continuous outcome according to baseline imbalance and availability of individual participant data. \emph{Stat Med}. 2013;32:2747--2766. doi: \nolinkurl{10.1002/sim.5726}.
+  \item Riley RD, Snell KIE, Ensor J, Burke DL, Harrell FE Jr, Moons KGM, et al. Minimum sample size for developing a multivariable prediction model: Part I -- continuous outcomes. \emph{Stat Med}. 2019a;38:1262--1275. doi: \nolinkurl{10.1002/sim.7993}.
+  \item Riley RD, Snell KI, Ensor J, Burke DL, Harrell FE Jr, Moons KG, et al. Minimum sample size for developing a multivariable prediction model: Part II -- binary and time-to-event outcomes. \emph{Stat Med}. 2019b;38:1276--1296. doi: \nolinkurl{10.1002/sim.7992}.
+  \item Riley RD, van der Windt D, Croft P, Moons KGM. \emph{Prognosis Research in Healthcare: Concepts, Methods and Impact}. Oxford, UK: Oxford University Press; 2019c.
+  \item Riley RD, Ensor J, Snell KIE, Harrell FE Jr, Martin GP, Reitsma JB, et al. Calculating the sample size required for developing a clinical prediction model. \emph{BMJ}. 2020;368:m441. doi: \nolinkurl{10.1136/bmj.m441}.
+  \item Riley RD, Snell KIE, Martin GP, Whittle R, Archer L, Sperrin M, Collins GS. Penalization and shrinkage methods produced unreliable clinical prediction models especially when sample size was small. \emph{J Clin Epidemiol}. 2021;132:88--96. doi: \nolinkurl{10.1016/j.jclinepi.2020.12.005}.
+  \item Roberts S, Nowak G. Stabilizing the lasso against cross-validation variability. \emph{Comput Stat Data Anal}. 2014;70:198--211.
+  \item Rosner B. \emph{Fundamentals of Biostatistics}. 5th ed. Pacific Grove, CA: Duxbury; 1999.
+  \item Steyerberg EW. \emph{Clinical Prediction Models: A Practical Approach to Development, Validation, and Updating}. New York: Springer; 2009.
+  \item Steyerberg EW, Eijkemans MJC, Habbema JDF. Application of shrinkage techniques in logistic regression analysis: a case study. \emph{Stat Neerl}. 2001a;55:76--88.
+  \item Steyerberg EW, Eijkemans MJ, Harrell FE Jr, Habbema JD. Prognostic modeling with logistic regression analysis: in search of a sensible strategy in small data sets. \emph{Med Decis Making}. 2001b;21:45--56. doi: \nolinkurl{10.1177/0272989X0102100106}.
+  \item Tibshirani R. Regression shrinkage and selection via the lasso. \emph{J R Stat Soc B}. 1996;58:267--288.
+  \item Timmerman D, Testa AC, Bourne T, et al. Logistic regression model to distinguish between the benign and malignant adnexal mass before surgery: a multicenter study by the International Ovarian Tumor Analysis Group. \emph{J Clin Oncol}. 2005;23:8794--8801.
+  \item Van Calster B, Nieboer D, Vergouwe Y, De Cock B, Pencina MJ, Steyerberg EW. A calibration hierarchy for risk models was defined: from utopia to empirical data. \emph{J Clin Epidemiol}. 2016;74:167--176. doi: \nolinkurl{10.1016/j.jclinepi.2015.12.005}.
+  \item Van Calster B, van Smeden M, De Cock B, Steyerberg EW. Regression shrinkage methods for clinical prediction models do not guarantee improved performance: simulation study. \emph{Stat Methods Med Res}. 2020;29(11):3166--3178. doi: \nolinkurl{10.1177/0962280220921415}.
+  \item Van Hoorde K, Vergouwe Y, Timmerman D, Van Huffel S, Steyerberg EW, Van Calster B. Assessing calibration of multinomial risk prediction models. \emph{Stat Med}. 2014;33:2585--2596. doi: \nolinkurl{10.1002/sim.6114}.
+  \item Van Houwelingen JC. Shrinkage and penalized likelihood as methods to improve predictive accuracy. \emph{Stat Neerl}. 2001;55:17--34.
+  \item Van Houwelingen JC, Le Cessie S. Predictive value of statistical models. \emph{Stat Med}. 1990;9:1303--1325. doi: \nolinkurl{10.1002/sim.4780091109}.
+  \item Zou H. The adaptive lasso and its oracle properties. \emph{J Am Stat Assoc}. 2006;101:1418--1429.
+  \item Zou H, Hastie T. Regularization and variable selection via the elastic net. \emph{J R Stat Soc Ser B Stat Methodol}. 2005;67:301--320.
+\end{comprefs}

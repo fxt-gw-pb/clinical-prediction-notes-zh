@@ -1,0 +1,242 @@
+\compstart{Van Calster 等 2019}{校准：预测分析的阿喀琉斯之踵}{Calibration: the Achilles heel of predictive analytics}
+
+\begin{supnote}[导读]
+第 15 章给出了校准的四个层次和评价方法。本文由 STRATOS 倡议“诊断试验与预测模型评价”专题组撰写，面向更广的读者，说明校准不良怎样导致过度治疗或治疗不足、校准不良从何而来、应当怎样评价和纠正。文末摘译 Austin 与 Steyerberg（2019）提出的积分校准指数（ICI），它把平滑校准曲线概括为一个数。
+\begin{itemize}
+  \item \textbf{对应主线}：四级校准对应 15.3.1--15.3.5 节和表 15.7；对 Hosmer--Lemeshow 检验的批评对应 15.3.4 节；病例构成差异与模型更新见第 19、20 章。
+  \item \textbf{记号与术语}：本文附加文件 1 用 $\alpha$ 表示固定斜率为 1 时的校准截距、$\beta$ 表示校准斜率，对应 15.3.3 节的 $a$ 与 $b_{\mathrm{overall}}$。“灵活校准曲线”即平滑校准曲线。ICI 与 \code{rms} 包中的 $E_{\mathrm{avg}}$ 是同一个量。
+  \item \textbf{阅读顺序}：先看原文图 1 和原文表 1，再看冠心病实例（原文图 2）与附加文件 1 的 ROMA 示例，体会弱校准达标不保证中等校准成立；最后看 ICI 的定义与它对样本量的要求。
+\end{itemize}
+\end{supnote}
+
+\compsub{}{背景}
+
+近年来，医学预测分析受到广泛关注。大量研究致力于基于经典回归算法或现代灵活机器学习与人工智能算法，构建估计患者患病或未来健康状态（即“事件”）风险的模型（Steyerberg，2009；Wessler 等，2017；Kleinrouweler 等，2016）。这类预测有助于支持临床决策并向患者提供更充分的病情信息。算法（即风险预测模型）应当对发生事件的患者给出高于未发生事件患者的风险估计，这一性质称为“区分度”。区分度通常用受试者工作特征曲线下面积（AUROC 或 AUC，亦称一致性统计量或 $c$ 统计量）量化。此外，在一个或多个风险阈值下报告分类性能——如灵敏度、特异度以及（层特异）似然比——也往往很有价值。本文聚焦于另一项常受忽视的关键性能指标：\term{校准}{calibration}。下文将界定校准的含义，说明其重要性，剖析校准不良的成因，并总结校准的评估方法。
+
+\compsub{}{区分度很重要，但风险估计是否可靠}
+
+实践中常被忽视的一点是，即便算法具有良好的区分度，其给出的风险估计仍可能不可靠。例如，无论患者最终是否发生事件，预测风险都可能系统性偏高。风险估计的准确程度——即估计事件数与观测事件数之间的一致性——称为校准（Van Calster 等，2016）。多项系统综述表明，文献中对校准的评估远少于区分度（Bouwmeester 等，2012；Collins 等，2014；Kleinrouweler 等，2016；Wessler 等，2017；Christodoulou 等，2019），这一现状隐患很大，因为校准不良会使预测结果产生误导（Van Calster 与 Vickers，2015）。既有研究指出，从回归模型到灵活的机器学习方法，各类算法都可能严重受困于校准不良（Van Hoorde 等，2015；Van der Ploeg 等，2016）。因此，有学者将校准称为预测分析的“阿喀琉斯之踵”（Shah 等，2018）。针对预测模型研究的 TRIPOD（多变量个体预后或诊断预测模型透明报告）报告规范明确建议报告校准性能（Moons 等，2015）。当建模目的在于支持临床决策时，校准尤为关键——即便区分度处于中等水平（如乳腺癌风险预测模型），校准同样不可替代（Yala 等，2019）。本文阐明校准的临床意义，并提出预防或纠正校准不良的对策，以提升预测算法的临床相关性。
+
+\compsub{}{不准确的风险预测如何产生误导}
+
+若将算法用于向患者告知病情，校准不良的风险估计会令患者和医务人员产生错误预期，进而导致患者基于失实的事件预期做出失当的个人决定。以预测体外受精（IVF）治疗获得活产概率的模型为例（Dhillon 等，2016）：无论模型区分活产与未活产的能力多强，只要对活产概率存在明显高估或低估，该算法在临床上就不可接受。例如，大幅高估 IVF 后的活产机会，会给本已承受巨大心理压力的夫妇带来虚假希望；而若将实际上预后良好的夫妇误判并施以治疗，则会使女性无谓暴露于卵巢过度刺激综合征等潜在不良反应之中。
+
+事实上，校准不良可能使某个算法在临床效用上反而不如 AUC 较低但校准良好的竞争算法（Van Calster 与 Vickers，2015）。以预测 10 年心血管疾病风险的 QRISK2--2011 与 NICE Framingham 模型为例：一项纳入英国 200 万名患者的外部验证研究表明，QRISK2--2011 校准良好，AUC 为 0.771；而 NICE Framingham 虽有略高的 AUC（0.776），却高估了风险（Collins 与 Altman，2012）。若按传统 20\% 风险阈值筛出高危患者施以干预，在 35--74 岁男性中，QRISK2--2011 会选出每 1000 人中 110 人；相比之下，NICE Framingham 会选出近乎两倍的患者（每 1000 人中 206 人），原因在于该模型给出的 20\% 预测风险实际上对应更低的真实事件率。这一例证直观说明：高估风险会导致过度治疗，低估风险则会导致治疗不足。
+
+\compsub{}{算法为何会给出校准不良的风险预测}
+
+扭曲风险预测校准的来源众多，可归纳为两类。第一类成因与算法开发过程本身无关，而源于变量与人群特征的差异。不同医疗中心、地区和国家之间的患者特征及疾病发病率或患病率往往相差悬殊（Bray 等，2018）。在高发病率场景下开发的算法，迁移到低发病率场景时，就可能系统性高估风险（Testa 等，2014）。例如，大学附属医院收治的发生目标事件的患者比例常高于地区医院，此类场景间异质性会直接影响风险估计及其校准（Riley 等，2016）。算法纳入的预测因子虽能解释一部分异质性，但仅凭预测因子的分布差异往往不足以解释场景间的全部差异（Steyerberg 等，2007）。此外，患者总体也会随时间演变——例如转诊模式、医疗卫生政策或治疗策略的变迁（Davis 等，2017；Thai 与 Ebell，2019）。例如，近十年来欧洲致力于减少 IVF 周期中移植的胚胎数量，而胚胎冷冻保存技术的进步又增加了胚胎冻存及后续解冻移植的比例（Leijdekkers 等，2018）；此类临床演变均可能改变预测 IVF 成功率算法的校准性能（te Velde 等，2014）。
+
+第二类成因涉及算法自身的方法学问题。统计过拟合十分常见，根源在于建模策略相对于手头数据量过于复杂，例如纳入过多候选预测因子、依据统计显著性筛选预测因子，或采用神经网络等高度灵活的算法（Steyerberg 等，2018）。过拟合模型捕捉了开发数据中过多的随机噪声；当在新数据上验证时，不仅区分度预期下降，预测风险也会过于极端——对高危患者往往高估风险，对低危患者则往往低估风险。除统计过拟合外，医学数据通常包含测量误差，例如不同检测试剂盒测得的生物标志物表达存在差异，超声测量肿瘤血流亦存在观察者间与观察者内变异（Murthy 等，2016；Wynants 等，2013）。若测量误差在不同场景间存在系统性差异（例如某预测因子在另一场景中的测量值系统性偏高），就会直接波及预测风险并损害算法校准（Luijken 等，2019）。
+
+\compsub{}{如何评估校准}
+
+本节阐述的概念将在后文附加文件 1 中，结合卵巢恶性肿瘤风险算法（ROMA）在拟行手术切除的卵巢肿瘤女性中诊断卵巢恶性肿瘤的外部验证实例加以说明（Moore 等，2009）；更详尽的讨论见相关文献（Steyerberg，2009；Austin 与 Steyerberg，2014；Van Calster 等，2016）。
+
+按严格程度由低到高划分，模型的校准可分为均值、弱、中等和强四个层次（Van Calster 等，2016）。第一层为\term{均值校准}{mean calibration}（又称\term{整体校准}{calibration-in-the-large}），通过比较平均预测风险与总体事件率来评估。若平均预测风险高于总体事件率，表明算法总体上高估了风险；反之，若观测事件率高于平均预测风险，则表明总体低估了风险。
+
+第二层为\term{弱校准}{weak calibration}，指模型在平均意义上既不高估也不低估风险，且给出的风险估计既不过于极端（过于接近 0 和 1），也不过于保守（过于集中于疾病患病率或发病率附近）。弱校准通过校准截距与校准斜率来评估。校准斜率评价估计风险的离散程度，目标值为 1：斜率小于 1 提示估计风险过于极端，即高危患者预测偏高、低危患者预测偏低；斜率大于 1 则相反，提示风险估计过于平缓。校准截距用于衡量整体校准，目标值为 0：负值提示风险高估，正值提示风险低估。
+
+第三层为\term{中等校准}{moderate calibration}，指估计风险与观测事件比例相吻合，例如在估计风险为 10\% 的患者中，每 100 人中确有 10 人患有或发生该事件。中等校准需借助灵活校准曲线评估，以横轴表示估计风险、纵轴表示观测事件比例，通常采用 loess 或样条函数拟合。曲线紧贴对角线表明预测风险与观测比例吻合良好。原文图 1a 与图 1b 展示了若干理论校准曲线及其对应的校准截距与校准斜率。需要注意，校准截距接近 0 且校准斜率接近 1，并不能保证灵活校准曲线贴近对角线（示例见附加文件 1）。要获得精确的校准曲线，需要足够大的样本量；既有建议认为至少应包含 200 例事件患者与 200 例非事件患者（Van Calster 等，2016），但疾病患病率或发病率等因素对所需样本量的具体影响仍需进一步研究（Moons 等，2015）。在小样本数据集中，仅通过计算校准截距与校准斜率来评估弱校准是可取的折中做法。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{C15-orig-1.png}
+  \caption*{\textbf{原文图 1}\quad 不同类型校准不良的示意图。图示基于事件率为 25\% 的结局以及 ROC 曲线下面积（AUC 或 $c$ 统计量）为 0.71 的模型，每条示意曲线旁标出了对应的校准截距与校准斜率。\textbf{a} 预测风险的总体高估或低估。\textbf{b} 预测风险过于极端或不够极端。}
+\end{figure}
+
+第四层为\term{强校准}{strong calibration}，指对预测因子取值的每一种可能组合，预测风险均等于观测比例。这意味着校准达到完全精确，在实践中属于理想化的乌托邦目标（Van Calster 等，2016）。
+
+常用的 Hosmer--Lemeshow 检验常用于评估校准，但存在诸多缺陷：它依赖人为将患者划入风险分层，所给 $P$ 值无法说明校准不良的类型与程度，且统计效能偏低（Steyerberg，2009；Van Calster 等，2016）。因此，我们不推荐使用 Hosmer--Lemeshow 检验评估校准。
+
+\compsub{}{如何预防或纠正校准不良}
+
+开发预测算法的首要环节在于控制统计过拟合。必须预先设定建模策略，并确保样本量相对于所考察的预测因子数量足够充足（van Smeden 等，2019；Riley 等，2019）。在较小数据集中，应考虑采用防范过拟合的方法，例如岭回归或 lasso 回归等惩罚回归技术（Moons 等，2004），或者选用更简单的模型。简化模型可表现为减少预测因子数量、省略非线性项或交互项，或选用灵活性较低的算法（如用 logistic 回归替代随机森林，或在神经网络中预先限制隐藏层神经元数目）。然而，模型过于简单也会适得其反（见附加文件 1），而惩罚方法并不能奇迹般地消除小样本中的估计不确定性（Van Calster、van Smeden 与 Steyerberg，2019）。因此，当样本量过小时，完全不开发新模型反而是合理的选择。此外，内部验证程序可以量化校准斜率；在内部验证中，由于平均预测风险与观测事件率必然吻合，整体校准并无信息价值。相反，外部验证中预测风险与观测风险常出现失配，整体校准因而至关重要。
+
+一旦在验证中发现预测校准不良，就应考虑更新算法，以便为验证场景中的新患者提供更准确的预测（Steyerberg，2009；Davis 等，2017）。回归类算法的更新可从调整截距以纠正整体校准入手（Steyerberg 等，2004）。若验证样本相对较大，对算法作全面重拟合（如下文案例所示）可进一步改善校准（Su 等，2018）；关于 ROMA 模型更新的详细示范见附加文件 1。此外，持续更新策略正日益受到重视，这类方法能够动态应对目标总体随时间发生的偏移（Hickey 等，2013）。
+
+\compsub{}{阻塞性冠状动脉疾病诊断的已发表案例研究}
+
+考虑一个用于预测稳定性胸痛且无阻塞性冠状动脉疾病（oCAD）病史患者患 oCAD 风险的 logistic 回归模型（Genders 等，2012）。该模型基于欧美 18 家中心招募的 5677 例患者数据开发，其中 31\% 患有 oCAD。随后，研究在奥地利因斯布鲁克（Innsbruck）的 4888 例患者中开展了外部验证，验证人群中 oCAD 患病率为 44\%（Edlinger 等，2017）。模型外部验证的 AUC 为 0.69，但校准分析显示风险预测同时存在高估（校准截距为 $-1.04$）和过于极端（校准斜率为 $0.63$）两类问题（原文图 2a）。通过重拟合模型——即重新估计各预测因子的回归系数——校准得到了明显改善（原文图 2b）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{C15-orig-2.png}
+  \caption*{\textbf{原文图 2}\quad 阻塞性冠状动脉疾病诊断模型更新前后的外部验证校准曲线。\textbf{a} 更新前的校准曲线。\textbf{b} 重新估计模型系数更新后的校准曲线。带逐点置信区间（灰色区域）的灵活校准曲线基于局部回归（loess）拟合；图底部给出患（1）与未患（0）冠状动脉疾病患者的预测风险直方图。本图改编自 Edlinger 等（2017），原图按知识共享署名-非商业性使用 4.0（CC BY-NC 4.0）许可发表。}
+\end{figure}
+
+\compsub{}{结论}
+
+本文核心观点汇总于原文表 1。校准不良的预测算法会产生误导，进而引发错误甚至有害的临床决策。因此，建模前应结合可用样本量预先制定合理的建模策略。验证算法时，必须借助恰当的指标与可视化工具评估校准，这有助于认清算法在特定场景中的表现、定位预测失准的区段，并判断模型能否通过更新获益。由于各地医疗体系与转诊模式各异，不同中心与地区间的人群差异在所难免，预测模型往往无法囊括解释这些差异所需的全部预测因子。叠加总体漂移现象，模型在理想情况下需要在本地场景中持续监测，方能随时间最大化其临床获益。随着高度灵活的算法日益普及，这一要求将愈发关键。预测分析的终极目标，在于优化其在医患共同决策与患者咨询中的临床效用。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{原文表 1}\quad 关于校准的要点汇总}
+  \small
+  \begin{tabular}{p{0.24\linewidth}p{0.70\linewidth}}
+    \toprule
+    主题 & 核心要点 \\
+    \midrule
+    校准为何重要 & 临床决策常以风险为依据，故预测风险必须可靠 \\
+     & 校准不良可使预测模型失去临床效用，甚至产生危害 \\
+    \midrule
+    校准不良的成因 & 统计过拟合与测量误差 \\
+     & 人群异质性，包括患者特征、疾病发病率或患病率、患者管理及治疗策略的差异 \\
+    \midrule
+    校准的实践评估 & 对每一种协变量模式均准确的完美校准属于理想化目标，不应以此为追求 \\
+     & 模型开发阶段，仅在样本量足够大时才考察非线性效应与交互项；小样本要求采用更简单的建模策略，甚至不开发模型 \\
+     & 避免使用 Hosmer--Lemeshow 检验评估或证明校准 \\
+     & 内部验证阶段，重点关注校准斜率，将其作为统计过拟合评估的一部分 \\
+     & 外部验证阶段，重点关注校准曲线、校准截距与校准斜率 \\
+     & 一旦发现校准不良，应考虑更新模型；全面重估模型参数需要足够的数据量 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\compsub{附加文件 1}{校准评估与模型更新详解：ROMA logistic 回归模型}
+
+卵巢恶性肿瘤风险算法（ROMA）最初用于预测拟行手术的卵巢肿瘤女性罹患上皮性卵巢癌的风险（Moore 等，2009）。该模型包含 3 个预测因子：绝经状态（\code{post}，绝经前编码为 0，绝经后编码为 1）、人附睾分泌蛋白 4（HE4）以及肿瘤标志物糖类抗原 125（CA125）。原作者为绝经前和绝经后患者分别给出公式，等价于纳入 \code{post} 与 $\log(\mathrm{HE4})$、$\log(\mathrm{CA125})$ 的交互项。ROMA 模型的线性预测子与恶性风险分别为（$\log$ 均指自然对数）：
+\[\begin{aligned}
+  \mathrm{LP}_{\mathrm{ROMA}} &= -12.0 + 3.91 \times \mathrm{post} + 2.38 \times \log(\mathrm{HE4}) + 0.0626 \times \log(\mathrm{CA125}) \\
+  &\quad - 1.34 \times \mathrm{post} \times \log(\mathrm{HE4}) + 0.6694 \times \mathrm{post} \times \log(\mathrm{CA125}), \\
+  R_{\mathrm{ROMA}} &= \frac{\exp(\mathrm{LP}_{\mathrm{ROMA}})}{1 + \exp(\mathrm{LP}_{\mathrm{ROMA}})}.
+\end{aligned}\]
+以下利用 2005--2009 年在比利时鲁汶大学医院招募的 360 例患者数据对 ROMA 作外部验证（Kaijser 等，2013）。按临床常规做法，此处评价 ROMA 预测\emph{任意类型}卵巢恶性肿瘤（含交界性恶性肿瘤、非上皮性卵巢癌及继发转移癌，对比良性肿瘤）的性能，而非仅限上皮性卵巢癌。尽管上皮性卵巢癌最为常见，但结局定义的这一扩展很可能造成恶性风险低估的校准不良。
+
+\textbf{外部验证}\quad
+（1）\emph{区分度}：ROMA 在该验证数据中的 AUC 为 0.89（95\% CI 0.85--0.92），区分良恶性卵巢肿瘤的能力很好。
+（2）\emph{均值校准（整体校准）}：验证集恶性肿瘤患病率为 40\%（144/360），而 ROMA 给出的平均估计风险为 0.308（即 30.8\%），提示模型存在低估风险的倾向。
+
+（3）\emph{弱校准（校准截距与校准斜率）}：为估计校准截距，拟合 logistic 模型 $Y = \alpha + \mathrm{LP}_{\mathrm{ROMA}}$（$Y$ 为结局发生概率的对数比值 $\operatorname{logit}\{P(\text{结局}=1)\}$\footnote{译注：原文误把 $Y$ 写成估计风险的对数比值 $\log\{R_{\mathrm{ROMA}}/(1-R_{\mathrm{ROMA}})\}$，它恒等于 $\mathrm{LP}_{\mathrm{ROMA}}$。}），其中 $\mathrm{LP}_{\mathrm{ROMA}}$ 不设待估系数，等价于将其系数固定为 1、作为“偏移量”纳入模型；估计得到的截距 $\alpha$ 即校准截距。为估计校准斜率，拟合 logistic 模型 $Y = \alpha' + \beta \cdot \mathrm{LP}_{\mathrm{ROMA}}$，所得斜率 $\beta$ 即校准斜率。在该数据集中，ROMA 的校准截距为 0.87（95\% CI 0.57--1.16，目标值 0），证实模型倾向于低估风险；校准斜率为 1.01（95\% CI 0.79--1.23，非常接近目标值 1），表明风险估计不存在系统性过于极端或过于平缓的问题。
+
+（4）\emph{中等校准（灵活校准曲线）与 Hosmer--Lemeshow 检验}：灵活校准曲线基于模型 $Y = \alpha'' + f(\mathrm{LP}_{\mathrm{ROMA}})$ 拟合，其中 $f$ 为基于 loess 或样条的灵活平滑连续函数。以 R 软件（3.5.3 版）\code{CalibrationCurves} 包的 \code{val.prob.ci.2} 函数绘制 loess 校准曲线，结果显示在整个真实风险范围内均存在明显的风险低估。标准 10 组 Hosmer--Lemeshow 检验的 $P < 0.0001$，虽提示校准不良，却无法说明校准不良的类型与程度，且 $P$ 值随样本量变化，因而同样不推荐使用；原文附加文件 1 亦以按估计风险十分位数划分 10 组的分组校准图（以各组平均估计风险对观测恶性比例作图）呈现了该检验背后的数据。
+
+\textbf{logistic 回归模型的更新}\quad
+（1）\emph{截距调整}：最简单的更新方式是仅重新估计截距，适用于校准截距明显偏离 0 的情形。将校准截距（0.87）加到原模型截距（$-12.0$）上，得更新后的线性预测子：
+\[\begin{aligned}
+  \mathrm{LP}_{\mathrm{ROMA\_IA}} &= -11.13 + 3.91 \times \mathrm{post} + 2.38 \times \log(\mathrm{HE4}) + 0.0626 \times \log(\mathrm{CA125}) \\
+  &\quad - 1.34 \times \mathrm{post} \times \log(\mathrm{HE4}) + 0.6694 \times \mathrm{post} \times \log(\mathrm{CA125}).
+\end{aligned}\]
+经截距调整后，灵活校准曲线已紧贴完美中等校准的对角参考线。
+
+（2）\emph{截距与斜率联合调整}：将原模型的截距与全部系数同乘校准斜率（1.014），再给截距加上该模型的截距估计值 $\alpha' = 0.89$\footnote{译注：原文新截距作 $-11.11$，是 $-12.0$ 直接加 0.89 的结果，漏乘了校准斜率；应为 $0.89+1.014\times(-12.0)=-11.28$。}，得
+\[\begin{aligned}
+  \mathrm{LP}_{\mathrm{ROMA\_ISA}} &= -11.28 + 3.965 \times \mathrm{post} + 2.413 \times \log(\mathrm{HE4}) + 0.06348 \times \log(\mathrm{CA125}) \\
+  &\quad - 1.359 \times \mathrm{post} \times \log(\mathrm{HE4}) + 0.6788 \times \mathrm{post} \times \log(\mathrm{CA125}).
+\end{aligned}\]
+由于原模型校准斜率本已接近 1，该模型的灵活校准曲线与仅作截距调整时相近。
+
+（3）\emph{全模型重估（重拟合）}：重新估计截距及全部预测因子系数，本质上相当于开发一个新模型，需要充足样本量，否则易对更新数据过拟合。重拟合后的 ROMA 模型为
+\[\begin{aligned}
+  \mathrm{LP}_{\mathrm{ROMA\_refit}} &= -10.84 + 5.41 \times \mathrm{post} + 1.65 \times \log(\mathrm{HE4}) + 0.753 \times \log(\mathrm{CA125}) \\
+  &\quad - 1.22 \times \mathrm{post} \times \log(\mathrm{HE4}) + 0.261 \times \mathrm{post} \times \log(\mathrm{CA125}),
+\end{aligned}\]
+其灵活校准曲线同样紧贴对角线，且因系数相对权重变化，AUC 由原模型的 0.89 升至 0.91。任何更新后的模型均须在独立数据中作进一步验证。
+
+\textbf{非线性项与交互项的影响}\quad
+用标准 logistic 回归开发模型时，开发数据上的校准截距与校准斜率按定义恒为 0 与 1（弱校准完美）；然而，若非线性项或交互项设定不当，即使在开发数据上，灵活校准曲线仍可能严重偏离对角线（中等校准不良）。实践经验表明，连续预测因子的非线性效应处理不当对校准的损害，往往大于遗漏交互项。因此，数据量允许时应重点考虑连续变量的非线性效应；而交互项数目随预测因子数呈指数增长，建模时更需审慎，通常仅应纳入事先有理由认为重要的少数交互项。在 ROMA 更新数据中，去掉交互项仅保留对数主效应重拟合得
+\[
+  \mathrm{LP}_{\mathrm{ROMA\_refit\_main}} = -8.24 + 1.28 \times \mathrm{post} + 0.904 \times \log(\mathrm{HE4}) + 0.859 \times \log(\mathrm{CA125}),
+\]
+其灵活校准曲线与全模型重拟合几乎一致；但若进一步去掉自然对数变换、仅在原始尺度上保留线性主效应，得
+\[
+  \mathrm{LP}_{\mathrm{ROMA\_refit\_mainlin}} = -2.55 + 1.37 \times \mathrm{post} + 0.00541 \times \mathrm{HE4} + 0.00671 \times \mathrm{CA125},
+\]
+此时灵活校准曲线显著失准，说明在该数据中对 HE4 与 CA125 保留非线性效应明显优于线性设定。
+
+\compsub{要点摘译}{Austin 与 Steyerberg 2019：量化 logistic 回归模型校准的积分校准指数（ICI）及相关指标}
+
+\textbf{研究问题}\quad
+评估二分类结局风险预测模型的中等校准时，基于 \code{loess} 等局部加权平滑器的图形校准曲线直观易懂，但在实践中存在三项判读局限：其一，校准截距为 0、斜率为 1 时，平滑校准曲线仍可能在局部偏离 $45^\circ$ 恒等线，而图形本身难以给出单一量化摘要；其二，校准曲线通常画在预测概率的整个取值范围上，但实际预测概率的分布往往很不均匀，稀疏风险区的偏离易误导目测判断；其三，当多个竞争模型分图展示或见于不同文献时，难以仅凭肉眼比较校准优劣。Harrell（2001）曾提出数值汇总指标 $E_{\max}(a, b) = \max_{a \le \hat{P} \le b} |\hat{P} - \hat{P}_c|$（其中 $\hat{P}$ 为预测概率，$\hat{P}_c$ 为平滑校准曲线给出的观测概率估计值），但最大垂直距离可能出现在样本极其稀疏的区域，导致 $E_{\max}(0, 1)$ 抽样变异大，且可能错判样本密集区校准更优的模型。
+
+\textbf{方法与定义}\quad
+针对上述缺陷，Austin 与 Steyerberg（2019）将区间 $(0, 1)$ 上校准曲线与恒等线的绝对垂直距离记为 $f(x) = |x - x_c|$（按 Harrell 记号为 $f(\hat{P}) = |\hat{P} - \hat{P}_c|$），记预测概率的经验密度函数为 $\phi(x)$，定义\term{积分校准指数}{Integrated Calibration Index, ICI}为
+\[
+  \mathrm{ICI} = \int_0^1 f(x)\,\phi(x)\,dx.
+\]
+ICI 可解释为按预测概率经验分布加权的观测概率与预测概率平均绝对差，在有限验证样本中即全体对象 $|\hat{P}_{c,i} - \hat{P}_i|$ 的算术平均（与 R 包 \code{rms} 已实现但未系统评估的 $E_{\mathrm{avg}}$ 等价）。作者同时讨论了两个分位数同伴指标：$E_{50}$（绝对差的中位数，对少数极端偏离更稳健）与 $E_{90}$（第 90 百分位数，刻画绝大多数研究对象的校准误差上限）。三项指标均可限制在指定风险子区间 $(a, b)$ 上计算，并可通过对开发集与验证集同步自助重抽样（如 2000 次重复）构造各指标及模型间两两差值的 95\% 百分位数置信区间。
+
+\begin{supfig}{积分校准指数 ICI 及 $E_{50}$、$E_{90}$、$E_{\max}$ 的含义}
+\supgraphic[0.96]{C15-ici.pdf}
+模拟 4000 名患者，模型在低风险端校准良好，在高风险端高估。图 A 的阴影是平滑校准曲线与对角线之间的垂直距离，底部为预测风险的分布。给每名患者量一次垂直距离，得到图 B 的分布：ICI 是平均数（0.019），$E_{50}$ 是中位数（0.005），$E_{90}$ 是第 90 百分位数（0.061），$E_{\max}$ 是最大值（0.221）。多数患者风险低、偏离小，所以 ICI 远小于图中最显眼的偏离；$E_{\max}$ 只取决于最右端的极少数患者，抽样波动很大。ICI 小不代表高风险者的预测可靠，须与校准图一起看。
+\end{supfig}
+
+\textbf{实证案例与主要数字}\quad
+作者沿用先前住院急性心肌梗死（AMI）患者 30 天死亡率数据（Austin 等，2012），以 9298 例患者（1999--2001 年）建模、6932 例患者（2004--2005 年）作外部验证，纳入 33 个协变量，比较 4 种模型：线性主效应 logistic 回归、连续变量采用限制性立方样条（RCS）的 logistic 回归、随机森林，以及深度为 4 的 boosting 回归树。验证集中四种模型的预测概率范围分别为 0.001--0.964、0.001--0.961、0--0.817 与 0.023--0.910；\code{loess} 校准曲线目测难以分出优劣，而 Hosmer--Lemeshow 检验在四种模型中均拒绝拟合良好原假设（$P$ 值依次为 0.0035、0.0043、$< 0.0001$ 与 $< 0.0001$），无法量化校准不良幅度。
+
+采用 \code{loess} 平滑器算得的四项校准指标及 2000 次自助重抽样 95\% 置信区间见原文表 1（Austin 与 Steyerberg 2019）。若仅看 $E_{\max}$，随机森林最低（0.066），线性 logistic 回归最高（0.238），但 $E_{\max}$ 置信区间极宽且各模型两两差值的 95\% 置信区间均包含 0，无法区分优劣。改用 ICI 与 $E_{50}$ 后结论截然不同：含 RCS 的 logistic 回归校准最佳（$\mathrm{ICI} = 0.013$，$E_{50} = 0.006$），线性 logistic 回归与之几乎无异（$\mathrm{ICI} = 0.014$，$E_{50} = 0.007$），二者在 ICI 与 $E_{50}$ 上均优于 boosting 回归树\footnote{译注：原文表 2 中有三个差值的置信区间上限印作 0，可能是舍入所致。}（$\mathrm{ICI} = 0.021$，$E_{50} = 0.019$）与随机森林（$\mathrm{ICI} = 0.027$，$E_{50} = 0.024$）；与深度 4 的 boosting 回归树和随机森林相比，RCS logistic 回归的 ICI 分别降低了 38\% 与 52\%。按预测风险分层（低风险 $\le 0.05$、中风险 0.05--0.10、高风险 $> 0.10$）后，在中风险层 RCS logistic 回归四项指标均最优（$\mathrm{ICI} = 0.003$），高风险层亦以两种 logistic 回归的 ICI、$E_{50}$ 与 $E_{90}$ 最低。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{原文表 1（Austin 与 Steyerberg 2019）}\quad 验证样本中各预测方法的校准指标及 95\% 置信区间}
+  \small
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lllll}
+    \toprule
+    校准指标 & 线性主效应 logistic 回归 & 含 RCS 的 logistic 回归 & 随机森林 & 深度为 4 的 boosting 回归树 \\
+    \midrule
+    ICI & 0.014 (0.008, 0.024) & 0.013 (0.008, 0.023) & 0.027 (0.020, 0.036) & 0.021 (0.015, 0.029) \\
+    $E_{50}$ & 0.007 (0.003, 0.014) & 0.006 (0.002, 0.011) & 0.024 (0.007, 0.032) & 0.019 (0.013, 0.024) \\
+    $E_{90}$ & 0.023 (0.009, 0.065) & 0.024 (0.01, 0.073) & 0.063 (0.046, 0.098) & 0.039 (0.020, 0.071) \\
+    $E_{\max}$ & 0.238 (0.083, 0.452) & 0.227 (0.076, 0.437) & 0.066 (0.054, 0.239) & 0.182 (0.066, 0.384) \\
+    \bottomrule
+  \end{tabular}}
+  \par\smallskip
+  {\small\raggedright 注：校准曲线由 R 函数 \code{loess} 拟合，95\% 置信区间由 2000 次自助重抽样按百分位数法构造。缩写：ICI，积分校准指数；RCS，限制性立方样条。\par}
+\end{table}
+
+\textbf{平滑方法比较与模拟结果}\quad
+作者进一步对比了 R 函数 \code{loess}、\code{lowess(Y \textasciitilde{} P, iter = 0)} 以及 以预测概率本身为自变量的 3--4 结点 RCS logistic 回归三种校准曲线拟合方式：实证数据中，ICI、$E_{50}$ 与 $E_{90}$ 在三种平滑方式下数值相近，两种 logistic 回归模型始终优于两种树模型（两种 logistic 回归间差异极小、名次略有互换），唯有 $E_{\max}$ 波动明显（线性 logistic 回归下依次为 0.238、0.158 与 0.193）。作者随后开展两组 Monte Carlo 模拟（样本量 $N \in \{1000, 2000, 5000\}$，各设 10 档二次项或交互项系数 $0.1\text{--}1.0$，共 $30 \times 2$ 个情景，每情景 1000 次重复）：模拟 1 的真实线性预测子含二次项 $\mathrm{LP}_i = x_i + a_2 x_i^2$，模拟 2 含两连续协变量交互项 $\mathrm{LP}_i = x_{1i} + x_{2i} + a_3 x_{1i} x_{2i}$。结果表明，模型设定正确时各指标随样本量增大趋近于 0（$E_{\max}$ 受样本量影响最大；同一 $N$ 下一般以 \code{lowess} 均值最小、RCS 最高）；遗漏二次项或交互项时，四项指标及误设与正确模型之差均随误设程度递增。
+
+\textbf{结论与使用建议}\quad
+ICI、$E_{50}$ 与 $E_{90}$ 将预测概率经验分布直接纳入计算，不要求竞争模型拥有相同的预测概率范围，最适合在同一验证样本中比较不同预测方法的校准优劣（不同研究的预测概率分布不同，ICI 与 $E_{50}$ 不能直接跨研究比较；有个体数据时，可先按某一研究的分布作标准化），类似于 Dalton（2013）提出的校准不良比思路。作者强调，单一模型不存在普适的 ICI“可接受阈值”，须视临床语境与错判代价而定；且 ICI 相同的两模型可能在高低风险区各有优劣，故应结合平滑校准图（叠加预测概率分布与置信带）、风险分层校准以及决策曲线分析（Vickers 等，2016）共同评价。
+
+\compsub{}{参考文献}
+
+\begin{comprefs}
+  \item Austin PC, Lee DS, Steyerberg EW, Tu JV. Regression trees for predicting mortality in patients with cardiovascular disease: what improvement is achieved by using ensemble-based methods? Biom J. 2012;54(5):657--673. doi: \nolinkurl{10.1002/bimj.201100251}.
+  \item Austin PC, Steyerberg EW. Graphical assessment of internal and external calibration of logistic regression models by using loess smoothers. Stat Med. 2014;33:517--535. doi: \nolinkurl{10.1002/sim.5941}.
+  \item Austin PC, Steyerberg EW. The Integrated Calibration Index (ICI) and related metrics for quantifying the calibration of logistic regression models. Stat Med. 2019;38(21):4051--4065. doi: \nolinkurl{10.1002/sim.8281}.
+  \item Bouwmeester W, Zuithoff NPA, Mallett S, et al. Reporting and methods in clinical prediction research: a systematic review. PLoS Med. 2012;9:1--12. doi: \nolinkurl{10.1371/journal.pmed.1001221}.
+  \item Bray F, Ferlay J, Soerjomataram I, Siegel RL, Torre LA, Jemal A. Global cancer statistics 2018: GLOBOCAN estimates of incidence and mortality worldwide for 36 cancers in 185 countries. CA Cancer J Clin. 2018;68:394--424. doi: \nolinkurl{10.3322/caac.21492}.
+  \item Christodoulou E, Ma J, Collins GS, Steyerberg EW, Verbakel JY, Van Calster B. A systematic review shows no performance benefit of machine learning over logistic regression for clinical prediction models. J Clin Epidemiol. 2019;110:12--22. doi: \nolinkurl{10.1016/j.jclinepi.2019.02.004}.
+  \item Collins GS, Altman DG. Predicting the 10 year risk of cardiovascular disease in the United Kingdom: independent and external validation of an updated version of QRISK2. BMJ. 2012;344:e4181. doi: \nolinkurl{10.1136/bmj.e4181}.
+  \item Collins GS, de Groot JA, Dutton S, et al. External validation of multivariable prediction models: a systematic review of methodological conduct and reporting. BMC Med Res Methodol. 2014;14:40. doi: \nolinkurl{10.1186/1471-2288-14-40}.
+  \item Dalton JE. Flexible recalibration of binary clinical prediction models. Stat Med. 2013;32(2):282--289. doi: \nolinkurl{10.1002/sim.5544}.
+  \item Davis SE, Lasko TA, Chen G, Siew ED, Matheny ME. Calibration drift in regression and machine learning models for acute kidney injury. J Am Med Inform Assoc. 2017;24:1052--1061. doi: \nolinkurl{10.1093/jamia/ocx030}.
+  \item Dhillon RK, McLernon DJ, Smith PP, et al. Predicting the chance of live birth for women undergoing IVF: a novel pretreatment counselling tool. Hum Reprod. 2016;31:84--92. doi: \nolinkurl{10.1093/humrep/dev268}.
+  \item Edlinger M, Wanitschek M, Dörler J, Ulmer H, Alber HF, Steyerberg EW. External validation and extension of a diagnostic model for obstructive coronary artery disease: a cross-sectional predictive evaluation in 4888 patients of the Austrian Coronary Artery disease Risk Determination In Innsbruck by diaGnostic ANgiography (CARDIIGAN) cohort. BMJ Open. 2017;7:e014467. doi: \nolinkurl{10.1136/bmjopen-2016-014467}.
+  \item Genders TSS, Steyerberg EW, Hunink MG, et al. Prediction model to estimate presence of coronary artery disease: retrospective pooled analysis of existing cohorts. BMJ. 2012;344:e3485. doi: \nolinkurl{10.1136/bmj.e3485}.
+  \item Harrell FE Jr. Regression Modeling Strategies: With Applications to Linear Models, Logistic Regression, and Survival Analysis. New York, NY: Springer-Verlag; 2001.
+  \item Hickey GL, Grant SW, Caiado C, et al. Dynamic prediction modeling approaches for cardiac surgery. Circ Cardiovasc Qual Outcomes. 2013;6:649--658. doi: \nolinkurl{10.1161/CIRCOUTCOMES.111.000012}.
+  \item Kaijser J, Van Gorp T, Van Hoorde K, et al. A comparison between an ultrasound based prediction model (LR2) and the risk of ovarian malignancy algorithm (ROMA) to assess the risk of malignancy in women with an adnexal mass. Gynecol Oncol. 2013;129:377--383.
+  \item Kleinrouweler CE, Cheong-See FM, Collins GS, et al. Prognostic models in obstetrics: available, but far from applicable. Am J Obstet Gynecol. 2016;214:79--90. doi: \nolinkurl{10.1016/j.ajog.2015.06.013}.
+  \item Leijdekkers JA, Eijkemans MJC, van Tilborg TC, et al. Predicting the cumulative chance of live birth over multiple complete cycles of in vitro fertilization: an external validation study. Hum Reprod. 2018;33:1684--1695. doi: \nolinkurl{10.1093/humrep/dey263}.
+  \item Luijken K, Groenwold RHH, Van Calster B, Steyerberg EW, van Smeden M. Impact of predictor measurement heterogeneity across settings on performance of prediction models: a measurement error perspective. Stat Med. 2019;38:3444--3459. doi: \nolinkurl{10.1002/sim.8183}.
+  \item Moons KGM, Altman DG, Reitsma JB, et al. Transparent Reporting of a multivariable prediction model for Individual Prognosis or Diagnosis (TRIPOD): explanation and elaboration. Ann Intern Med. 2015;162:W1--W73. doi: \nolinkurl{10.7326/M14-0698}.
+  \item Moons KGM, Donders AR, Steyerberg EW, Harrell FE. Penalized maximum likelihood estimation to directly adjust diagnostic and prognostic prediction models for overoptimism: a clinical example. J Clin Epidemiol. 2004;57:1262--1270. doi: \nolinkurl{10.1016/j.jclinepi.2004.01.020}.
+  \item Moore RG, McMeekin DS, Brown AK, et al. A novel multiple marker bioassay utilizing HE4 and CA125 for the prediction of ovarian cancer in patients with a pelvic mass. Gynecol Oncol. 2009;112:40--46. doi: \nolinkurl{10.1016/j.ygyno.2008.08.031}.
+  \item Murthy V, Rishi A, Gupta S, et al. Clinical impact of prostate specific antigen (PSA) inter-assay variability on management of prostate cancer. Clin Biochem. 2016;49:79--84. doi: \nolinkurl{10.1016/j.clinbiochem.2015.10.013}.
+  \item Riley RD, Ensor J, Snell KI, et al. External validation of clinical prediction models using big datasets from e-health records or IPD meta-analysis: opportunities and challenges. BMJ. 2016;353:i3140. doi: \nolinkurl{10.1136/bmj.i3140}.
+  \item Riley RD, Snell KIE, Ensor J, et al. Minimum sample size for developing a multivariable prediction model: PART II -- binary and time-to-event outcomes. Stat Med. 2019;38:1276--1296. doi: \nolinkurl{10.1002/sim.7992}.
+  \item Shah ND, Steyerberg EW, Kent DM. Big data and predictive analytics: recalibrating expectations. JAMA. 2018;320:27--28. doi: \nolinkurl{10.1001/jama.2018.5602}.
+  \item Steyerberg EW. Clinical prediction models. New York: Springer; 2009.
+  \item Steyerberg EW, Borsboom GJJM, van Houwelingen HC, Eijkemans MJC, Habbema JDF. Validation and updating of predictive logistic regression models: a study on sample size and shrinkage. Stat Med. 2004;23:2567--2586. doi: \nolinkurl{10.1002/sim.1844}.
+  \item Steyerberg EW, Roobol MJ, Kattan MW, van der Kwast TH, de Koning HJ, Schröder FH. Prediction of indolent prostate cancer: validation and updating of a prognostic nomogram. J Urol. 2007;177:107--112. doi: \nolinkurl{10.1016/j.juro.2006.08.068}.
+  \item Steyerberg EW, Uno H, Ioannidis JPA, Van Calster B. Poor performance of clinical prediction models: the harm of commonly applied methods. J Clin Epidemiol. 2018;98:133--143. doi: \nolinkurl{10.1016/j.jclinepi.2017.11.013}.
+  \item Su TL, Jaki T, Hickey GL, Buchan I, Sperrin M. A review of statistical updating methods for clinical prediction models. Stat Methods Med Res. 2018;27:185--197. doi: \nolinkurl{10.1177/0962280215626466}.
+  \item te Velde ER, Nieboer D, Lintsen AM, et al. Comparison of two models predicting IVF success; the effect of time trends on model performance. Hum Reprod. 2014;29:57--64. doi: \nolinkurl{10.1093/humrep/det393}.
+  \item Testa A, Kaijser J, Wynants L, et al. Strategies to diagnose ovarian cancer: new evidence from phase 3 of the multicentre international IOTA study. Br J Cancer. 2014;111:680--688. doi: \nolinkurl{10.1038/bjc.2014.333}.
+  \item Thai TN, Ebell MH. Prospective validation of the good outcome following attempted resuscitation (GO-FAR) score for in-hospital cardiac arrest prognosis. Resuscitation. 2019;140:2--8. doi: \nolinkurl{10.1016/j.resuscitation.2019.05.002}.
+  \item Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW; Topic Group `Evaluating diagnostic tests and prediction models' of the STRATOS initiative. Calibration: the Achilles heel of predictive analytics. BMC Med. 2019;17:230. doi: \nolinkurl{10.1186/s12916-019-1466-7}.
+  \item Van Calster B, Nieboer D, Vergouwe Y, De Cock B, Pencina MJ, Steyerberg EW. A calibration hierarchy for risk models was defined: from utopia to empirical data. J Clin Epidemiol. 2016;74:167--176. doi: \nolinkurl{10.1016/j.jclinepi.2015.12.005}.
+  \item Van Calster B, van Smeden M, Steyerberg EW. On the variability of regression shrinkage methods for clinical prediction models: simulation study on predictive performance. arXiv. 2019; \url{https://arxiv.org/abs/1907.11493}.
+  \item Van Calster B, Vickers AJ. Calibration of risk prediction models: impact on decision-analytic performance. Med Decis Mak. 2015;35:162--169. doi: \nolinkurl{10.1177/0272989X14547233}.
+  \item Van der Ploeg T, Nieboer D, Steyerberg EW. Modern modeling techniques had limited external validity in predicting mortality from traumatic brain injury. J Clin Epidemiol. 2016;78:83--89. doi: \nolinkurl{10.1016/j.jclinepi.2016.03.002}.
+  \item Van Hoorde K, Van Huffel S, Timmerman D, Bourne T, Van Calster B. A spline-based tool to assess and visualize the calibration of multiclass risk predictions. J Biomed Inform. 2015;54:283--293. doi: \nolinkurl{10.1016/j.jbi.2014.12.016}.
+  \item van Smeden M, Moons KGM, de Groot JA, et al. Sample size for binary logistic prediction models: beyond events per variable criteria. Stat Methods Med Res. 2019;28:2455--2474. doi: \nolinkurl{10.1177/0962280218784726}.
+  \item Vickers AJ, Van Calster B, Steyerberg EW. Net benefit approaches to the evaluation of prediction models, molecular markers, and diagnostic tests. BMJ. 2016;352:i6. doi: \nolinkurl{10.1136/bmj.i6}.
+  \item Wessler BS, Paulus J, Lundquist CM, et al. Tufts PACE clinical predictive model registry: update 1990 through 2015. Diagn Progn Res. 2017;1:10. doi: \nolinkurl{10.1186/s41512-017-0021-2}.
+  \item Wynants L, Timmerman D, Bourne T, Van Huffel S, Van Calster B. Screening for data clustering in multicenter studies: the residual intraclass correlation. BMC Med Res Methodol. 2013;13:128. doi: \nolinkurl{10.1186/1471-2288-13-128}.
+  \item Yala A, Lehman C, Schuster T, Portnoi T, Barzilay R. A deep learning mammography-based model for improved breast cancer risk prediction. Radiology. 2019;292:60--66. doi: \nolinkurl{10.1148/radiol.2019182716}.
+\end{comprefs}

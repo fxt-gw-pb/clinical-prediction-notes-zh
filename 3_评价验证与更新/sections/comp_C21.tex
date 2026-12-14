@@ -1,0 +1,413 @@
+\compstart{Steyerberg 等 2019}{预测模型个体参与者数据 meta 分析中的异质性评估：综述与实例}{Assessment of heterogeneity in an individual participant data meta-analysis of prediction models: An overview and illustration}
+
+\begin{supnote}[导读]
+第 21 章讨论把已有模型用到多家医院时的差异。本文讨论更一般的情形：手头有多项研究的个体数据，怎样检查并处理各研究在病例构成、预测因子效应和模型性能上的差异。实例是 15 项创伤性脑损伤研究（$n=11\,022$）。文末摘译 Debray 等（2019）对已发表验证结果的 meta 分析，以及 Takada 等（2021）的内部--外部交叉验证实例。
+\begin{itemize}
+  \item \textbf{对应主线}：第 5 节的随机效应模型对应 21.1.4、21.1.6 节；第 6 节的内部--外部交叉验证对应 17.3.3 节；附录 B 对应 14.1--14.3 节。已发表模型的系统综述见第 32 章。
+  \item \textbf{记号与术语}：下标 $j$ 表示研究，$\mathbf{T}$ 是研究间协方差矩阵，截距的研究间方差为 $\tau_\alpha^2$；第 21 章用下标 $i$ 表示中心。本文把截距 $\alpha_j$ 与线性预测子 $\boldsymbol{X}\boldsymbol{\beta}_j'$ 分开写。“个体参与者数据”与“个体患者数据”都指 IPD。
+  \item \textbf{阅读顺序}：先看第 5 节怎样由完全分层的模型逐步简化（原文表 3--5），再看第 6 节的验证。没有个体数据时读 Debray 等（2019）的摘译；数据量大、想比较模型复杂度时读 Takada 等（2021）的摘译。
+\end{itemize}
+\end{supnote}
+
+\compsub{1}{引言}
+
+临床预测模型用于估计某一终点的绝对风险，常见终点包括疾病的当前存在状态（依据参考标准确立诊断）以及未来事件的发生（预后，例如 30 天、6 个月或更长随访期内的死亡率；Steyerberg 等，2013）。医学文献中针对同类患者与相似终点往往发表了多个预测模型（Wessler 等，2017），这些模型常采用不同的预测因子组合（Mushkudiani 等，2008），且许多模型仅在单一医院等较小样本中开发（Bouwmeester 等，2012）。
+
+基于小样本开发的预测模型容易发生统计过拟合，应用于新患者时准确度欠佳（van Houwelingen 和 Le Cessie，1990）。惩罚或收缩方法虽可减轻这一问题（Harrell，2001；Steyerberg，2009），但获得更优预测模型的根本途径仍是扩大样本量。若大样本的个体患者数据（IPD）来自多个不同来源，研究者往往希望构建在多场景或多总体中具备更佳效度的全局预测模型。简单合并全部 IPD 并估计共同基线风险与共同预测因子效应，显然会掩盖研究间差异并忽视患者在研究内的聚集结构。借助多场景大样本 IPD，可依据 meta 分析原则系统评估场景间异质性（Debray 等，2013a，2013b，2015a；Ahmed 等，2014）。
+
+本文描述并提出若干方法，用以评估基于多研究数据开发的预测模型在缺失值、协变量与终点分布、预测因子效应、预测值及模型性能方面的研究间异质性。异质性评估服务于两大目的：
+\begin{enumerate}[label=(\arabic*)]
+  \item 支持或反驳构建全局预测模型的合理性；
+  \item 在将全局模型应用于不同总体时，恰当刻画预测的不确定性。
+\end{enumerate}
+
+全文以一项基于 15 项创伤性脑损伤（TBI）研究 IPD 预测 6 个月死亡率的案例贯穿示范（Steyerberg 等，2008），并在附录中讨论生存结局推广及仅有单份或缺乏 IPD 的情形。
+
+\compsub{2}{预测模型与 meta 分析}
+
+\paragraph{2.1\quad 常用回归模型}
+医学中最常见的预测问题面向二分类终点，通常采用 logistic 回归模型估计给定 $1 \times p$ 预测因子行向量 $\boldsymbol{X}$（$p$ 为预测因子个数）时终点 $Y$ 出现或发生的概率：
+\[
+  P(Y = 1 \mid \boldsymbol{X} = \boldsymbol{x}) = \frac{\exp(\alpha + \boldsymbol{X}\boldsymbol{\beta}')}{1 + \exp(\alpha + \boldsymbol{X}\boldsymbol{\beta}')}.
+\]
+其中 $\alpha$ 为模型截距，$\boldsymbol{\beta}$ 为反映预测因子 $\boldsymbol{X}$ 相对效应的行向量。$\boldsymbol{X}\boldsymbol{\beta}'$ 称为线性预测子或预后指数，概括了预测因子 $\boldsymbol{X}$ 的联合效应（van Houwelingen 和 Le Cessie，1990）；此处将截距 $\alpha$ 与线性预测子分开书写。以终点比值表示，上式亦可写作
+\[
+  \mathrm{Odds}(Y = 1 \mid \boldsymbol{X} = \boldsymbol{x}) = \exp(\alpha)\exp(\boldsymbol{X}\boldsymbol{\beta}').
+\]
+
+对于生存时间等事件发生时间终点，基线风险随时间变化，无法再用单一常数概括，通常采用 Cox 回归建模：
+\[
+  h(t \mid \boldsymbol{x}) = h_0(t)\exp(\boldsymbol{X}\boldsymbol{\beta}').
+\]
+logistic 回归中的常数 $\alpha$ 与 Cox 模型中的非参数基线危险率 $h_0(t)$（起广义常数作用）均反映预测模型的基线风险。将预测因子 $\boldsymbol{X}$ 减去其均值可使基线风险更具可解释性，这在 Cox 回归中尤为常见；此外，对基线危险率作平滑处理有助于计算绝对风险（Royston 和 Parmar，2002）。
+
+本文主体聚焦于 logistic 回归模型的 IPD-MA；上述方法向 Cox 回归模型的推广见附录 A，仅有单份 IPD 或无 IPD 的情形见附录 B。
+
+\paragraph{2.2\quad 用于预测的 meta 分析}
+与随机对照试验（RCT）的 meta 分析相似，多研究中的截距与回归系数估计值可通过加权平均加以汇总（Higgins 和 Green，2008），关注基线风险与预测因子效应的汇总估计及对应的研究间异质性。但对预测模型，更为关键的是线性预测子与绝对风险预测值的异质性。这些预测值取决于全部预测因子与基线风险的联合作用；只有在不同研究间保持合理接近，预测模型才能称为“可推广”。因此，本文重点考察预测相关的三方面异质性：基线风险、预测因子效应以及与绝对风险预测直接相连的线性预测子。
+
+\paragraph{2.3\quad 案例研究}
+本案例分析 15 项 TBI 患者的 IPD 研究（11 项 RCT 与 4 项观察性研究，共 $n = 11\,022$ 例），数据来自 IMPACT 项目（Murray 等，2007），原研究考察了 25 个预后因素以预测 6 个月死亡率。各研究 6 个月死亡率大多在 20\%--40\% 之间，且 6 个月生存状态随访近乎完整。Steyerberg 等（2008）先后开发了三个复杂度递增的模型：核心模型包含年龄、入院 Glasgow 昏迷量表（GCS）运动评分与入院瞳孔对光反应 3 个关键预测因子；CT 模型在核心模型基础上加入继发性损伤（低氧血症、低血压）与头颅 CT 特征（Marshall CT 分级、外伤性蛛网膜下腔出血［tSAH］和硬膜外血肿\footnote{译注：原文表 3、表 5 实际拟合的 CT 模型有 7 个预测因子，不含硬膜外血肿。}）；最复杂模型进一步纳入实验室指标（血糖与血红蛋白）。本案例聚焦全局 CT 模型，该模型最初以“研究”为主效应、对预测因子施加共同效应拟合。
+
+\compsub{3}{研究特征}
+
+\paragraph{3.1\quad 研究设计的异质性}
+meta 分析要得出有意义的汇总估计，纳入研究须具备合理程度的相似性。因此应首先考察各研究在研究设计、对象筛选与诊疗场景方面是否存在重大差异，这些差异可能影响基线风险或预测因子–结局关系。在 15 项 TBI 研究中，4 项为面向相对未筛选人群的观察性队列（“调查”研究，UK4、TCDB、EBIC 与 APOE），纳入标准较宽；11 项为纳入标准更严格的 RCT（TINT、TIUS、SLIN、SAP、PEG、HIT I、SKB、HIT II、NABIS、CSTAT 与 PHARMOS）。各研究的入组日历时间跨度不同（1984--2004 年），样本量也参差不齐，其中研究 9（SKB）样本量较小（$n = 126$）。
+
+\paragraph{3.2\quad 病例构成的异质性}
+研究间病例构成异质性指患者特征分布在不同研究间存在差异，是基线风险与预测因子–结局关联异质性的常见来源。在 TBI 案例中，观察性研究与 RCT 在观测死亡率与病例构成分布上呈现系统性差异。利用基于全部研究拟合的全局模型计算线性预测子的标准差，可量化各研究的病例构成变异性：4 项观察性研究的病例构成变异性尤为突出（线性预测子标准差介于 1.65--1.81，而 11 项 RCT 介于 0.79--1.35）。若改用各研究特异性模型计算线性预测子标准差，则会同时混入病例构成与回归系数估计两方面的差异。
+
+此外，各研究 6 个月死亡率存在明显差异：最新试验（研究 14，PHARMOS）为 17\%，而观察性调查（研究 7，UK4）为 42\%\footnote{译注：原文表 2 为 45\%。}。研究设计可部分解释这一差距：RCT 仅纳入在入院后存活足够长时间、能够完成随机分组的患者，而观察性研究还包含到院后很快死亡的患者。逐个检视单个预测因子的分布同样可见明显的跨研究差异，但此类边际检查未能顾及预测因子之间的相关性。
+
+为综合衡量不同研究间病例构成的相似程度，可构建归属模型，通过 $c$ 统计量量化区分不同研究患者的难易程度（Debray 等，2015b）。本例采用多项 logistic 回归建立归属模型，以患者所属研究为结局，以 CT 模型全部预测因子与 6 个月死亡率为协变量（也可仅纳入预测因子）。将某研究患者的预测归属概率与非该研究患者比较，即可求得该研究的归属 $c$ 统计量。结果显示，研究 3（SLIN，0.76）、研究 9（SKB，0.75）与研究 15（APOE，0.73）的归属 $c$ 统计量超过 0.70，表明其患者特征与死亡率分布相对偏离其余研究。
+
+\compsub{4}{缺失预测因子值与 meta 分析}
+
+在开发或验证全局预测模型时，缺失值插补面临特定挑战。预测因子与结局之间的相关结构可能存在研究间异质性，插补过程若忽视这一异质性，会导致估计的回归系数及其标准误偏倚、研究间异质性估计偏倚，并使模型验证结果偏乐观（Ahmed 等，2014；Wynants 等，2016）。
+
+近年针对 IPD-MA 等大型聚集数据提出了多种多层插补方法，可用于处理偶发性缺失以及一项或多项研究中的系统性缺失变量（Jolani 等，2015；Jolani，2018；Resche-Rigon 等，2013；Resche-Rigon 和 White，2018；Audigier 等，2018；Kunkel 和 Kaizar，2017）。本案例沿用 Steyerberg 等（2008）的较简做法，在插补模型中将“研究”作为固定效应；需要承认，这种插补模型仅校正了缺失预测因子在均值水平与出现比例上的研究间异质性。
+
+\compsub{5}{预测因子效应组合的异质性}
+
+\paragraph{5.1\quad 估计分层预测因子效应}
+考察总体研究间异质性并完成缺失值插补后，关键步骤是估计各数据集中的预测因子–结局关联。理想情况下，全局预测模型应预先设定，由先验知识与临床专业经验指导预测因子选择及连续预测因子的线性或非线性函数形式（Harrell，2001；Royston 和 Sauerbrei，2008）。实践中若依据纳入研究观测到的关联筛选变量，在样本量较大且候选预测因子较少时所引起的偏倚有限。下文先讨论按研究完全分层的方法，再逐步引入若干简化模型。
+
+考察 $J$ 项研究间异质性的起点，是按研究 $j$ 分别分层估计模型截距与回归系数（见原文表 3）：
+\[
+  P(Y = 1 \mid \boldsymbol{X} = \boldsymbol{x},\ \text{研究}\, j) = \frac{\exp(\alpha_j + \boldsymbol{X}\boldsymbol{\beta}_j')}{1 + \exp(\alpha_j + \boldsymbol{X}\boldsymbol{\beta}_j')}.
+\]
+在描述层面，可绘制森林图直观呈现各预测因子效应的异质性；同时，基于多元 meta 分析计算的汇总估计值、近似 95\% 预测区间以及 $I^2$ 统计量有助于进一步量化研究间异质性程度（Higgins 和 Green，2008）。
+
+\paragraph{5.2\quad 完全分层下的汇总}
+汇总分析时，记 $\hat{\boldsymbol{\theta}}_j = (\hat{\alpha}_j, \hat{\boldsymbol{\beta}}_j)$ 为研究 $j$ 的 $(P + 1)$ 维回归系数估计向量，对应的研究内协方差矩阵为 $\hat{\mathbf{S}}_j$。研究特异性估计满足 $\hat{\boldsymbol{\theta}}_j \mid \boldsymbol{\theta}_j \sim \mathrm{MVN}(\boldsymbol{\theta}_j, \mathbf{S}_j)$，而参数 $\boldsymbol{\theta}_j$ 在研究总体中的分布假定为多元正态分布：
+\[
+  \boldsymbol{\theta}_j \sim \mathrm{MVN}(\boldsymbol{\mu}, \mathbf{T}).
+\]
+为避免不可识别问题，假定研究数超过研究特异性参数个数，即 $N_s > P + 1$。若研究数不足，可对 $\mathbf{T}$ 采用自相关结构或设为对角矩阵加以简化。
+
+先在各项研究中分别拟合模型，得到研究特异性估计值 $\hat{\alpha}_j$ 与 $\hat{\boldsymbol{\beta}}_j$（原文表 3），即可把握各预测因子的异质性。此处必须拥有 IPD 才能获得完整的研究内协方差矩阵 $\mathbf{S}_j$；已发表文献通常不报告这些协方差矩阵，这正是获取 IPD 相对于仅用已发表汇总结果的核心优势。全局预测模型的参数由边际模型 $\hat{\boldsymbol{\theta}}_j \sim \mathrm{MVN}(\boldsymbol{\mu}, \mathbf{T} + \hat{\mathbf{S}}_j)$ 估计，其中 $\mathbf{T}$ 为汇总截距与预测因子效应的研究间协方差矩阵。拟合该模型同时给出 $\boldsymbol{\mu}$ 的估计值 $\hat{\boldsymbol{\mu}}$ 及其协方差矩阵 $\mathbf{S}_{\hat{\boldsymbol{\mu}}}$，切勿将 $\mathbf{S}_{\hat{\boldsymbol{\mu}}}$ 与随机效应协方差矩阵 $\mathbf{T}$ 混淆。
+
+上述做法属于两阶段 IPD-MA：先分别分析各研究，再在第二步行多元合并。对应的一阶段方法则直接拟合带随机效应的 logistic 回归模型；对研究 $j$ 中的患者 $i$，完整设定为
+\[
+  \begin{aligned}
+    Y_{ij} &\sim \mathrm{Bernoulli}(p_{ij}), \\
+    \operatorname{logit}(p_{ij}) &= \alpha_j + \boldsymbol{X}_{ij}\boldsymbol{\beta}_j', \\
+    (\alpha_j, \boldsymbol{\beta}_j) &\sim \mathrm{MVN}(\boldsymbol{\mu}, \mathbf{T}).
+  \end{aligned}
+\]
+一阶段方法计算开销大于两阶段方法；在模型设定一致且样本量合理时，两者结果相近（Debray 等，2013a；Burke 等，2017）。本案例中一阶段与两阶段汇总的差异微乎其微，原文表 3 给出两阶段结果。相比汇总标准误，年龄（$\hat{\tau} = 0.09$）、瞳孔对光反应（$\hat{\tau} = 0.17$）和低血压（$\hat{\tau} = 0.27$）的研究间方差参数 $\tau_{ii}^2$\footnote{译注：由原文表 3 的预测区间反推，所列 $\hat\tau$ 是标准差 $\tau_{ii}$，与汇总标准误同尺度。}相对较大，对应的 95\% 预测区间也较宽；截距同样呈现明显异质性（$\hat{\tau} = 0.25$，$I^2 = 84\%$）。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 3}\quad 15 项创伤性脑损伤研究中分别拟合的 6 个月死亡率多变量 logistic 回归系数（标准误）及两阶段多元 meta 分析汇总结果}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllllllll}
+\toprule
+研究 & 截距 & 年龄 & 运动评分 & 瞳孔对光反应 & 低氧血症 & 低血压 & CT 分级 & tSAH \\
+\midrule
+1 & $-1.22$ (0.09) & 0.20 (0.05) & $-0.39$ (0.08) & 0.41 (0.11) & 0.36 (0.20) & 1.03 (0.21) & 0.56 (0.10) & 1.01 (0.17) \\
+2 & $-1.40$ (0.10) & 0.21 (0.07) & $-0.40$ (0.08) & 0.36 (0.11) & 0.46 (0.18) & 0.75 (0.19) & 0.34 (0.10) & 0.74 (0.17) \\
+3 & $-1.35$ (0.22) & 0.28 (0.09) & $-0.28$ (0.12) & 0.71 (0.23) & $-0.36$ (0.58) & 0.97 (0.35) & 0.47 (0.15) & 0.70 (0.37) \\
+4 & $-1.34$ (0.09) & 0.20 (0.06) & $-0.14$ (0.07) & 0.74 (0.11) & 0.68 (0.24) & 0.22 (0.23) & 0.33 (0.10) & 0.82 (0.18) \\
+5 & $-1.73$ (0.10) & 0.21 (0.05) & $-0.52$ (0.06) & 0.52 (0.08) & 0.33 (0.16) & 0.77 (0.17) & 0.38 (0.08) & 0.54 (0.14) \\
+6 & $-1.41$ (0.19) & 0.30 (0.09) & $-0.45$ (0.13) & 0.82 (0.17) & 0.00 (0.38) & $-0.60$ (0.63) & 0.38 (0.08) & 0.95 (0.29) \\
+7 & $-0.93$ (0.11) & 0.43 (0.05) & $-0.30$ (0.09) & 1.01 (0.12) & 0.07 (0.21) & 1.21 (0.22) & 0.36 (0.11) & 0.70 (0.19) \\
+8 & $-0.73$ (0.12) & 0.47 (0.07) & $-0.42$ (0.10) & 0.57 (0.12) & 0.36 (0.27) & 1.31 (0.25) & 0.43 (0.12) & 0.63 (0.21) \\
+9 & $-1.28$ (0.35) & 0.38 (0.16) & $-0.23$ (0.22) & 0.34 (0.26) & $-0.40$ (0.54) & 0.71 (0.59) & 0.64 (0.28) & 0.72 (0.63) \\
+10 & $-1.41$ (0.12) & 0.40 (0.05) & $-0.45$ (0.09) & 0.80 (0.12) & 0.54 (0.23) & 0.73 (0.24) & 0.31 (0.11) & 0.81 (0.19) \\
+11 & $-1.44$ (0.11) & 0.22 (0.06) & $-0.40$ (0.09) & 0.43 (0.11) & 0.21 (0.23) & 0.34 (0.30) & 0.38 (0.11) & 0.97 (0.19) \\
+12 & $-1.49$ (0.17) & 0.24 (0.10) & $-0.39$ (0.11) & 0.68 (0.14) & 0.35 (0.28) & 0.83 (0.34) & 0.36 (0.21) & 0.60 (0.26) \\
+13 & $-1.43$ (0.14) & 0.22 (0.09) & $-0.42$ (0.11) & 0.68 (0.14) & $-0.04$ (0.34) & 0.26 (0.30) & 0.52 (0.14) & 0.76 (0.24) \\
+14 & $-1.61$ (0.11) & 0.17 (0.07) & $-0.34$ (0.09) & 0.29 (0.16) & 0.06 (0.23) & 0.46 (0.26) & 0.53 (0.11) & 0.42 (0.21) \\
+15 & $-2.07$ (0.18) & 0.52 (0.07) & $-0.59$ (0.15) & 0.91 (0.16) & 0.33 (0.28) & 0.54 (0.37) & 0.29 (0.14) & 0.47 (0.26) \\
+\midrule
+汇总 & $-1.35$ (0.07) & 0.28 (0.03) & $-0.38$ (0.03) & 0.61 (0.06) & 0.27 (0.07) & 0.71 (0.10) & 0.40 (0.03) & 0.72 (0.06) \\
+估计 $\tau$ & 0.25 & 0.09 & 0.07 & 0.17 & 0.08 & 0.27 & 0.06 & 0.08 \\
+95\% 预测区间 & $[-1.92,\ -0.78]$ & $[0.08,\ 0.48]$ & $[-0.55,\ -0.20]$ & $[0.21,\ 1.01]$ & $[0.05,\ 0.50]$ & $[0.08,\ 1.34]$ & $[0.25,\ 0.55]$ & $[0.50,\ 0.93]$ \\
+$I^2$ & 84\% & 67\% & 35\% & 65\% & 0\% & 49\% & 0\% & 2\% \\
+\bottomrule
+\end{tabular}}
+\par\vspace{3pt}
+{\small 注：年龄按每 10 岁作连续变量分析；运动评分、瞳孔对光反应与 CT 分级按连续预测因子分析；低氧血症、低血压与 tSAH 为二分类预测因子。为便于解释基线风险（截距 $\alpha$），各预测因子均减去其总体均值作中心化处理。\par}
+\end{table}
+
+\begin{supfig}{15 项研究的系数差异、汇总值与预测区间}
+\supgraphic[0.98]{C21-forest.pdf}
+根据原文表 3 绘制四个预测因子。蓝点为各研究的系数（95\% 置信区间），红色菱形为汇总值（95\% 置信区间），橙色带为 95\% 预测区间，即下一项新研究的真实系数可能落在的范围。年龄的汇总系数估计得很准（置信区间宽 0.12），预测区间却宽达 0.40：\textbf{平均效应知道得清楚，不等于某一地点的效应也清楚}。CT 分级的 $I^2$ 为 0，各研究的差异可以用抽样误差解释，预测区间也窄得多。研究 7、8、15 等观察性研究的年龄系数偏大，原文第 5.7 节据此引入“研究类型”作解释。
+\end{supfig}
+
+\paragraph{5.3\quad 不同队列所得预测值的异质性}
+尽管各队列的单个预测因子效应差异很大（原文表 3），但研究内预测因子之间的相关性可能使具有相同特征的患者在不同研究模型下得到颇为相近的预测概率。为此，本文提出对所有研究中出现的全部协变量模式比较预测概率差异：将每项研究各自拟合的模型应用于全部 IPD 患者（本例全部 11\,022 例），对两两研究模型的预测概率绘制散点图，称为研究特异性模型预测值的\term{一对一比较}{1-to-1 comparison}。
+
+本例中，设计相近的研究（如美国试验研究 2 与国际试验研究 1）给出高度一致的预测；而研究 6、8、9 和 15 的预测则与其他研究有所偏离，其中一部分源于基线风险差异（表现为散点整体位于恒等线上方或下方）。预测因子效应强弱差异会在散点图中呈现“条纹”状分布：例如研究 6 的低氧血症回归系数接近零（0.00，原文表 3），而在其余研究中不为零，故研究 6 与其他研究比较时散点围绕两条平行带聚集；而运动评分、瞳孔对光反应等多分类变量的效应差异则会产生多条条纹。
+
+\paragraph{5.4\quad 关于异质性的简化}
+当研究间异质性有限时，可由强到弱施加若干简化假定。最强的简化是忽视一切异质性，即令 $\mathbf{T} = \mathbf{0}$（单一拟合）。这意味着所有研究共享同一基线风险与预测因子效应，研究特异性估计间的差异完全归因于抽样误差，这在多数实际应用中并不现实。
+
+较温和的简化是允许截距 $\alpha_j$ 随研究变化，同时假定预测因子效应 $\boldsymbol{\beta}_j$ 相同（Debray 等，2013a，2013b），称为关于 $\boldsymbol{\beta}_j$ 的共同效应方法。当研究数量较少（如少于 5 项）时，可按“研究”作条件化，为每项研究估计单独截距；当研究数量较多时，宜假定截距服从正态随机效应分布（Higgins 和 Green，2008），从而以单一参数 $\tau_\alpha^2$ 概括截距的研究间异质性。相应的 logistic 回归模型为
+\[
+  \begin{aligned}
+    Y_{ij} &\sim \mathrm{Bernoulli}(p_{ij}), \\
+    \operatorname{logit}(p_{ij}) &= \alpha_j + \boldsymbol{X}_{ij}\boldsymbol{\beta}', \\
+    \alpha_j &\sim N(\alpha, \tau_\alpha^2).
+  \end{aligned}
+\]
+若 $\tau_\alpha^2$ 较大，在本地场景应用全局模型时须考虑调整截距；研究间基线风险异质性也可用中位比值比（MOR）加以概括（Austin 和 Merlo，2017）。
+
+进一步放宽共同效应假定，可令各研究的线性预测子 $\boldsymbol{X}_{ij}\boldsymbol{\beta}_j'$ 在协变量空间共享同一方向，但允许整体效应幅度随研究按比例缩放，即建立\term{秩为 1 模型}{rank = 1 model}：
+\[
+  \begin{aligned}
+    Y_{ij} &\sim \mathrm{Bernoulli}(p_{ij}), \\
+    \operatorname{logit}(p_{ij}) &= \alpha_j + \gamma_j \boldsymbol{X}_{ij}\boldsymbol{\beta}', \\
+    (\alpha_j, \gamma_j) &\sim \mathrm{MVN}\bigl((\alpha, 1),\, \mathbf{T}\bigr),
+  \end{aligned}
+\]
+从而满足 $\E[\gamma_j \boldsymbol{\beta}] = \boldsymbol{\beta}$。此时研究间随机变异由相关的二元随机对 $(\alpha_j, \gamma_j)$ 描述，允许各研究特异性相对效应呈比例变化（Perperoglou 等，2006）。该模型可通过非线性混合效应模型直接估计（如 SAS 中的 \code{proc nlmixed}），也可分两步近似：先忽略研究间异质性在全部患者上拟合模型得到线性预测子，再对该线性预测子拟合含随机截距 $\alpha_j$ 与随机斜率 $\gamma_j$ 的随机效应模型。本案例中两种方法结果十分接近，下文报告两步近似结果。
+
+若要进一步放宽限制，还可考虑更高秩模型（如秩为 2 模型），同样可用非线性混合模型估计或两步法近似。与研究特异性完全分层模型相比，秩为 1 或秩为 2 模型的协方差矩阵 $\mathbf{T}$ 结构大为简化。
+
+\paragraph{5.5\quad 特定预测值的异质性}
+在完全分层模型中，给定固定协变量向量 $\boldsymbol{x}_0$，可为新研究计算 $P(Y = 1 \mid \boldsymbol{x}_0)$ 的近似 95\% 预测区间。由
+\[
+  \boldsymbol{\theta} \sim \mathrm{MVN}\bigl(\hat{\boldsymbol{\mu}},\, \mathbf{T} + \hat{\mathbf{S}}_{\hat{\boldsymbol{\mu}}}\bigr),
+\]
+可得近似 95\% 预测区间为
+\[
+  \operatorname{logit}^{-1}\!\left(\boldsymbol{x}_0 \hat{\boldsymbol{\mu}} \pm 1.96\sqrt{\boldsymbol{x}_0 \bigl(\mathbf{T} + \hat{\mathbf{S}}_{\hat{\boldsymbol{\mu}}}\bigr)\boldsymbol{x}_0'}\right).
+\]
+该式属于近似区间，因为它忽略了估计研究内与研究间协方差矩阵所引入的不确定性，故实际应用中常以 Student $t$ 分布替代正态分布计算区间。同理可为秩为 1 模型和随机截距模型构造新研究预测区间。将其余预测因子固定于代表值（连续变量取中位数，分类变量取最常见类别），即可考察预测值异质性随单个预测因子取值的变化。
+
+在 TBI 案例中，考察其余特征处于平均风险水平的患者随年龄变化的新研究 95\% 预测区间可见：忽略全部研究间异质性的朴素单一拟合模型区间最窄；允许基线风险变异的共同效应随机截距模型区间变宽；而允许预测因子效应跨研究变化的秩为 1 模型与完全分层模型的不确定性更大。需注意，年龄对应的风险预测及区间宽度取决于其余预测因子的固定取值。
+
+\paragraph{5.6\quad 模型选择}
+在前述不同异质性模型间作选择，可依据 AIC、BIC 等信息准则或采用正式统计检验。参照现有模型更新闭合检验（Vergouwe 等，2017）及分数多项式函数形式选择程序（Ambler 和 Royston，2001），本文提出从完全分层模型出发、以一系列似然比检验系统考察各项简化的闭合检验程序。由于原假设下随机效应方差分量为零、落在参数空间边界上，计算 $P$ 值需采用卡方混合分布（Stram 和 Lee，1994）：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{完全分层模型对无异质性模型}（忽略聚集的普通 logistic 回归）：检验统计量的参考分布为自由度 $\frac{(p + 1)p}{2}$ 与 $\frac{p(p - 1)}{2}$ 的 50:50 卡方混合分布，其中 $p$ 为模型包含的回归系数个数。若检验不显著，选择无异质性模型；否则继续。
+  \item \textbf{完全分层模型对基线风险异质性模型}（随机截距）：参考分布为自由度 $\frac{p(p - 1)}{2}$ 与 $\frac{(p - 1)(p - 2)}{2}$ 的 50:50 卡方混合分布\footnote{译注：公式照录。完全分层模型比随机截距模型多 $p(p+1)/2-1$ 个方差--协方差参数，原文的自由度未计入截距与各斜率的协方差。}。若检验不显著，选择基线风险异质性模型；否则继续。
+  \item \textbf{完全分层模型对秩为 1 模型}：所检验的方差分量不在参数空间边界上，采用自由度为 $\frac{(p + 1)p}{2} - 3$ 的 $\chi^2$ 分布。若检验不显著，选择秩为 1 模型；否则保留完全分层模型。
+\end{enumerate}
+
+在 TBI 案例中，闭合检验选定秩为 1 模型为最合适模型（原文表 4）。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 4}\quad 15 项创伤性脑损伤研究预测 6 个月死亡率的不同全局模型变体比较}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llllll}
+\toprule
+模型变体 & 基线风险 & 预测因子效应 & 案例研究 & $-2$ 对数似然 & 完全分层模型对该模型的 $P$ 值 \\
+\midrule
+完全分层 & 分研究 & 分研究 & 见原文表 3 & 9750 & \\
+单一拟合 & 共同 & 共同 & -- & 9922 & $P < 0.0001$ \\
+共同效应 & 分研究 & 共同 & $\tau_\alpha = 0.29$ & 9810 & $P < 0.0001$ \\
+秩 1 模型 & 分研究 & 分研究按比例变化 & $\tau_\alpha = 0.24$；$\tau_\gamma = 0.12$ & 9791 & $P = 0.16$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{5.7\quad 解释观测到的预测值异质性}
+若各研究间预测值存在实质性异质性，应考虑纳入研究层面协变量以解释异质性来源。本案例在秩为 1 模型中考察了研究启动年份及研究类型（RCT 或观察性研究）。结果显示，斜率异质性可部分由研究类型（观察性研究对 RCT）解释；校正研究类型后，基线风险仍存在具有统计显著性的异质性。因此，本案例的适宜策略是按观察性研究与 RCT 分别拟合含研究随机截距的全局模型（原文表 5）。观察性研究中的预测因子效应整体大于 RCT，且基线风险异质性更高（模型截距的随机效应标准差 $\tau_\alpha$ 分别为 0.44 与 0.14）。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 5}\quad 按观察性研究与随机对照试验分层的 logistic 回归模型系数}
+\begin{tabular}{lcc}
+\toprule
+ & \multicolumn{2}{c}{建模数据来源} \\
+\cmidrule(lr){2-3}
+参数 & 观察性研究 & RCT \\
+\midrule
+截距 & $-1.27$ & $-1.41$ \\
+年龄 & 0.43 & 0.22 \\
+运动评分 & $-0.42$ & $-0.37$ \\
+瞳孔对光反应 & 0.82 & 0.52 \\
+低氧血症 & 0.28 & 0.27 \\
+低血压 & 1.03 & 0.62 \\
+CT 分级 & 0.34 & 0.42 \\
+tSAH & 0.68 & 0.73 \\
+$\tau_\alpha$ & 0.44 & 0.14 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\compsub{6}{IPD meta 分析中所开发模型的验证}
+
+\paragraph{6.1\quad 预测校准的异质性}
+校准可通过校准图以及校准截距、校准斜率等汇总统计量评估（Cox，1958；Miller 等，1991；Austin 和 Steyerberg，2014；Van Calster 等，2016）。在多研究 IPD 中，自然做法是开展内部–外部交叉验证：每次留出 1 项研究作为验证集，在其余全部研究上开发模型，循环遍历所有研究（Royston 等，2004；Debray 等，2013b；Steyerberg 和 Harrell，2016）。本例共得到 15 次验证。
+
+对纳入研究层面协变量“观察性研究对 RCT”的秩为 1 模型开展留一研究交叉验证可见：观察性研究存在一定程度的校准不良，研究 7 和研究 8 的实际死亡率高于预测值，研究 15 则低于预测值，这与观察性研究较大的随机截距异质性（$\tau_\alpha = 0.44$）吻合。相比之下，多数 RCT 的校准表现合理，仅较近期的试验（研究 14）死亡率略低于预期。
+
+\paragraph{6.2\quad 预测区分度的异质性}
+区分度通常以 $c$ 统计量评估（Harrell，2001）。按观察性研究与 RCT 分层开展内部–外部交叉验证的结果如下：观察性研究的汇总 $c$ 统计量为 0.86（95\% CI：0.84--0.87），因未见跨观察性研究 $c$ 统计量异质性的证据，其近似 95\% 预测区间与 95\% CI 相同；RCT 的汇总 $c$ 统计量为 0.76（95\% CI：0.74--0.78），95\% 预测区间为 0.71--0.81。
+
+95\% 预测区间可解释为模型应用于新观察性场景或新 RCT 时 $c$ 统计量的合理范围。跨研究的 $c$ 统计量异质性既反映预测因子效应差异，也反映病例构成差异，因为 $c$ 统计量取决于预测因子效应与病例构成的共同作用（Vergouwe 等，2010；Nieboer 等，2016）。观察性研究的 $c$ 统计量高于 RCT，与前者病例构成异质性更大、预测因子效应更强相一致。
+
+\compsub{7}{案例研究小结}
+
+在 TBI 案例中，完全分层模型显示基线风险与预测因子效应均存在实质性异质性。经近似闭合检验，秩为 1 模型比最初提出的共同效应全局模型（Steyerberg 等，2008）更为合适。秩为 1 模型中的斜率异质性很大程度上可由研究类型（RCT 或观察性研究）解释，但校正研究类型后基线风险异质性仍然显著，尤以观察性研究为甚。
+
+这些结果支持针对不同应用目的分别构建两个模型，并各自预留本地基线风险（截距）更新：若用于常规临床诊疗，基于观察性研究的模型更合适；若用于随机对照试验入组患者的风险分层，基于 RCT 的模型更合适。内部–外部交叉验证同样印证了上述结论：观察性研究的校准异质性高于试验，而其 $c$ 统计量也因病例构成更宽和预测因子效应更强而高于试验。
+
+\compsub{8}{讨论}
+
+在预测模型 meta 分析中，基线风险及单个预测因子效应的异质性评估与常规 meta 分析相近，仅需顾及多变量回归系数的多元相关结构；更具挑战性的是评估基线风险与预测因子效应组合的异质性（第 5 节）以及绝对风险与验证性能的异质性（第 6 节）。
+
+\paragraph{8.1\quad IPD meta 分析中的异质性}
+归属模型有助于量化病例构成的研究间异质性并识别离群研究（Debray 等，2015b）。但在 TBI 案例中，研究特征与偏离基线风险或偏离预测因子效应之间的联系较弱；部分试验死亡率较低，可能源于未完全由已观测协变量捕捉的病例筛选。在其他临床领域，基线风险可能与场景特征高度相关，例如筛查人群中惰性前列腺癌的比例明显高于临床就诊人群（Steyerberg 等，2007）。
+
+多变量预测建模中处理缺失值至关重要，因为分散在多个预测因子上的少量缺失即可令完整病例分析损失大量效率，且 IPD-MA 中常存在系统性缺失变量（Ahmed 等，2014 综述的 15 项 IPD-MA 中多数出现此类情况）。尽管含随机斜率的多层插补模型并不严格满足相容性，所得偏倚通常可忽略；实际工作中仍建议采用允许研究间异质性的更精细多层插补方法（Jolani 等，2015；Jolani，2018；Resche-Rigon 等，2013；Resche-Rigon 和 White，2018）。
+
+对于效应较强但跨研究异质性较大的预测因子，应先排查异质性是否源于测量或操作性定义差异，以及是否由遗漏非线性关系或遗漏交互作用引起。若无明确测量缺陷，建议仍将该强预测因子保留在模型中，并将其异质性体现为更宽的新研究预测区间。
+
+预测模型最终关切的是绝对风险异质性，它常由基线风险异质性主导，也与医疗质量研究（如医院手术量与手术死亡率的关系；Finks 等，2011）密切相关。成对的一对一比较完整捕捉了全部协变量组合的预测差异（若先标准化基线风险，则可聚焦于预测因子效应异质性），对应强校准的检验理念（Van Calster 等，2016）。按预测风险开展内部–外部交叉验证时，各验证研究须具备足够大的样本量以获得可靠的性能估计，二分类结局建议至少包含 100 例事件与 100 例非事件（Vergouwe 等，2005）。当基线风险异质性明显时，中位比值比（MOR）可直观概括其幅度：随机抽取两项研究，高风险研究与低风险研究之间比值比的中位数，即同一患者处于较高风险研究相对于较低风险研究时风险增幅的中位数（Merlo 等，2006）。
+
+本文方法也存在若干局限。首先，以闭合检验筛选模型在形式上类似在固定效应与随机效应 meta 分析间作检验选择，此类做法曾受批评；因此不应机械依赖检验 $P$ 值，还须综合评估异质性幅度及其实际临床影响。其次，正文聚焦二分类结局与已有全部 IPD 的理想情形，向生存模型推广（附录 A；Cai 等，2011）、评估新生物标志物的跨研究增量价值（例如对经变换的 $c$ 统计量增量行 meta 分析；Kaptoge 等，2012；Debray 等，2013b；Snell 等，2018）以及仅有汇总数据的情形（附录 B）均有待更多实证探索。
+
+\paragraph{8.2\quad 异质性与全局模型性能}
+若判定建立全局模型合理，须进一步评估其跨场景与跨总体的性能（Austin 等，2016），并区分\term{可重复性}{reproducibility}与\term{可迁移性}{transportability}（Justice 等，1999）。可重复性指模型在来自同一潜在总体的新患者中保持足够准确，可在单一开发数据集中通过自助法等随机重抽样内部验证直接评估（Harrell，2001；Steyerberg 等，2001）。可迁移性则要求模型在“不同但相关总体”中表现良好，须借助外部验证研究或内部–外部交叉验证等非随机重抽样方法评估（Steyerberg 和 Harrell，2016）。只有当模型兼具良好可重复性与多互补场景的可迁移性时，方能认定其可推广性充分（Reilly 和 Evans，2006）。纳入验证的研究与开发研究差异越大，对可推广性的检验越严格；若两者高度相似，实质上仅检验了可重复性（Debray 等，2015b）。
+
+\paragraph{8.3\quad 异质性与本地性能}
+全局模型在 IPD-MA 中完成开发与验证后，若将其应用于具体本地场景且在纳入研究层面协变量后仍残留明显异质性，则全局模型在部分场景中并非最优（Wynants 等，2018）。对于已参与 IPD-MA 的场景，可采用研究特异性系数估计；对于未纳入 meta 分析的新场景，有三种可选策略：
+\begin{enumerate}[label=(\arabic*)]
+  \item 直接沿用全局模型的共同基线风险与共同预测因子效应估计；
+  \item 依据场景与临床背景特征，挑选最相似研究的基线风险和/或回归系数；
+  \item 以全局模型作为先验信息，结合本地新收集的 IPD 更新模型。
+\end{enumerate}
+策略（3）需要本地场景的 IPD。当研究间异质性较大时，亟需收集本地数据更新模型，此时新数据的信息量将很快超过全局模型所提供的先验信息。更新宜从调整基线风险以保证本地整体校准起步，再视本地样本量逐步考虑更复杂的更新方案（Steyerberg 等，2004；Vergouwe 等，2017）。
+
+\compsub{9}{结论}
+
+meta 分析方法在跨多研究构建全局预测模型中起着核心作用。多研究 IPD 为探索、量化与报告基线风险、预测因子效应、个体预测值及模型性能的异质性提供了极佳条件，应将其系统用于模型选择以及所选模型预测不确定性的呈现。
+
+\compsub{附录 A}{生存数据的推广}
+
+在拥有生存结局 IPD 且假定比例风险时，可在各项研究中分别通过偏似然估计回归参数 $\boldsymbol{\beta}$，通过 Breslow 估计量估计基线危险率 $h_0(t)$，从而在任意关注时间点 $t_0$ 求得累积生存概率 $S(t_0 \mid \boldsymbol{x})$，并获得 $\bigl(\ln \hat{H}_0(t_0),\, \hat{\boldsymbol{\beta}}\bigr)$ 的协方差矩阵。由此，固定时间点 $t_0$ 的预后 meta 分析可沿用正文完全相同的框架，仅连接函数不同，且删失已由常规 Cox 回归隐式处理。
+
+将该分析推广至多个固定时间点 $(t_1, t_2, \dots, t_l)$ 时，记 $(\alpha_1, \dots, \alpha_l) = \bigl(\ln H_0(t_1), \dots, \ln H_0(t_l)\bigr)$，可借助时变脆弱模型对 $(\alpha_1, \dots, \alpha_l)$ 建模并作进一步推广（Fiocco 等，2009；Putter 和 van Houwelingen，2015）。此类元模型在各研究内比例风险假定下既能刻画预后生存模型与研究间异质性，也能求得条件生存概率 $P(T > t + w \mid T \ge t, \boldsymbol{x})$。若需放宽比例风险假定，可采用界标法（landmark；van Houwelingen 和 Putter，2008）：给定固定预测窗口后，模型结构与上述固定 $t_0$ 模型相同；随界标时间点推移重复分析，即可观察异质性随时间的演变规律。
+
+\compsub{附录 B}{汇总数据的 meta 分析}
+
+\paragraph{B.1\quad 仅有单份 IPD 且预测因子相同}
+实际中往往只有 1 项研究具备 IPD，而其余研究仅发表了同预测因子集合的预测模型（Su 等，2018；Martin 等，2017），此时缺失的关键信息是已发表研究的研究内协方差矩阵 $\mathbf{S}_j$。构建全局模型有三种思路：（1）对每个预测因子分别行单变量随机效应 meta 分析，忽略研究内回归系数相关性；（2）拟合广义多元随机效应模型，假定各研究间预测因子效应的相关结构齐性，以单份 IPD 的观测协方差矩阵 $\hat{\mathbf{S}}_{\mathrm{IPD}}$ 近似缺失的协方差矩阵（模拟研究表明，仅关注汇总效应估计时多元 meta 分析对协方差近似误差较为稳健）；（3）采用贝叶斯框架，将已发表文献回归系数的汇总结果作为单份 IPD 估计的先验。实证研究表明三种聚合方法表现相近，且在 IPD 样本较小时均优于仅用单份 IPD 建模（Debray 等，2012a）；其前提是单份 IPD 与文献研究之间的预测因子效应具备较高齐性。
+
+\paragraph{B.2\quad 仅有单份 IPD 且各模型预测因子不同}
+更常见的情形是多项已发表研究包含不同但有重叠的预测因子集合。此时宜先在现有 IPD 上验证各已发表模型，仅保留表现较佳者进入后续合并。一种有吸引力的策略是采用集成学习中的堆叠回归，将各已发表模型的预测值作为元模型的预测因子作线性组合，剔除产生负贡献的模型；若模型间共线性较强，宜舍去相关但性能较差者（Debray 等，2014）。若已发表研究仅报告预测因子与结局的单变量关联（且本地 IPD 样本较小、效应较齐性），可采用适应法：先对文献单变量回归系数行随机效应 meta 分析并评估异质性，再以本地 IPD 中多变量与单变量系数之差作为适应因子校正汇总的单变量系数（Steyerberg 等，2000；Debray 等，2012b）。
+
+\paragraph{B.3\quad 无 IPD 且各模型预测因子不同}
+在完全没有 IPD 时，亦可利用文献发表的预测因子–结局关联以及预测因子间的两两相关系数构建全局预测模型（Sheng 等，2014）。该方法假定总体预测因子服从多元正态分布，且忽略所有研究间异质性。
+
+\compsub{要点摘译}{Debray 等 2019：二分类与生存结局预测模型研究的 meta 分析框架}
+
+\textbf{研究问题与背景}\quad 针对同一临床问题，常有数十项独立外部验证研究评估某个已发表预测模型，但单研究样本往往偏小，且区分度与校准指标及其精密度报告不全、随访时窗各异。在无法获取个体参与者数据（IPD）的汇总数据系统综述中，如何还原缺失性能指标、跨研究定量合成区分度与校准性能，并在研究数量偏少时可靠估计研究间异质性与预测区间，是预测模型证据综合的核心难题。Debray 等（2019）提出一套面向二分类与事件发生时间结局的统一统计框架，并在 R 包 \code{metamisc} 中提供完整实现。
+
+\textbf{缺失指标还原与尺度变换}\quad 汇总前须将各验证研究的性能指标统一至近似满足正态性假定的尺度（Snell 等，2018）：$c$ 统计量取 logit 变换，总观测-期望比（$\mathrm{O:E}$ 比）取自然对数变换。
+\begin{itemize}
+  \item \textbf{区分度（$c$ 统计量）}：生存模型中若原文仅报告 Royston--Sauerbrei $D$ 统计量，可借经验式 $D \approx 5.50(c - 0.5) + 10.26(c - 0.5)^3$ 与数值积分式 $c \approx 2\int_0^\infty \varphi(z)/\bigl[1 + \exp(-0.5\sqrt{\pi}Dz)\bigr]\,\mathrm{d}z$ 互换（$\varphi$ 为标准正态密度函数）。若缺失 $\mathrm{SE}(c)$ 且事件数 $n > 10$，可用 Newcombe（2006）公式近似：
+  \[
+    \mathrm{SE}\bigl(\operatorname{logit}(c)\bigr) \approx \frac{\mathrm{SE}(c)}{c(1 - c)} \approx \sqrt{\frac{1 + n^*\frac{1 - c}{2 - c} + \frac{m^* c}{1 + c}}{m n c(1 - c)}},
+  \]
+  其中 $m$ 为非事件数，$m^* = n^* = \frac{1}{2}(m + n) - 1$。若原文给出置信区间 $(c_{\mathrm{lb}}, c_{\mathrm{ub}})$，则优先直接换算 $\mathrm{SE}(\operatorname{logit}(c)) \approx \bigl[\operatorname{logit}(c_{\mathrm{ub}}) - \operatorname{logit}(c_{\mathrm{lb}})\bigr] / (2 z^*)$ 以保留不对称性。
+  \item \textbf{校准（总 $\mathrm{O:E}$ 比与校准斜率）}：生存结局中观测事件数 $O$ 或事件率 $P_{\mathrm{O}}$ 须基于 Kaplan--Meier 估计校正删失；若研究随访时长与目标时窗不一致（如以 5 年随访验证 10 年风险模型），可按 Poisson 假定外推。缺失标准误时，由 delta 法得 $\mathrm{SE}(\ln(\mathrm{O:E})) \approx \sqrt{(1 - P_{\mathrm{O}})/O}$。若文献分风险层报告了观测与期望事件率，可直接在一阶段模型中合并校准斜率。
+\end{itemize}
+
+\textbf{随机效应 meta 分析、贝叶斯先验与 meta 回归}\quad 鉴于不同验证研究的病例构成和估计口径必然存在差异，作者推荐使用随机效应模型。对区分度采用 $\operatorname{logit}(c_i) \sim N\bigl(\mu_{\mathrm{discr}},\, \mathrm{Var}(\operatorname{logit}(c_i)) + \tau_{\mathrm{discr}}^2\bigr)$（模型 1）；对总 $\mathrm{O:E}$ 比除两阶段正态近似 $\ln(\mathrm{O:E})_i \sim N\bigl(\mu_{\mathrm{cal.OE}},\, \mathrm{Var}(\ln(\mathrm{O:E})_i) + \tau_{\mathrm{cal.OE}}^2\bigr)$（模型 2）外，更推荐基于精确二项似然（模型 2$^*$：$O_i \sim \mathrm{Binom}(N_i, p_{\mathrm{O}, i})$，$\ln(p_{\mathrm{O}, i}/p_{\mathrm{E}, i}) \sim N(\mu_{\mathrm{cal.OE}}, \tau_{\mathrm{cal.OE}}^2)$）或 Poisson 似然（模型 2$^{**}$：$O_i \sim \mathrm{Poisson}(E_i \exp(\eta_i))$，$\eta_i \sim N(\mu_{\mathrm{cal.OE}}, \tau_{\mathrm{cal.OE}}^2)$）的一阶段随机效应模型，以避开零事件时的连续性校正。若提取到分层校准数据，则拟合一阶段随机斜率模型（模型 3）：$O_{ij} \sim \mathrm{Binom}(N_{ij}, p_{\mathrm{O}, ij})$，$\operatorname{logit}(p_{\mathrm{O}, ij}) = \alpha_i + \beta_i \operatorname{logit}(P_{\mathrm{E}, ij})$，$\beta_i \sim N(\mu_{\mathrm{cal.slope}}, \tau_{\mathrm{cal.slope}}^2)$。
+
+频率学派框架推荐以 REML 估计 $\tau^2$，配合 Hartung--Knapp 法校正 $\mathrm{SE}(\hat{\mu})$ 并用自由度 $K - 1$ 和 $K - 2$ 的 $t$ 分布分别构造 95\% CI 与近似 95\% 预测区间（PI）。然而，当纳入研究数 $K < 5$、异质性较小或研究规模悬殊时，频率学派 CI 与 PI 的覆盖率常欠佳（Partlett 和 Riley，2017）。贝叶斯框架不仅能更充分传播全部参数不确定性，还可通过\term{层级关联回归}{hierarchical related regression}（共享 $\mu_{\mathrm{cal.OE}}$ 与 $\tau_{\mathrm{cal.OE}}$）同时纳入分别报告二项、Poisson 与正态汇总数据的研究。为防止小 $K$ 下均匀先验 $\mathrm{Unif}(0, 2)$ 高估异质性，作者综合 20 余项已发表预测模型 meta 分析的经验分布，提出截断于 $[0, 10]$、自由度 $\nu = 3$ 的弱信息半 Student $t$ 先验：$\tau_{\mathrm{discr}}, \tau_{\mathrm{cal.slope}} \sim t(0, 0.5^2, 3)T[0, 10]$，$\tau_{\mathrm{cal.OE}} \sim t(0, 1.5^2, 3)T[0, 10]$。抽样模拟证实该先验在研究数很少时可明显改善 $\tau$ 的估计。为进一步探查异质性来源，可将上述模型扩展为随机效应 meta 回归，但需警惕检验效能不足以及使用研究层面均值带来的生态学偏倚。
+
+\textbf{实证数字与结论}\quad 作者以两项经典模型作示范：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{EuroSCORE II（心脏术后死亡率，二分类结局，23 项外部验证）}：REML 汇总 $c$ 统计量为 0.79（95\% CI：0.76--0.81；95\% PI：0.68--0.87）；汇总总 $\mathrm{O:E}$ 比为 1.11（95\% CI：0.90--1.36；95\% PI：0.43--2.85），贝叶斯半 $t$ 先验的一阶段二项与 Poisson 模型汇总点估计均为 1.10（95\% 可信区间均为 0.88--1.33，95\% PI 分别为 0.27--2.45 与 0.30--2.45）。尽管平均 $\mathrm{O:E}$ 比接近 1，极宽的 95\% PI 表明模型在特定人群中仍可能严重高估或低估风险。meta 回归未发现预后指数离散度、是否多中心、入组年份或年龄分布能显著解释 $c$ 统计量异质性（各 $P > 0.05$）。
+  \item \textbf{Framingham Risk Score（Wilson 等，1998；男性 10 年冠心病风险，生存结局；21 项有 $c$，17 项有 $\mathrm{O:E}$，11 项有分层校准数据）}：REML 汇总 $c$ 统计量为 0.69（95\% CI：0.66--0.71；95\% PI：0.59--0.77）；汇总总 $\mathrm{O:E}$ 比为 0.60（95\% CI：0.46--0.79；95\% PI：0.19--1.90；贝叶斯半 $t$ 先验的一阶段二项与 Poisson 模型同为 0.60，95\% PI 分别为 0.10--1.61 与 0.08--1.58），表明模型平均显著高估 10 年冠心病风险，但在部分队列仍存在低估；汇总校准斜率接近 1（ML 为 1.03，95\% PI：0.93--1.13；贝叶斯半 $t$ 先验为 1.04，95\% 可信区间 0.88--1.20，95\% PI：0.58--1.52），说明风险标度基本合理。meta 回归显示，年龄偏大的验证队列中 $c$ 统计量显著降低（$P = 0.01$，因病例构成变窄），而低风险人群中的风险高估（$\mathrm{O:E} < 1$\footnote{译注：原文 5.4 节误作“低估”。}）尤为明显（$P < 0.01$）。
+\end{enumerate}
+
+总之，在缺乏 IPD 时，结合指标还原、一阶段精确似然与经验先验贝叶斯随机效应模型，仍可规范评估预测模型的跨场景性能；报告 95\% 预测区间与分析异质性来源比单一汇总均值更能揭示模型的实际可推广性及本地更新需求。
+
+\compsub{要点摘译}{Takada 等 2021：大型聚集数据中采用内部–外部交叉验证评估预测模型的可推广性}
+
+\textbf{研究问题与背景}\quad 电子健康记录（EHR）、多中心试验与 IPD 协作库等大型聚集数据集样本量庞大，足以精确估计包含大量预测因子、非线性项与交互项的复杂预测模型。然而，大样本中的患者天然聚集于不同诊所、医院或国家，各群在病例构成、变量定义与测量方式上存在差异。传统的自助法或随机交叉验证仅检验同一总体内的可重复性，无法在开发阶段识别哪些建模策略真正具备跨场景可迁移性。Takada 等（2021）通过两个大型聚集数据案例，示范了如何以内部–外部交叉验证（IECV）评估不同复杂度预测模型的可推广性并决定是否需要复杂建模。
+
+\textbf{研究设计与 IECV 方法}\quad 在 IECV 中，每次留出 1 个群作为外部验证集、在其余全部群上开发模型，循环遍历所有群，从而获得多个跨群外部验证性能估计（Harrell $c$ 统计量、5 年 $\mathrm{O:E}$ 比与校准斜率）。随后采用随机效应 meta 分析汇总各群性能（$c$ 统计量在 logit 尺度、$\mathrm{O:E}$ 比在对数尺度、校准斜率在原尺度），同时报告汇总估计、95\% CI、反映新群预期表现范围的 95\% 预测区间（PI）以及群间异质性标准差 $\tau$。
+
+\textbf{案例 1（英国 CALIBER 链接 EHR 数据，新发心力衰竭预测）}\quad 队列纳入 225 家全科诊所的 871\,687 名 $\ge 55$ 岁无心力衰竭史居民，中位随访 5.8 年（IQR 2.7--9.9 年），共 43\,987 例（5.5\%\footnote{译注：原文如此；按 43\,987/871\,687 计算为 5.0\%。}）发生心力衰竭（中位发病时间 3.7 年；各诊所事件数中位数 197 例，范围 3--622 例）。缺失值采用单一多层插补处理。作者构建了 8 个 Cox 回归模型（$2 \times 2 \times 2$ 因子设计）：（1）4 个常规预测因子（年龄、性别、当前吸烟、白人族裔）或 8 个预测因子（再加入多重剥夺指数［IMD］、BMI、血清肌酐与总胆固醇）；（2）全部采用线性主效应，或对全部连续变量采用 3 结点限制性立方样条（RCS）并纳入全部两因子交互项（总参数数依次为 4、14、8、66）；（3）普通极大似然估计，或岭惩罚（$L_2$ 惩罚，由 10 折交叉验证选择最优 $\lambda$）。
+
+IECV 汇总结果显示，复杂建模策略并未明显改善跨诊所外部效度：
+\begin{itemize}
+  \item \textbf{区分度}：仅含 4 个变量的最简线性 Cox 模型（模型 1）即达到汇总 $c = 0.792$（95\% CI：0.788--0.796；95\% PI：0.741--0.835；$\tau = 0.145$）；加入非线性与全部交互项（模型 2，14 参数）后几乎无变化（$c = 0.793$，95\% PI：0.742--0.836，$\tau = 0.144$）。扩展至 8 个变量仅使 $c$ 略微升至 0.806--0.809（模型 5 线性主效应：$c = 0.808$，95\% PI：0.756--0.852，$\tau = 0.156$），而最复杂的无惩罚模型（模型 6，66 参数）反而略微放大了诊所间异质性（$c = 0.806$，95\% PI：0.744--0.856，$\tau = 0.180$）。
+  \item \textbf{总 $\mathrm{O:E}$ 比（5 年）}：8 个模型的平均 $\mathrm{O:E}$ 比均略低于 1（0.935--0.963），但 95\% PI 极宽：模型 1 为 0.598--1.532（$\tau = 0.239$），模型 5 为 0.640--1.408（$\tau = 0.200$）；加入非线性与交互项反而增大了无惩罚模型的群间异质性（模型 2 的 $\tau$ 升至 0.279，95\% PI 扩至 0.557--1.665；模型 6 的 $\tau$ 升至 0.251，95\% PI 扩至 0.572--1.530）。这表明即便基于近百万人口建模，应用于新诊所时仍可能大幅高估或低估风险。
+  \item \textbf{校准斜率}：无惩罚模型（模型 1、2、5、6）的汇总校准斜率最接近 1（分别为 1.021、1.010、1.023、0.992；模型 5 的 95\% PI 为 0.833--1.214，$\tau = 0.097$）；而岭惩罚模型（模型 3、4、7、8）的汇总斜率均偏高（1.077--1.138），提示在大样本下施加了过度收缩。总体校准图虽显示模型 2 与模型 6 在约 10\% 风险处的局部校准略优，但未能转化为跨诊所稳定获益。
+\end{itemize}
+
+\textbf{案例 2（国际卒中试验数据库，急性缺血性卒中心血管死亡预测）}\quad 纳入 14 个国家 16\,280 例患者，2\,745 例（16.9\%）死于心血管疾病（缺失率 6.0\%，行完整病例分析），比较 8 种岭惩罚 Cox 模型，并对照自助法内部验证与 IECV。自助法验证显示 $c$ 统计量在 0.65--0.70 之间、可重复性良好且增加预测因子可提升区分度；但 IECV 揭示增加预测因子同时增大了国家间区分度异质性，而加入非线性项或交互项既未提升区分度，也未改善 $\mathrm{O:E}$ 比与校准斜率的跨国可推广性。
+
+\textbf{结论与启示}\quad 在大型聚集数据中开发预测模型时，应采用 IECV 在非随机留出群中直接评估跨场景外部效度，并与传统内部验证互补。两个案例一致表明，在结构化临床与流行病学数据中，准确且可推广的预测未必需要复杂灵活的建模策略，过度增加变量、样条或交互项反而可能加剧群间校准与区分度异质性；此外，无论开发样本多么庞大，面对存在基线风险异质性的新机构，本地模型更新仍难以避免。
+
+\compsub{}{参考文献}
+
+\begin{comprefs}
+  \item Ahmed I, Debray TP, Moons KG, Riley RD. Developing and validating risk prediction models in an individual participant data meta-analysis. \emph{BMC Med Res Methodol}. 2014;14:3. doi:\nolinkurl{10.1186/1471-2288-14-3}
+  \item Ambler G, Royston P. Fractional polynomial model selection procedures: investigation of type I error rate. \emph{J Stat Comput Simul}. 2001;69(1):89--108.
+  \item Audigier V, White IR, Jolani S, et al. Multiple imputation for multilevel data with continuous and binary variables. \emph{Stat Sci}. 2018;33(2):160--183. doi:\nolinkurl{10.1214/18-STS646}
+  \item Austin PC, Merlo J. Intermediate and advanced topics in multilevel logistic regression analysis. \emph{Stat Med}. 2017;36(20):3257--3277. doi:\nolinkurl{10.1002/sim.7336}
+  \item Austin PC, Steyerberg EW. Graphical assessment of internal and external calibration of logistic regression models by using loess smoothers. \emph{Stat Med}. 2014;33(3):517--535. doi:\nolinkurl{10.1002/sim.5941}
+  \item Austin PC, van Klaveren D, Vergouwe Y, Nieboer D, Lee DS, Steyerberg EW. Geographic and temporal validity of prediction models: different approaches were useful to examine model performance. \emph{J Clin Epidemiol}. 2016;79:76--85. doi:\nolinkurl{10.1016/j.jclinepi.2016.05.007}
+  \item Bouwmeester W, Zuithoff NPA, Mallett S, et al. Reporting and methods in clinical prediction research: a systematic review. \emph{PLoS Med}. 2012;9(5):e1001221. doi:\nolinkurl{10.1371/journal.pmed.1001221}
+  \item Burke DL, Ensor J, Riley RD. Meta-analysis using individual participant data: one-stage and two-stage approaches, and why they may differ. \emph{Stat Med}. 2017;36(5):855--875. doi:\nolinkurl{10.1002/sim.7141}
+  \item Cai T, Gerds TA, Zheng Y, Chen J. Robust prediction of $t$-year survival with data from multiple studies. \emph{Biometrics}. 2011;67(2):436--444. doi:\nolinkurl{10.1111/j.1541-0420.2010.01462.x}
+  \item Cox DR. Two further applications of a model for binary regression. \emph{Biometrika}. 1958;45:562--565.
+  \item Debray TP, Damen JA, Riley RD, Snell K, Reitsma JB, Hooft L, Collins GS, Moons KG. A framework for meta-analysis of prediction model studies with binary and time-to-event outcomes. \emph{Stat Methods Med Res}. 2019;28(9):2768--2786. doi:\nolinkurl{10.1177/0962280218785504}
+  \item Debray TP, Koffijberg H, Lu D, Vergouwe Y, Steyerberg EW, Moons KG. Incorporating published univariable associations in diagnostic and prognostic modeling. \emph{BMC Med Res Methodol}. 2012b;12:121. doi:\nolinkurl{10.1186/1471-2288-12-121}
+  \item Debray TP, Koffijberg H, Nieboer D, Vergouwe Y, Steyerberg EW, Moons KG. Meta-analysis and aggregation of multiple published prediction models. \emph{Stat Med}. 2014;33:2341--2362. doi:\nolinkurl{10.1002/sim.6080}
+  \item Debray TP, Koffijberg H, Vergouwe Y, Moons KG, Steyerberg EW. Aggregating published prediction models with individual participant data: a comparison of different approaches. \emph{Stat Med}. 2012a;31:2697--2712. doi:\nolinkurl{10.1002/sim.5412}
+  \item Debray TP, Moons KG, Abo-Zaid GM, Koffijberg H, Riley RD. Individual participant data meta-analysis for a binary outcome: one-stage or two-stage. \emph{PLoS ONE}. 2013a;8(4):e60650. doi:\nolinkurl{10.1371/journal.pone.0060650}
+  \item Debray TP, Moons KG, Ahmed I, Koffijberg H, Riley RD. A framework for developing, implementing, and evaluating clinical prediction models in an individual participant data meta-analysis. \emph{Stat Med}. 2013b;32(18):3158--3180. doi:\nolinkurl{10.1002/sim.5732}
+  \item Debray TP, Riley RD, Rovers MM, Reitsma JB, Moons KG. Individual participant data (IPD) meta-analyses of diagnostic and prognostic modeling studies: guidance on their use. \emph{PLoS Med}. 2015a;12(10):e1001886. doi:\nolinkurl{10.1371/journal.pmed.1001886}
+  \item Debray TP, Vergouwe Y, Koffijberg H, Nieboer D, Steyerberg EW, Moons KG. A new framework to enhance the interpretation of external validation studies of clinical prediction models. \emph{J Clin Epidemiol}. 2015b;68(3):279--289. doi:\nolinkurl{10.1016/j.jclinepi.2014.06.018}
+  \item Finks JF, Osborne NH, Birkmeyer JD. Trends in hospital volume and operative mortality for high-risk surgery. \emph{N Engl J Med}. 2011;364(22):2128--2137. doi:\nolinkurl{10.1056/NEJMsa1010705}
+  \item Fiocco M, Putter H, van Houwelingen JC. Meta-analysis of pairs of survival curves under heterogeneity: a Poisson correlated gamma-frailty approach. \emph{Stat Med}. 2009;28:3782--3797. doi:\nolinkurl{10.1002/sim.3752}
+  \item Harrell FE. \emph{Regression Modeling Strategies: With Applications to Linear Models, Logistic Regression, and Survival Analysis}. New York, NY: Springer-Verlag; 2001.
+  \item Higgins JPT, Green S. \emph{Cochrane Handbook for Systematic Reviews of Interventions}. Chichester, UK: The Cochrane Collaboration; 2008.
+  \item Jolani S. Hierarchical imputation of systematically and sporadically missing data: an approximate Bayesian approach using chained equations. \emph{Biom J}. 2018;60(2):333--351. doi:\nolinkurl{10.1002/bimj.201600220}
+  \item Jolani S, Debray TP, Koffijberg H, van Buuren S, Moons KG. Imputation of systematically missing predictors in an individual participant data meta-analysis: a generalized approach using MICE. \emph{Stat Med}. 2015;34(11):1841--1863. doi:\nolinkurl{10.1002/sim.6451}
+  \item Justice AC, Covinsky KE, Berlin JA. Assessing the generalizability of prognostic information. \emph{Ann Intern Med}. 1999;130(6):515--524. doi:\nolinkurl{10.7326/0003-4819-130-6-199903160-00016}
+  \item Kaptoge S, Di Angelantonio E, Pennells L, et al. C-reactive protein, fibrinogen, and cardiovascular disease prediction. \emph{N Engl J Med}. 2012;367(14):1310--1320. doi:\nolinkurl{10.1056/NEJMoa1107477}
+  \item Kunkel D, Kaizar EE. A comparison of existing methods for multiple imputation in individual participant data meta-analysis. \emph{Stat Med}. 2017;36(22):3507--3532. doi:\nolinkurl{10.1002/sim.7388}
+  \item Martin GP, Mamas MA, Peek N, Buchan I, Sperrin M. Clinical prediction in defined populations: a simulation study investigating when and how to aggregate existing models. \emph{BMC Med Res Methodol}. 2017;17:1. doi:\nolinkurl{10.1186/s12874-016-0277-1}
+  \item Merlo J, Chaix B, Ohlsson H, et al. A brief conceptual tutorial of multilevel analysis in social epidemiology: using measures of clustering in multilevel logistic regression to investigate contextual phenomena. \emph{J Epidemiol Community Health}. 2006;60(4):290--297. doi:\nolinkurl{10.1136/jech.2004.029454}
+  \item Miller ME, Hui SL, Tierney WM. Validation techniques for logistic regression models. \emph{Stat Med}. 1991;10(8):1213--1226. doi:\nolinkurl{10.1002/sim.4780100805}
+  \item Murray GD, Butcher I, McHugh GS, et al. Multivariable prognostic analysis in traumatic brain injury: results from the IMPACT study. \emph{J Neurotrauma}. 2007;24(2):329--337. doi:\nolinkurl{10.1089/neu.2006.0035}
+  \item Mushkudiani NA, Hukkelhoven CW, Hern\'{a}ndez AV, et al. A systematic review finds methodological improvements necessary for prognostic models in determining traumatic brain injury outcomes. \emph{J Clin Epidemiol}. 2008;61(4):331--343. doi:\nolinkurl{10.1016/j.jclinepi.2007.06.011}
+  \item Newcombe RG. Confidence intervals for an effect size measure based on the Mann-Whitney statistic. Part 2: asymptotic methods and evaluation. \emph{Stat Med}. 2006;25:559--573.
+  \item Nieboer D, van der Ploeg T, Steyerberg EW. Assessing discriminative performance at external validation of clinical prediction models. \emph{PLoS ONE}. 2016;11(2):e0148820. doi:\nolinkurl{10.1371/journal.pone.0148820}
+  \item Partlett C, Riley RD. Random effects meta-analysis: coverage performance of 95\% confidence and prediction intervals following REML estimation. \emph{Stat Med}. 2017;36:301--317.
+  \item Perperoglou A, le Cessie S, van Houwelingen HC. Reduced-rank hazard regression for modelling non-proportional hazards. \emph{Stat Med}. 2006;25(16):2831--2845. doi:\nolinkurl{10.1002/sim.2360}
+  \item Putter H, van Houwelingen HC. Dynamic frailty models based on compound birth-death processes. \emph{Biostatistics}. 2015;16:550--564. doi:\nolinkurl{10.1093/biostatistics/kxv002}
+  \item Reilly BM, Evans AT. Translating clinical research into clinical practice: impact of using prediction rules to make decisions. \emph{Ann Intern Med}. 2006;144(3):201--209. doi:\nolinkurl{10.7326/0003-4819-144-3-200602070-00009}
+  \item Resche-Rigon M, White IR. Multiple imputation by chained equations for systematically and sporadically missing multilevel data. \emph{Stat Methods Med Res}. 2018;27(6):1634--1649. doi:\nolinkurl{10.1177/0962280216666564}
+  \item Resche-Rigon M, White IR, Bartlett JW, Peters SAE, Thompson SG. Multiple imputation for handling systematically missing confounders in meta-analysis of individual participant data. \emph{Stat Med}. 2013;32(28):4890--4905. doi:\nolinkurl{10.1002/sim.5894}
+  \item Royston P, Parmar MK. Flexible parametric proportional-hazards and proportional-odds models for censored survival data, with application to prognostic modelling and estimation of treatment effects. \emph{Stat Med}. 2002;21(15):2175--2197. doi:\nolinkurl{10.1002/sim.1203}
+  \item Royston P, Parmar MK, Sylvester R. Construction and validation of a prognostic model across several studies, with an application in superficial bladder cancer. \emph{Stat Med}. 2004;23(6):907--926. doi:\nolinkurl{10.1002/sim.1691}
+  \item Royston P, Sauerbrei W. \emph{Multivariable Model-Building: A Pragmatic Approach to Regression Analysis Based on Fractional Polynomials for Modelling Continuous Variables}. Chichester, UK: John Wiley and Sons; 2008.
+  \item Sheng E, Zhou XH, Chen H, Hu G, Duncan A. A new synthesis analysis method for building logistic regression prediction models. \emph{Stat Med}. 2014;33:2567--2576. doi:\nolinkurl{10.1002/sim.6125}
+  \item Snell KIE, Ensor J, Debray TPA, Moons KGM, Riley RD. Meta-analysis of prediction model performance across multiple studies: which scale helps ensure between-study normality for the C-statistic and calibration measures? \emph{Stat Methods Med Res}. 2018;27(11):3505--3522. doi:\nolinkurl{10.1177/0962280217705678}
+  \item Steyerberg EW. \emph{Clinical Prediction Models: A Practical Approach to Development, Validation, and Updating}. New York, NY: Springer Science+Business Media; 2009.
+  \item Steyerberg EW, Borsboom GJ, van Houwelingen HC, Eijkemans MJ, Habbema JD. Validation and updating of predictive logistic regression models: a study on sample size and shrinkage. \emph{Stat Med}. 2004;23(16):2567--2586. doi:\nolinkurl{10.1002/sim.1844}
+  \item Steyerberg EW, Eijkemans MJ, Van Houwelingen JC, Lee KL, Habbema JD. Prognostic models based on literature and individual patient data in logistic regression analysis. \emph{Stat Med}. 2000;19:141--160. doi:\nolinkurl{10.1002/(sici)1097-0258(20000130)19:2<141::aid-sim334>3.0.co;2-o}
+  \item Steyerberg EW, Harrell Jr FE. Prediction models need appropriate internal, internal-external, and external validation. \emph{J Clin Epidemiol}. 2016;69:245--247. doi:\nolinkurl{10.1016/j.jclinepi.2015.04.005}
+  \item Steyerberg EW, Harrell Jr FE, Borsboom GJ, Eijkemans MJ, Vergouwe Y, Habbema JD. Internal validation of predictive models: efficiency of some procedures for logistic regression analysis. \emph{J Clin Epidemiol}. 2001;54(8):774--781. doi:\nolinkurl{10.1016/s0895-4356(01)00341-9}
+  \item Steyerberg EW, Moons KG, van der Windt DA, et al. Prognosis Research Strategy (PROGRESS) 3: prognostic model research. \emph{PLoS Med}. 2013;10(2):e1001381. doi:\nolinkurl{10.1371/journal.pmed.1001381}
+  \item Steyerberg EW, Mushkudiani N, Perel P, et al. Predicting outcome after traumatic brain injury: development and international validation of prognostic scores based on admission characteristics. \emph{PLoS Med}. 2008;5(8):e165. doi:\nolinkurl{10.1371/journal.pmed.0050165}
+  \item Steyerberg EW, Nieboer D, Debray TPA, van Houwelingen HC. Assessment of heterogeneity in an individual participant data meta-analysis of prediction models: An overview and illustration. \emph{Stat Med}. 2019;38(22):4290--4309. doi:\nolinkurl{10.1002/sim.8296}
+  \item Steyerberg EW, Roobol MJ, Kattan MW, van der Kwast TH, de Koning HJ, Schr\"{o}der FH. Prediction of indolent prostate cancer: validation and updating of a prognostic nomogram. \emph{J Urol}. 2007;177(1):107--112. doi:\nolinkurl{10.1016/j.juro.2006.08.068}
+  \item Stram DO, Lee JW. Variance components testing in the longitudinal mixed effects model. \emph{Biometrics}. 1994;50(4):1171--1177.
+  \item Su TL, Jaki T, Hickey GL, Buchan I, Sperrin M. A review of statistical updating methods for clinical prediction models. \emph{Stat Methods Med Res}. 2018;27:185--197. doi:\nolinkurl{10.1177/0962280215626466}
+  \item Takada T, Nijman S, Denaxas S, Snell KIE, Uijl A, Nguyen TL, Asselbergs FW, Debray TPA. Internal-external cross-validation helped to evaluate the generalizability of prediction models in large clustered datasets. \emph{J Clin Epidemiol}. 2021;137:83--91. doi:\nolinkurl{10.1016/j.jclinepi.2021.03.025}
+  \item Van Calster B, Nieboer D, Vergouwe Y, De Cock B, Pencina MJ, Steyerberg EW. A calibration hierarchy for risk models was defined: from utopia to empirical data. \emph{J Clin Epidemiol}. 2016;74:167--176. doi:\nolinkurl{10.1016/j.jclinepi.2015.12.005}
+  \item van Houwelingen HC, Putter H. Dynamic predicting by landmarking as an alternative for multi-state modeling: an application to acute lymphoid leukemia data. \emph{Lifetime Data Anal}. 2008;14:447--463. doi:\nolinkurl{10.1007/s10985-008-9099-8}
+  \item van Houwelingen JC, Le Cessie S. Predictive value of statistical models. \emph{Stat Med}. 1990;9(11):1303--1325. doi:\nolinkurl{10.1002/sim.4780091109}
+  \item Vergouwe Y, Moons KG, Steyerberg EW. External validity of risk models: use of benchmark values to disentangle a case-mix effect from incorrect coefficients. \emph{Am J Epidemiol}. 2010;172(8):971--980. doi:\nolinkurl{10.1093/aje/kwq223}
+  \item Vergouwe Y, Nieboer D, Oostenbrink R, et al. A closed testing procedure to select an appropriate method for updating prediction models. \emph{Stat Med}. 2017;36(28):4529--4539. doi:\nolinkurl{10.1002/sim.7179}
+  \item Vergouwe Y, Steyerberg EW, Eijkemans MJC, Habbema JDF. Substantial effective sample sizes were required for external validation studies of predictive logistic regression models. \emph{J Clin Epidemiol}. 2005;58(5):475--483. doi:\nolinkurl{10.1016/j.jclinepi.2004.06.017}
+  \item Wessler BS, Paulus J, Lundquist CM, et al. Tufts PACE Clinical Predictive Model Registry: update 1990 through 2015. \emph{Diagn Progn Res}. 2017;1(1):20. doi:\nolinkurl{10.1186/s41512-017-0021-2}
+  \item Wilson PW, D'Agostino RB, Levy D, et al. Prediction of coronary heart disease using risk factor categories. \emph{Circulation}. 1998;97:1837--1847.
+  \item Wynants L, Vergouwe Y, Van Huffel S, Timmerman D, Van Calster B. Does ignoring clustering in multicenter data influence the performance of prediction models? A simulation study. \emph{Stat Methods Med Res}. 2018;27(6):1723--1736. doi:\nolinkurl{10.1177/0962280216668555}
+\end{comprefs}

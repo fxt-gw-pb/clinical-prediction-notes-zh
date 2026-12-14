@@ -1,0 +1,49 @@
+\section*{附录\quad R 核心代码}
+\phantomsection\addcontentsline{toc}{section}{附录\quad R 核心代码}
+
+本附录按章列出常用的包和函数，每项给出最少的代码。代码使用下面的模拟数据，可直接运行；原书正文中的 R 代码保留在相应章节。
+
+\begin{RCode}[模拟数据（二分类结局与生存结局）]
+library(rms); library(survival)
+set.seed(1); n <- 1000
+dat <- data.frame(age = rnorm(n, 60, 10), sbp = rnorm(n, 130, 20), sex = rbinom(n, 1, 0.5))
+lp  <- -2 + 0.05 * (dat$age - 60) + 0.01 * (dat$sbp - 130) + 0.5 * dat$sex
+dat$y <- rbinom(n, 1, plogis(lp))
+t0 <- rexp(n, 0.05 * exp(lp + 2)); cens <- runif(n, 0, 20)
+dat$time <- pmin(t0, cens); dat$event <- as.integer(t0 <= cens)
+dd <- datadist(dat); options(datadist = "dd")
+\end{RCode}
+
+\begin{RCode}[第 4 章：回归模型]
+fit.ols <- ols(sbp ~ age + sex, data = dat)                      # 连续结局：线性回归
+fit.lrm <- lrm(y ~ age + sbp + sex, data = dat, x = TRUE, y = TRUE)  # 二分类结局：logistic 回归
+fit.cph <- cph(Surv(time, event) ~ age + sbp + sex, data = dat,
+               x = TRUE, y = TRUE, surv = TRUE, time.inc = 5)    # 生存结局：Cox 模型
+fit.wei <- psm(Surv(time, event) ~ age + sbp + sex, data = dat, dist = "weibull")
+fit.gam <- mgcv::gam(y ~ s(age) + s(sbp) + sex, family = binomial, data = dat)
+summary(fit.lrm, age = c(50, 70))                                # 年龄 70 对 50 的比值比
+predict(fit.lrm, newdata = dat[1:3, ], type = "fitted")          # 个体预测概率
+1 - survest(fit.cph, newdata = dat[1:3, ], times = 5)$surv       # 5 年事件风险
+\end{RCode}
+
+\begin{RCode}[第 5 章：过拟合与乐观度的自助法校正]
+validate(fit.lrm, B = 200)   # Dxy、R2、斜率、Brier 分数的表观值、乐观度和校正值
+# 校正后的 c 统计量 = 0.5 * (Dxy + 1)；Slope 一行的校正值即均匀收缩因子
+v <- validate(fit.lrm, B = 200); 0.5 * (v["Dxy", "index.corrected"] + 1)
+\end{RCode}
+
+\begin{RCode}[第 6 章：logistic 回归与机器学习的公平比较]
+library(randomForest)
+# 同一组交叉验证折上比较两种算法，比较对象是验证折上的预测
+fold <- sample(rep(1:10, length.out = n)); p.lr <- p.rf <- numeric(n)
+for (k in 1:10) {
+  tr <- dat[fold != k, ]; te <- dat[fold == k, ]
+  p.lr[fold == k] <- predict(glm(y ~ age + sbp + sex, binomial, tr), te, type = "response")
+  p.rf[fold == k] <- predict(randomForest(factor(y) ~ age + sbp + sex, tr, nodesize = 25),
+                             te, type = "prob")[, 2]
+}
+c(LR = pROC::auc(dat$y, p.lr), RF = pROC::auc(dat$y, p.rf))      # 区分度
+c(LR = mean((dat$y - p.lr)^2), RF = mean((dat$y - p.rf)^2))      # Brier 分数
+\end{RCode}
+
+第 3 章的样本量计算见卷四第 25 章（\code{pmsampsize}、\code{pmvalsampsize}）。

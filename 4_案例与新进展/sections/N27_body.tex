@@ -1,0 +1,472 @@
+\section{机器学习与人工智能预测模型}
+
+\begin{supnote}[导读]
+本章回答临床预测建模从经典回归拓展至机器学习与人工智能时，哪些统计原理保持不变、需要防范哪些新问题。全章承接第 4、5、6、13、15--18、24 章及第 6 章配套译读，并衔接第 25 章样本量、第 28 章因果预测与第 33 章报告及偏倚风险规范。底本取材自 Christodoulou 等（2019）、Andaur Navarro 等（2021）、van den Goorbergh 等（2022）、Van Calster 等（2025）、van Smeden 等（2022）及医学影像方法学文献（van Timmeren 等，2020；Zwanenburg 等，2020；Orlhac 等，2022；Varoquaux 与 Cheplygina，2022；Kocak 等，2023，2024）。记号方面，主线用 $c$ 统计量表示二分类区分度，机器学习文献常称 AUROC 或 AUC，本章以 $c$ 统计量为主并在性能指标部分与 AUROC 并用；机器学习中的“特征”对应本书的“预测因子”，“验证集”专指调参子集而非最终测试集。
+\end{supnote}
+
+\subsection{回归与机器学习的分界}
+
+在临床预测建模中，“统计建模”与“机器学习”并非截然割裂，而是按模型灵活性与自动化程度展开的连续谱（Christodoulou 等，2019）。Breiman（2001）以“两种文化”概括其差异：一端是以回归为代表的概率数据模型，由研究者依托专业知识显式设定预测因子的函数形式；另一端是以树集成、支持向量机和神经网络为代表的算法模型，主要依赖计算过程直接从数据学习输入与结局的映射。惩罚回归（岭回归、lasso、弹性网）与广义加性模型介于两者之间，兼顾显式方程与数据驱动的正则化或平滑项（第 12--13 章）。
+
+区分两类方法最实用的三个维度如下：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{函数形式的指定}：经典 logistic 或 Cox 回归由研究者先验设定非线性项（样条、分数多项式，第 9、12 章）与交互项（12.1--12.2 节）；机器学习算法自动搜索非线性与高阶交互（Andaur Navarro 等，2021），样本充裕时省力，样本有限时却容易把噪声当成信号。
+  \item \textbf{超参数调参}：无惩罚回归的系数由极大似然直接求解；机器学习与惩罚回归则含决定复杂度的\term{超参数}{hyperparameter}（如惩罚强度 $\lambda$、树深、最小结点规模、学习率与核宽），必须经重抽样\term{调参}{tuning}确定，增加了流程复杂度与信息泄漏风险（van Smeden 等，2022；27.4 节）。
+  \item \textbf{有效样本量需求}：自动搜索大量切分与高阶交互会消耗极高有效自由度，使灵活算法对事件数的依赖远超主效应回归（第 3、5 章；van der Ploeg 等，2014）。
+\end{enumerate}
+
+表 27.1 汇总八类常用预测建模方法，并标注底层原理在《统计学习要素》（ESL）等讲义中的位置。
+
+\begin{table}[htbp]
+\centering
+\caption{临床预测建模常用回归与机器学习方法概览}
+{\small\setlength{\tabcolsep}{4pt}%
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{3.2cm}@{}}
+\toprule
+方法类别 & 核心机制（每类一句） & 典型超参数与数据需求 & 底层原理出处 \\
+\midrule
+logistic 回归 & 以 logit 连接建立线性加性风险模型，非线性与交互项显式设定。 & 无超参数；数据效率最高，表格数据首选基线。 & 本书 4.2 节；GLMLMM 卷一第 7 章（p.140--165）；ESL 卷一 4.4 节（p.159） \\
+惩罚回归（岭、lasso、弹性网） & 在对数似然中加 $L_2$、$L_1$ 或混合惩罚收缩系数，抑制过拟合。 & 惩罚强度 $\lambda$（及 $\alpha$）；需调参，适于中高维。 & 本书 13.3--13.5 节；ESL 卷一 3.4 节（p.72）、卷三 18.3--18.4 节（p.160、163） \\
+广义加性模型（GAM） & 以平滑样条之和刻画单变量非线性，默认不含高阶交互。 & 平滑参数与自由度；样本需求高于线性回归。 & 本书 4.2.8、12.3.3 节；ESL 卷二 9.1 节（p.160） \\
+分类与回归树（CART） & 递归二分切分特征空间，天然容许交互但将连续变量分段。 & 树深、最小结点数与剪枝；方差大，区分度偏弱。 & 本书 4.2.9 节；ESL 卷二 9.2 节（p.168） \\
+随机森林（RF） & 在自助样本（bootstrap sample）上生长深树并随机选切分特征，平均降方差。 & 树数、切分特征数、结点规模；需大样本，乐观度高。 & 本书 4.2.9 节；ESL 卷二第 15 章（p.206--219） \\
+梯度 boosting 树（GBDT） & 沿负梯度分步累加浅树拟合残差，大型表格数据表现常较强。 & 学习率、树数、树深、子抽样；对调参敏感。 & ESL 卷二 10.9--10.12 节（p.253--265） \\
+支持向量机（SVM） & 借核技巧在高维空间寻最大软间隔超平面，输出需再映射概率。 & 代价 $C$、核函数与核宽 $\gamma$；须标准化与概率校准。 & 本书 4.2.13 节；ESL 卷三 12.2--12.3 节（p.5--26） \\
+深度神经网络（MLP / CNN） & 堆叠多层非线性变换自动学习表征，CNN 擅提取影像空间模式。 & 架构、学习率、权重衰减与早停；数据需求极大。 & 本书 4.2.8、24.3.2 节；感知机见 ESL 卷一 4.5 节（p.170） \\
+\bottomrule
+\end{tabularx}}
+\par\smallskip
+{\small\raggedright 注：页码指对应译注讲义 PDF 页码；深度学习在医学影像中的应用详见 27.8 节。\par}
+\end{table}
+
+\subsection{比较研究的证据：机器学习何时占优}
+
+\subsubsection{低偏倚头对头比较的核心结论}
+
+Christodoulou 等（2019）系统综述了 MEDLINE（2016 年 1 月至 2017 年 8 月）中头对头比较 logistic 回归与机器学习用于二分类临床预测的研究（完整译读见第 6 章配套译读）。纳入 71 项研究（预后 50 项、诊断 19 项、兼有 2 项），中位样本量 1,250（范围 72--3,994,872），中位候选预测因子 19 个（范围 5--563），训练集的中位每变量事件数（EPV）仅 8（范围 0.3--6,697）；常用算法依次为分类树（42\%）、随机森林（39\%）、人工神经网络（37\%）与支持向量机（34\%）。
+
+从 58 篇文献提取的 282 组比较（$c$ 统计量 0.52--0.99）按五项偏倚信号（验证流程偏倚或不清、变量筛选不对等、连续变量处理不对等、候选预测因子不同、单侧类别不平衡校正）分层后，结果明显不同：总体上机器学习的 $\mathrm{logit}(\mathrm{AUC})$ 表面高出 0.25（95\% CI 0.12--0.38），但在 145 组低偏倚风险比较中，两者 $\mathrm{logit}(\mathrm{AUC})$ 均差恰好为 0.00（95\% CI $-0.18$ 至 0.18）；而在 137 组高偏倚比较中，机器学习高出 0.34（95\% CI 0.20--0.47）。即便在候选预测因子超 100 个的 7 项研究（23 组比较，均属高偏倚）中，中位 AUC 差也仅 $-0.005$；各算法中单棵分类树持续落后（Christodoulou 等，2019）。这些结论与 6.3 节 StatLog、GUSTO-I 和 IMPACT 中立比较一致。
+
+该综述还揭示了比较文献的普遍缺陷：68\%（48/71）验证存在潜在偏倚或报告不清，79\%（56/71）未评校准，仅 1\%（1/71）评估决策曲线；在回归一侧，28\%（20/71）把连续变量离散化，仅 10\%（7/71）检验非线性，89\%（63/71）未说明是否考虑交互（Christodoulou 等，2019）。回归一方设定过弱，而机器学习一方反复调参甚至存在数据泄漏，是“机器学习明显更优”这一假象的主要来源。
+
+\subsubsection{“数据饥渴”与学习曲线证据}
+
+van der Ploeg 等（2014）基于头颈癌（$n = 1\,282$，事件率 46.9\%）、创伤性脑损伤（$n = 1\,731$，22.3\%）和轻度颅脑损伤（$n = 3\,181$，7.6\%）三个队列做模拟，绘制随 EPV 增长的验证 $c$ 统计量与乐观度\term{学习曲线}{learning curve}，以平均表观与验证 $c$ 之差低于 0.01 为稳定标准，定量刻画各算法的\term{数据饥渴}{data hungry}程度。结果显示：logistic 回归在 EPV 约 20--50 时趋稳；分类树收敛快但上限偏低；支持向量机、神经网络和随机森林即便 EPV 超 200 仍不稳定（头颈癌队列中，随机森林只在以自身为参照模型时、EPV 达 850 才使乐观度低于 0.01，其余参照模型下始终达不到），达到同等稳定性所需的 EPV 可比回归高出 10 倍以上（van der Ploeg 等，2014）。图 27.1 的模拟重现了这一规律。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.92]{N27-learning-curve.pdf}
+\caption{临床表格数据中 logistic 回归与机器学习算法的样本量学习曲线与乐观度（本讲义绘制，模拟数据）。左图为测试集验证 $c$ 统计量，右图为表观乐观度（表观 $c$ 减验证 $c$）。设 10 个独立标准正态预测因子，真实对数比值含线性主效应及温和非线性与两因子交互（测试集 $n = 12\,000$，事件率 19.1\%，理论上限 $c = 0.777$，每点重复 10 次）。logistic 回归在 EPV 为 20--40 时验证 $c$ 即达 0.767--0.770（乐观度 0.008），EPV 250 时为 0.772（0.006）；梯度 boosting 至 EPV 250 时验证 $c$ 升至 0.760（乐观度 0.039）；随机森林在 EPV 250 时验证 $c$ 为 0.751，表观乐观度仍达 0.236；分类树上限最低（0.702）。}
+\end{figure}
+
+\subsubsection{表格数据优势有限的原因与适用场景}
+
+表格型临床数据上机器学习难占优势，主要源于三点：（1）\textbf{信噪比偏低}，个体临床结局受大量未测生物与环境因素影响（1.2.2、6.3 节），低信噪比下高自由度模型的抽样方差远大于偏倚缩减（偏倚–方差权衡见 ESL 卷一 7.2--7.3 节，p.196--204）；（2）\textbf{有效样本量受事件数制约}，多数临床队列 EPV 偏低（第 25 章），简约参数模型的低方差优势占主导；（3）\textbf{临床先验与近似加性结构}，年龄、实验室指标等核心预测因子与对数比值多呈平滑单调关系，主效应占绝大部分变异（6.2 节），回归辅以样条和少量先验交互已足够逼近真实风险面（24.3.1 节）。
+
+相应地，机器学习与人工智能确实占优的场景有两类：（1）\textbf{非结构化高维原始信号}，如医学影像、连续生理波形（ECG、EEG、ICU 监护）与临床自由文本，原始像素或词元与结局不存在线性加性关系，须由深度神经网络自动提取层级表征（van Smeden 等，2022）；（2）\textbf{超大规模复杂表格数据}，如数万至数百万例多中心 EHR 或理赔数据库，预测因子众多且非加性信号较强时，经严格调参与校准的梯度 boosting 树可超越线性主效应回归，但规范回归仍应作中立基准。
+
+\subsection{机器学习临床预测模型的偏倚风险现状}
+
+Andaur Navarro 等（2021）对 PubMed（2018--2019 年）发表的监督机器学习临床预测模型开展系统综述，用 PROBAST（Wolff 等，2019；24.4.2 节）评价偏倚风险。从 24,814 篇检索结果中随机抽取十分之一（2,482 篇）筛查，纳入 152 项研究（排除仅用回归、惩罚回归及纯影像增强或纯分子遗传研究），含预后模型 94 项（62\%）、诊断模型 58 项（38\%）；其中 132 项（87\%）仅开发并内部验证，仅 19 项（13\%）同步完成外部验证，另 1 项为模型扩展（归入开发分析）。152 项研究共开发 1,429 个、验证 219 个模型；综述按每项研究推荐的模型（未指定时取区分度最高者）对 152 项开发和 19 项外部验证共 171 项分析逐一评分（剔除仅适用于回归权重的信号问题 4.9）。各研究首个报告的模型中，最常见的算法为分类与回归树（10.1\%）、支持向量机（9.4\%）和随机森林（9.4\%），前三大专科为肿瘤学、外科学和神经病学（各占 14\%）（Andaur Navarro 等，2021）。
+
+总体评价结果很不理想：171 项分析中 148 项（87\%，95\% CI 81\%--91\%）为\textbf{高偏倚风险}，包括 133/152（88\%）项开发与 15/19（79\%）项外部验证。诊断模型开发与外验的高偏倚比例分别高达 56/58（97\%）与 7/7（100\%）；预后模型开发为 77/94（82\%），外验为 67\%（原文记作 8/13）\footnote{译注：Andaur Navarro 等（2021）正文写作 8/13（67\%），但全部外部验证共 19 项且诊断模型占 7/7，按余数推算预后外验分母应为 12（8/12 = 66.7\%），疑为排版笔误。}。
+
+PROBAST 四个领域中，\textbf{分析域}问题最集中（开发 84\%、外验 74\% 高偏倚），详见表 27.2。
+
+\begin{table}[htbp]
+\centering
+\caption{监督机器学习临床预测模型研究的 PROBAST 偏倚风险分布（Andaur Navarro 等，2021）}
+{\small\setlength{\tabcolsep}{4.5pt}%
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xcc@{}}
+\toprule
+PROBAST 领域 & 关键评价与信号问题（原始编码） & 模型开发（$n=152$） & 外部验证（$n=19$） \\
+\midrule
+研究对象域 & 领域整体高偏倚风险 & 36（24\%） & 3（16\%） \\
+ & 1.1 数据来源恰当（队列、RCT 或巢式病例对照） & 111（73\%） & 14（74\%） \\
+ & 1.2 纳排标准代表性未报告（无信息） & 47（31\%） & 12（63\%） \\
+\addlinespace[2pt]
+预测因子域 & 领域整体高偏倚风险 & 14（9\%） & 2（11\%） \\
+ & 2.1 预测因子定义与测量一致 & 109（72\%） & 8（42\%） \\
+ & 2.2 预测因子评估对结局设盲未报告 & 60（40\%） & 7（37\%） \\
+ & 2.3 预测因子在模型预期使用时均可获取 & 117（77\%） & 12（63\%） \\
+\addlinespace[2pt]
+结局域 & 领域整体不明确偏倚风险 & 65（43\%） & 12（63\%） \\
+ & 3.3 预测因子明确排除在结局定义之外 & 90（59\%） & 10（53\%） \\
+ & 3.5 结局判定对预测因子设盲未报告 & 79（52\%） & 14（74\%） \\
+\addlinespace[2pt]
+分析域 & 领域整体高偏倚风险 & 128（84\%） & 14（74\%） \\
+ & 4.1 事件数不足（开发 EPV $<10$ 或外验事件 $<100$） & 85（56\%） & 8（42\%） \\
+ & 4.2 连续与分类预测因子处理未报告 & 81（53\%） & 18（95\%） \\
+ & 4.4 缺失值处理不当（剔除或单一插补） & 62（41\%） & 7（37\%） \\
+ & 4.5 使用单变量分析初筛预测因子 & 28（18\%） & 不适用 \\
+ & 4.6 数据复杂性（删失、竞争风险等）处理不当 & 35（23\%） & 4（21\%） \\
+ & 4.7 性能指标（区分度与校准）缺失或不当 & 137（90\%）\textsuperscript{a} & 16（84\%）\textsuperscript{a} \\
+ & 4.8 未恰当处理过拟合与乐观度 & 59（39\%） & 不适用 \\
+\midrule
+总体评价 & 总体高偏倚风险 & 133（88\%） & 15（79\%） \\
+\bottomrule
+\end{tabularx}}
+\par\smallskip
+{\small\raggedright 注：据 Andaur Navarro 等（2021）正文及表 1（信号问题 4.9 因仅限回归权重而被剔除）。原文正文信号问题 2.3 开发模型恰当例数印作 116（77\%），表 1 印作 117（77\%），表内据表 1 照录。\textsuperscript{a} 为“否/可能否”与“无信息”之和：开发 46（30\%）加 91（60\%），外验 3（16\%）加 13（68\%）。\par}
+\end{table}
+
+
+四类问题最常见：过半研究未达到回归分析通常要求的最低事件数（100 项未报事件数或 EPV $<10$）；41\% 缺失值处理不当，另有 46\% 未报告处理方法；39\% 未恰当校正过拟合（多仅做单次随机拆分，17.2.2 节）；仅 10\%（15/152）的开发与 16\%（3/19）的外验完整报告包括校准在内的关键指标（Andaur Navarro 等，2021）。针对 AI 修订的 PROBAST+AI（Moons 等，2025）与 TRIPOD+AI（Collins 等，2024）详见第 33 章。
+
+\subsection{超参数调参与数据泄漏}
+
+第 5、17 章强调内部验证须完整重复全部建模步骤。在机器学习中，高维筛选、多步预处理与超参数调参容易造成\term{数据泄漏}{data leakage}，即因数据采集、抽样或预处理不当在预测因子与结局间制造出目标总体中不存在的虚假关联（Kapoor 与 Narayanan，2023）。该团队审查跨 17 学科的 22 篇综述，确认数据泄漏至少波及 294 篇论文；对内战预测领域 12 篇开源论文复核时，4 篇宣称复杂机器学习明显优于 logistic 回归的论文均存在泄漏，纠正后优势消失（Kapoor 与 Narayanan，2023）。
+
+\subsubsection{单层交叉验证调参的乐观偏倚与嵌套交叉验证}
+
+规范流程须严格区隔三类数据角色（van Smeden 等，2022；Kocak 等，2023）：\textbf{训练集}拟合模型参数；\textbf{验证集}（调参集）优选超参数与候选算法；\textbf{测试集}在全部建模决策冻结后一次性无偏评估泛化性能。
+
+常见误区是用单层 $K$ 折交叉验证在多组超参数中挑出误差最小者，并直接把该最小误差当作最终性能报告。Varma 与 Simon（2006）指出，挑参本身就是模型拟合：若比较 $M$ 组真实样本外误差均为 $e_0$ 的等价超参数，且各组估计误差 $\hat{e}_1, \dots, \hat{e}_M$ 近似独立、中位数无偏（$P(\hat{e}_m \ge e_0) = 1/2$），则所选最小误差低于真实误差的概率为
+\begin{equation}
+  P\Bigl(\min_{m=1,\dots,M} \hat{e}_m < e_0\Bigr) = 1 - \left(\frac{1}{2}\right)^M. \tag{27.1}
+\end{equation}
+式中，$M$ 为候选超参数组合数，$e_0$ 为真实样本外误差，$\hat{e}_m$ 为第 $m$ 组配置的交叉验证误差。例如对比 $M = 10$ 组等价配置时，单层交叉验证低估真实误差的概率达 $1 - (1/2)^{10} \approx 99.9\%$；当 $M = 50$ 时几乎必然偏乐观。在 $n = 40$、$p = 6\,000$ 纯噪声模拟（真实错误率 50.0\%）中，单层交叉验证将收缩质心法与支持向量机的平均错误率分别压低至 37.8\%（18.5\% 的模拟低于 30\%）和 41.7\%；同样，研究者反复查看交叉验证分数并手动改模型也会造成“观察者过拟合”（Varma 与 Simon，2006；Varoquaux 与 Cheplygina，2022）。
+
+标准对策是\term{嵌套交叉验证}{nested cross-validation}（Varma 与 Simon，2006；图 27.2）：\textbf{外层循环}分 $K_{\text{外}}$ 折（或按中心分组），每轮留出 1 折作外层测试折；\textbf{内层循环}仅在外层训练折内做 $K_{\text{内}}$ 折交叉验证，把缺失插补、标准化、降维、特征筛选、重抽样及超参数搜索全部封装进每一内层训练子折，冻结参数后映射至对应验证子折择优得 $\hat{\lambda}_k$（ESL 卷一 7.10 节，p.220）；最后用 $\hat{\lambda}_k$ 在外层训练折重拟合整条流水线并预测外层测试折，汇总全部 $K_{\text{外}}$ 折样本外预测评估性能。在 Varma 与 Simon（2006）的纯噪声模拟中，嵌套交叉验证将收缩质心法估计值从 37.8\% 拉回 54.2\%（接近真实 50.0\%）；含 10 个真实特征时，对支持向量机的估计（35.3\%）紧贴大测试集真值（32.0\%）。最终交付临床的唯一模型，则按相同内层流程在全部开发数据上一次性拟合。
+
+\begin{figure}[htbp]
+\centering
+\definecolor{n27blue}{RGB}{0,114,178}%
+\definecolor{n27orange}{RGB}{213,94,0}%
+\definecolor{n27green}{RGB}{0,158,115}%
+\begin{tikzpicture}[
+  font=\footnotesize\sffamily,
+  box/.style={draw=black!55, fill=black!3, rounded corners=2pt, align=center, inner sep=4.5pt},
+  trbox/.style={draw=n27blue, fill=n27blue!7, rounded corners=2pt, align=center, inner sep=4.5pt},
+  tebox/.style={draw=n27orange, fill=n27orange!8, rounded corners=2pt, align=center, inner sep=4.5pt},
+  outbox/.style={draw=n27green, fill=n27green!8, rounded corners=2pt, align=center, inner sep=4.5pt},
+  arr/.style={->, >={Stealth[length=2.1mm,width=1.6mm]}, semithick, draw=black!70}
+]
+  \node[box, text width=12.8cm] (all)
+    {\textbf{全部开发数据}（存在重复测量或多中心聚集时，先按患者或中心分组，严禁同组跨折）};
+  \node[trbox, text width=7.9cm, anchor=north west] (outertr) at ([yshift=-0.55cm]all.south west)
+    {\textbf{外层训练折}（$K_{\text{外}}-1$ 折）\\进入内层预处理、特征筛选与调参};
+  \node[tebox, text width=3.9cm, anchor=north east] (outerte) at ([yshift=-0.55cm]all.south east)
+    {\textbf{外层测试折}（第 $k$ 折）\\全程隔离，不参与\\插补、标准化、筛选与调参};
+  \node[trbox, dashed, text width=7.9cm, below=0.48cm of outertr, inner sep=5pt] (inner)
+    {\textbf{内层 $K_{\text{内}}$ 折交叉验证（仅限外层训练折内部）}\\[2pt]
+     每内层训练子折独立拟合：插补 $\to$ 缩放 $\to$ 筛选 $\to$ 候选超参数 $\lambda$\\
+     冻结参数映射至内层验证子折，汇总择优得 $\hat{\lambda}_k$};
+  \node[box, text width=7.9cm, below=0.48cm of inner] (refit)
+    {用最优配置 $\hat{\lambda}_k$ 在整个外层训练折重拟合完整流水线\\（含预处理与模型参数）并固定参数};
+  \node[outbox, text width=12.8cm, anchor=north west] (eval) at ([yshift=-0.50cm]refit.south west)
+    {\textbf{外层无偏性能汇总}：冻结流水线直接预测外层测试折，合并全部 $K_{\text{外}}$ 折样本外预测，\\
+     评估 $c$ 统计量、平滑校准曲线与决策曲线净获益（反映整套建模流程的预期泛化性能）};
+  \node[box, fill=black!2, text width=12.8cm, below=0.38cm of eval] (final)
+    {\textbf{最终交付模型}：在全部开发数据上重复同一套内层调参与流水线拟合流程，得到待外验模型};
+
+  \draw[arr] (all.south -| outertr.north) -- (outertr.north) node[midway, left, font=\scriptsize] {外层 $K_{\text{外}}$ 折拆分};
+  \draw[arr] (all.south -| outerte.north) -- (outerte.north) node[midway, right, font=\scriptsize] {留出 1 折};
+  \draw[arr] (outertr) -- (inner);
+  \draw[arr] (inner) -- (refit) node[midway, right, font=\scriptsize] {传出 $\hat{\lambda}_k$};
+  \draw[arr] (refit.south) -- (refit.south |- eval.north);
+  \draw[arr, draw=n27orange] (outerte.south) -- (outerte.south |- eval.north) node[midway, left, font=\scriptsize, color=n27orange, align=right] {冻结参数\\直接预测};
+  \draw[arr, dashed] (eval) -- (final);
+\end{tikzpicture}
+\caption{嵌套交叉验证与完整预处理流水线隔离示意图（本讲义绘制）。外层循环负责无偏性能评估，内层循环封装预处理与调参，两层严格隔离；最终交付模型在全数据集上按同一内层流程重新拟合。}
+\end{figure}
+
+\subsubsection{泄漏的量化效应、拆分单位与典型类型}
+
+图 27.3 用纯噪声模拟量化了泄漏危害：$n = 200$ 的独立纯噪声数据上，全集单变量初筛再交叉验证使估计 $c$ 随候选特征数 $p$ 由 20 增至 2,000 从 0.576 虚升至 0.798；将筛选放进训练折则始终在 0.50 左右。拆分前在全集做 SMOTE 过采样影响更大：合成样本是少数类近邻插值，随机拆分后彼此跨入训练折与测试折，使随机森林在纯噪声上也得到 $c = 0.929$。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.92]{N27-leakage-noise.pdf}
+\caption{纯噪声特征下不同数据泄漏对交叉验证 $c$ 统计量的夸大效应（本讲义绘制，模拟数据）。左图设 $n = 200$、特征与结局完全独立（真实 $c = 0.50$），按两样本 $|t|$ 选前 10 个特征拟合 logistic 回归（每点 30 次重复，阴影 $\pm 1\;\mathrm{SD}$）：全集初筛后 5 折 CV 的估计 $c$ 随 $p$ 从 20 增至 2,000 由 0.576 虚升至 0.798；折内筛选始终在 0.489--0.511。右图（30 次重复）：全集初筛后 CV（$p = 1\,000$ 选 10）均值 0.785；事件率 20\%（$p = 20$）全集 SMOTE 后 5 折 CV 随机森林达 0.929；单层 CV 网格调参后直接报告最优配置，均值 0.547；嵌套 CV 均值 0.493。}
+\end{figure}
+
+拆分单位必须匹配数据聚集与时间结构（Kapoor 与 Narayanan，2023；van Smeden 等，2022）：同患者多次随访或多张影像切片须\textbf{按患者分组拆分}，防止模型识别的是患者本人而不是疾病（Varoquaux 与 Cheplygina，2022）；多中心研究宜采用\textbf{按中心留出的内部--外部交叉验证（IECV）}（17.3.3 节与第 21 章）；纵向研究须\textbf{按日历时间拆分}（17.3.1 节），保证训练集严格早于测试集。表 27.3 按 Kapoor 与 Narayanan（2023）的三类八种框架汇总典型泄漏形式与对策。
+
+\begin{table}[htbp]
+\centering
+\caption{临床预测建模中数据泄漏的典型类型、表现形式与防范对策}
+{\small\setlength{\tabcolsep}{4pt}%
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+分类（代码） & 泄漏形式 & 临床预测中的典型表现 & 防范对策 \\
+\midrule
+未隔离（L1.1） & 无独立测试集 & 直接报告表观性能或未校正乐观度。 & 规范内验与独立外验（第 17 章）。 \\
+未隔离（L1.2） & 全集预处理 & 拆分前全集插补、标准化、PCA、ComBat 或 SMOTE。 & 预处理封装进训练折，测试折套冻结参数。 \\
+未隔离（L1.3） & 全集筛选与调参 & 全集单变量或 lasso 筛选后 CV；单层 CV 调参后直接报告最优配置的性能。 & 嵌套 CV，筛选与调参限内层训练折。 \\
+未隔离（L1.4） & 重复样本跨集 & 同一患者或重复记录未去重而同入训练与测试集。 & 建模前按唯一患者标识严格查重。 \\
+不合法特征（L2） & 结局代理或结局后信息 & 预测高血压纳降压药（Kapoor 与 Narayanan，2023）；术前预测纳术后脓毒症（van Smeden 等，2022）；由影像识别胸腔引流管。 & 明确预测时刻，盲法核查特征可获得性（27.9 节第 4 问）。 \\
+分布失配（L3.1） & 时间泄漏 & 纵向队列中未来记录随机混入训练集预测过去。 & 按时间顺序拆分，训练早于测试。 \\
+分布失配（L3.2） & 非独立样本跨集 & 同患者多切片/多随访或同家系随机分入训练与测试。 & 按患者、家系或中心分组 CV / IECV。 \\
+分布失配（L3.3） & 测试抽样偏倚 & 测试集剔除临界病例、仅取健康对照或单中心推全国。 & 纳入连续代表人群并做广域外验（第 19 章）。 \\
+\bottomrule
+\end{tabularx}}
+\par\smallskip
+{\small\raggedright 注：编码 L1--L3 据 Kapoor 与 Narayanan（2023），实例综合自 van Smeden 等（2022）与 Varoquaux 与 Cheplygina（2022）。\par}
+\end{table}
+
+\begin{supnote}[从流行病学偏倚理解数据泄漏]
+L2 类不合法特征泄漏等同于诊断研究中的\textbf{纳入偏倚}（3.2.1 节）或因果倒置，把结局确认后才发生的临床干预（如已开具降压药、已置入气胸引流管）当预测因子，相当于事先知道结局。L1.2--L1.3 类全集筛选泄漏则相当于先查看 200 例患者的病理金标准，从 1,000 个纯随机指标中挑出表面 $P < 0.05$ 的约 50 个“显著”指标再在同一批病例上宣称高准确度；它反映的只是这批样本的噪声，在新患者中不能重现。
+\end{supnote}
+
+R 语言的 \code{tidymodels} 生态可将预处理与模型打包为单一工作流，在分组嵌套交叉验证中自动防泄漏：
+
+\begin{RCode}[示例代码]
+library(rsample); library(recipes); library(parsnip); library(workflows); library(tune)
+folds <- nested_cv(dat,
+  outside = group_vfold_cv(group = patient_id, v = 5),
+  inside  = group_vfold_cv(group = patient_id, v = 5))
+rec <- recipe(y ~ ., data = dat) |>                # y 须为因子型二分类结局
+  update_role(patient_id, new_role = "id") |>
+  step_impute_median(all_numeric_predictors()) |>
+  step_normalize(all_numeric_predictors())
+wf <- workflow() |> add_recipe(rec) |>
+  add_model(logistic_reg(penalty = tune(), mixture = 0) |> set_engine("glmnet"))
+# 外层每折对 inner_resamples 调用 tune_grid(wf, ...) 择优，再冻结预测外层测试折
+\end{RCode}
+
+\subsection{类别不平衡校正的危害}
+
+临床二分类结局常呈低事件率（如急性心梗 30 天死亡率约 7\%，第 22 章；罕见并发症仅 1\%）。机器学习文献常称其为\term{类别不平衡}{class imbalance}，并习惯借重抽样将训练集强行平衡为 1:1，常用三法包括（van den Goorbergh 等，2022）：\term{随机欠采样（RUS）}{random undersampling}（随机丢弃多数类样本至两类相等）、\term{随机过采样（ROS）}{random oversampling}（有放回重复抽取少数类样本）和\term{合成少数类过采样技术（SMOTE）}{synthetic minority oversampling technique}（在连续特征空间沿每个少数类与其 $k$ 个近邻连线随机插值生成合成样本）。此类做法源于默认 0.5 切点下优化准确率的旧习，却会系统性破坏临床风险预测最核心的概率校准。
+
+\begin{supderiv}[重抽样改变先验比例引起的截距平移]
+设总体真实事件率 $\pi = P(Y = 1)$，类条件密度为 $f_1(x) = f(x \mid Y = 1)$ 与 $f_0(x) = f(x \mid Y = 0)$。在 RUS 或 ROS 下，仅按结局分别以比例 $\rho_1, \rho_0$ 独立抽样，使训练集人为先验变为 $\pi^* = \frac{\rho_1 \pi}{\rho_1 \pi + \rho_0 (1 - \pi)}$（1:1 平衡时 $\pi^* = 0.5$），而 $f_1(x)$ 与 $f_0(x)$ 不变。由贝叶斯定理：
+\begin{align*}
+  \frac{P(Y = 1 \mid X = x)}{P(Y = 0 \mid X = x)} &= \frac{\pi}{1 - \pi} \cdot \frac{f_1(x)}{f_0(x)} \tag*{\small （总体贝叶斯比值）} \\
+  \frac{P^*(Y = 1 \mid X = x)}{P^*(Y = 0 \mid X = x)} &= \frac{\pi^*}{1 - \pi^*} \cdot \frac{f_1(x)}{f_0(x)} \tag*{\small （重抽样不改 $f_1, f_0$）} \\
+  &= \frac{\pi^*}{1 - \pi^*} \cdot \frac{1 - \pi}{\pi} \cdot \frac{P(Y = 1 \mid X = x)}{P(Y = 0 \mid X = x)} \tag*{\small （代换 $f_1/f_0$）}
+\end{align*}
+两边取对数即得重抽样后失真风险 $P^*$ 与总体真实风险 $P$ 的精确关系：
+\begin{equation}
+  \mathrm{logit}\,P^*(Y = 1 \mid X = x) = \mathrm{logit}\,P(Y = 1 \mid X = x) + \ln\!\left(\frac{\pi^*}{1 - \pi^*} \cdot \frac{1 - \pi}{\pi}\right). \tag{27.2}
+\end{equation}
+式中，$\pi$ 为总体真实事件率，$\pi^*$ 为重抽样后训练集事件率。对 logistic 回归而言，大样本斜率系数 $\beta$ 不变，但截距被精确推高 $\Delta\alpha = \ln\bigl(\frac{\pi^*}{1-\pi^*}\cdot\frac{1-\pi}{\pi}\bigr)$，外部验证时校准截距 $a$ 的期望恰为 $-\Delta\alpha$。
+
+\medskip\noindent\textbf{数值例子}：当 $\pi = 10\%$、1:1 平衡至 $\pi^* = 50\%$ 时，$\Delta\alpha = \ln 9 \approx +2.20$；真实风险 10\%（$\mathrm{logit} = -2.20$）的患者被输出为 $\mathrm{logit} = 0$ 即 50\%（高估 5 倍）。若 $\pi = 1\%$，截距平移 $\ln 99 \approx +4.60$，真实风险 1\% 的患者同样被高估为 50\%。这与 3.1.7 节病例对照设计无法直接估计绝对风险的数学原理完全相同。
+\end{supderiv}
+
+van den Goorbergh 等（2022）在国际卵巢肿瘤分析（IOTA）绝经前队列（$n = 3\,369$，恶性率 20\% [658/3369]；训练 2,695 例、测试 674 例）和 24 情景大规模模拟（训练集 $N = 2\,500$ 或 $5\,000$，$p = 3, 6, 12, 24$，事件率 30\%、10\%、1\%，各重复 2,000 次，测试集 $N = 100\,000$）中对比无校正、RUS、ROS 与 SMOTE（标准与岭 logistic 回归），得出四项结论：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{不改善区分度，RUS 反而使其下降}：IOTA 测试集 $c$ 统计量在所有策略下均停在 0.79--0.80；模拟中无校正中位 $c$ 从未劣于三法，而 RUS 因丢弃多数类观测使低事件率大 $p$ 情景下 $c$ 明显下降，1\% 事件率、$N = 2\,500$、$p = 24$ 时标准 logistic 回归甚至因仅余约 50 例样本发生分离而不收敛。
+  \item \textbf{明显破坏校准}：IOTA 无校正测试集校准截距 0.05--0.06，三法则为 $-1.32$ 至 $-1.50$；模拟中 30\%、10\%、1\% 事件率下校准截距分别低于 $-0.7$、$-2.1$ 与 $-4.5$（吻合式 (27.2) 理论值 $-0.85$、$-2.20$、$-4.60$），SMOTE 与 ROS 还令校准斜率低于 1（概率过于极端），RUS 则令斜率方差激增。
+  \item \textbf{降低净获益}：过度高估风险导致大量良性患者被误判高危；IOTA 决策曲线中三法净获益全面低于无校正，$t \ge 0.30$ 时变为负值（劣于全部不治疗）。
+  \item \textbf{正确做法是保留原始先验并移动决策阈值}：1\% 事件率下无校正取 $t = 0.5$ 时中位灵敏度为 0\% 仅因切点不合理。IOTA 无校正模型将切点从 $t = 0.5$（灵敏度 29\%--31\%、特异度 96\%）调至训练集事件率 $t = 0.192$ 后，灵敏度即达 69\%--75\%、特异度 74\%--78\%，与平衡后取 0.5 切点相当且保留准确校准（van den Goorbergh 等，2022）。
+\end{enumerate}
+
+图 27.4 以 10\% 事件率模拟直观呈现了三法对校准曲线与决策曲线的破坏。即使事后再校准（20.1 节）可拉回截距，在区分度毫无改善而 RUS 丢信息、SMOTE 扭曲斜率的前提下，先破坏再修补并无收益（van den Goorbergh 等，2022）。临床建模的主要限制是绝对事件数（第 25 章），而非事件比例。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.92]{N27-imbalance.pdf}
+\caption{类别不平衡校正（RUS、ROS、SMOTE）对测试集校准与决策曲线的影响（本讲义绘制，模拟数据）。8 个独立标准正态预测因子、事件率 10\% 的 logistic 回归（训练 $n = 3\,000$，事件 301 例；测试 $n = 50\,000$，事件 5,031 例，理论平移 $+2.19$）。左图：无校正紧贴对角线（$c = 0.763$，平均预测 10.0\%，$a = 0.00$，$b = 1.04$）；三法 $c$ 无提升（0.760--0.763），校准截距降至 $-2.19$ 至 $-2.23$（SMOTE $b = 0.97$），平均预测风险升至 42.0\%--42.3\%。右图：无校正全程优于两种默认策略（$t = 0.10, 0.20, 0.30$ 净获益 $+0.0395, +0.0172, +0.0076$）；三法在 $t = 0.20$ 时为 $-0.0869$ 至 $-0.0819$，$t = 0.30$ 时为 $-0.1586$ 至 $-0.1506$。}
+\end{figure}
+
+\subsection{性能指标的选择与误区}
+
+针对机器学习与生物统计界在评价指标上的长期分歧，STRATOS 倡议第 6 专题组（Van Calster 等，2025）系统评估了二分类概率预测模型的 32 项性能指标，将其归入五大领域，并提出两项筛选准则。
+
+\subsubsection{五大性能领域与两项筛选准则}
+
+前四个领域衡量\textbf{统计性能}：\textbf{区分度}（3 项，事件与非事件预测概率的相对排序）、\textbf{校准}（6 项，预测概率与观测比例的绝对一致）、\textbf{整体性能}（9 项，综合反映区分度与校准）与\textbf{分类}（11 项，基于固定切点 $2 \times 2$ 混淆矩阵）；第五个领域衡量\textbf{决策分析性能}，即\textbf{临床效用}（3 项），显式计入假阳性与假阴性代价，直接回答模型能否改善决策，是五维中最核心者（Van Calster 等，2025）。
+
+可靠指标须满足两项准则：（1）\textbf{恰当性}：若期望值在真实概率模型处达最优，称恰当指标；\emph{唯有}真实模型达最优称\term{严格恰当}{strictly proper}；真实模型与单调变换等错误模型同达最优称\term{半恰当}{semi-proper}；错误模型在期望上竟能胜过真实模型则称\term{非恰当}{improper}，非恰当指标可能偏向错误的模型（对数与二次评分规则见 15.1 节）。（2）\textbf{聚焦清晰性}：指标要么纯粹反映统计性能，要么依决策理论显式纳入误分类代价，不得隐蔽混入随意权重。32 项指标中 17 项兼备两准则，14 项仅备其一，\textbf{F1 分数是唯一两项均违背的指标}（Van Calster 等，2025）。
+
+\subsubsection{各类指标的评价、实例与推荐组合}
+
+\textbf{区分度}以 $c$ 统计量（AUROC）为核心（半恰当且聚焦清晰，严格单调变换不变）。部分文献在低患病率下推崇\term{精确率--召回率（PR）曲线}{precision-recall curve}下面积（\term{AUPRC}{area under the precision-recall curve}）或部分 AUROC（pAUROC）。Van Calster 等（2025）指出，将低患病率（流行病学特征）混同于误分类代价（临床权衡）属概念错位：AUPRC 虽半恰当却完全忽略真阴性，pAUROC 强截灵敏度/特异度却缺乏统一决策阈值基础，两者均违背清晰聚焦，不推荐用于临床风险预测。
+
+\textbf{校准}按均值、弱校准与中等校准递进（15.3 节）。6 项指标虽均半恰当且清晰，但 O/E 比、截距和斜率只看局部，数值汇总指标如\term{期望校准误差（ECE）}{expected calibration error}、估计校准指数（ECI）与积分校准指数（ICI）则掩盖失准方向和区间且依赖分组或平滑参数。外验首选带 95\% 置信带的\textbf{平滑校准图}（优于粗分组图和 Hosmer--Lemeshow 检验，15.3.4 节）；内验受限时至少报告校准斜率。
+
+\textbf{整体性能}中，对数似然、对数损失与 Brier 分数严格恰当，尺度化 Brier 分数（IPA）与各类伪 $R^2$ 渐近严格恰当，适合开发阶段选模；验证阶段仍宜拆分报告区分度与校准，并附按结局分组的预测概率分布图。区分斜率（Yates 斜率）与平均绝对预测误差（MAPE）均非恰当，不推荐（Van Calster 等，2025）。
+
+\textbf{分类指标}方面，在一般临床决策阈值 $t$ 下，全部 11 项分类指标（7 项汇总：准确率、\term{平衡准确率}{balanced accuracy}、Youden 指数、诊断比值比、kappa、F1 分数、\term{Matthews 相关系数（MCC）}{Matthews correlation coefficient}；4 项局部：灵敏度、特异度、PPV、NPV）均\textbf{非恰当}；仅在极特殊切点下部分退化为半恰当（准确率仅限 $t = 0.50$，平衡准确率与 Youden 指数仅限 $t = \pi$）\footnote{译注：Van Calster 等（2025）正文与表 1 脚注把 F1 也归入“$t = \pi$ 时半恰当”。但由定义可以推出，使 F1 最大的切点是 $\mathrm{F1}^*/2$（$\mathrm{F1}^*$ 为 F1 的最大值），一般不等于 $\pi$：图 27.5 右图中 $\pi = 0.15$，F1 却在 $t = 0.27$ 处达到峰值。本讲义因此不把 F1 列入。}。F1 另叠加忽略真阴性、无直观临床含义及对调 0/1 编码即改数值三项缺陷；局部指标不可单报，给定临床阈值下宜成对报告 PPV/NPV（条件于风险分层，更贴近床旁）或灵敏度/特异度作辅助（Van Calster 等，2025）。图 27.5 直观揭示了低患病率下准确率虚高、AUPRC 与 F1 大幅下降，以及三大汇总分类指标峰值切点互不兼容且脱离临床代价的缺陷。
+
+\textbf{临床效用}由临床误分类代价确定决策阈值 $t$（第 2 章、16.1 节）：以 $\hat{p} \ge t$ 干预等价于将真阳性获益与假阳性危害之比定为 $(1 - t) : t$。据此定义\term{净获益（NB）}{net benefit}与\term{标准化净获益（sNB）}{standardized net benefit}（Van Calster 等，2025；16.1.4、16.1.7 节）：
+\begin{equation}
+  \mathrm{NB}(t) = \frac{\mathrm{TP}}{N} - \frac{\mathrm{FP}}{N} \cdot \frac{t}{1 - t}, \qquad \mathrm{sNB}(t) = \frac{\mathrm{NB}(t)}{\pi}. \tag{27.3}
+\end{equation}
+式中，$N$ 为总例数，$\mathrm{TP}$、$\mathrm{FP}$ 为阈值 $t$ 下真阳性与假阳性例数，$\pi$ 为观测患病率（$\mathrm{NB}$ 上限为 $\pi$，$\mathrm{sNB}$ 上限为 1）。以 Van Calster 等（2025）TransIOTA 外部验证为例（$N = 894$，恶性 434 例，$\pi = 0.4855$），推荐手术分诊阈值 $t = 0.10$（危害/获益比 $1/9$），原始 ADNEX 检出 $\mathrm{TP} = 414$、$\mathrm{FP} = 164$，代入式 (27.3) 得 $\mathrm{NB}(0.10) = \frac{414}{894} - \frac{164}{894}\times\frac{1}{9} = 0.443$，$\mathrm{sNB}(0.10) = 0.912$，优于全部扩大手术（$\mathrm{NB} = 0.428$）与全部保守手术（0）。\term{期望代价}{expected cost}及代价曲线同样半恰当且聚焦清晰。
+
+该队列还给出了非恰当指标“惩罚更准确模型”的实例：原始 ADNEX 在该队列系统性低估风险（O/E 1.228，截距 0.810，斜率 0.934）；经保持排序的 logistic 再校准后，校准完全恢复（O/E 1.000，截距 0.000，斜率 1.000，ICI 由 0.094 降至 0.014），严格恰当指标全面改善（Brier 由 0.133 降至 0.118，尺度化 Brier 由 0.469 升至 0.526），AUROC 保持 0.911，$t = 0.10$ 净获益由 0.443 升至 0.444（sNB 0.912 升至 0.915）；然而同一切点下非恰当分类指标几乎全部下降：准确率由 0.794 降至 0.691，平衡准确率由 0.799 降至 0.700，Youden 由 0.597 降至 0.399，F1 由 0.818 降至 0.756，MCC 由 0.625 降至 0.480，kappa 由 0.592 降至 0.392（Van Calster 等，2025）。凭非恰当指标选模会反向淘汰更准确且更有临床获益的模型。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.92]{N27-metrics.pdf}
+\caption{性能指标随人群患病率与临床决策阈值的变化规律（本讲义绘制，解析双正态完美校准模型，恒定 $\mathrm{AUROC} = 0.850$）。左图（$t = 0.50$）：患病率 $\pi$ 从 50\% 降至 1\% 时，AUROC 不变，准确率由 76.8\% 升至 99.0\%，AUPRC 由 0.848 降至 0.108，F1 由 0.768 降至 0.016（灵敏度 0.8\%）。右图（$\pi = 15\%$）：准确率、Youden 指数与 F1 分别在 $t = 0.50$（0.875）、$t = \pi = 0.15$（0.536）与 $t = 0.27$（0.536）取峰，彼此冲突且脱离误分类代价；决策评价应看临床阈值内标准化净获益（如 $t = 0.10$ 时模型 sNB 为 0.640，高于全部治疗的 0.370）。}
+\end{figure}
+
+表 27.4 汇总核心推荐报告组合（AUROC、带 95\% 置信带的平滑校准图、净获益决策曲线与按结局分组的风险分布图；除净获益的统计推断尚存争议外［Vickers 等，2023；第 16 章配套译读］，统计指标均应报告 95\% CI）。
+
+\begin{table}[htbp]
+\centering
+\caption{二分类预测 AI 模型性能指标的评价标准与核心推荐组合（Van Calster 等，2025）}
+{\small\setlength{\tabcolsep}{4pt}%
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+性能领域 & 推荐核心报告 & 可选辅助（非必备） & 不推荐指标及核心理由 \\
+\midrule
+区分度 & AUROC（$c$ 统计量） & ROC、PR 曲线 & AUPRC、部分 AUROC：混淆统计与决策分析，忽视真阴性或缺乏决策依据。 \\
+校准 & 带 95\% 置信带的平滑校准图（内验至少报斜率） & O/E 比、截距、斜率；ECI、ICI、ECE（不替代校准图） & 分组校准图、Hosmer--Lemeshow 检验（受分组与样本量影响，15.3.4 节）。 \\
+整体性能 & 按结局分组的风险分布图 & 对数似然、对数损失、Brier、尺度化 Brier、$R^2$（适于选模） & 区分斜率（Yates 斜率）、平均绝对预测误差（MAPE）：均非恰当。 \\
+分类 & 无必备汇总分类指标 & 给定临床阈值下成对报 PPV/NPV（优选）或灵敏度/特异度 & 准确率、平衡准确率、Youden、F1、MCC、kappa、诊断比值比：一般阈值下均非恰当，F1 另违背清晰聚焦。 \\
+临床效用 & 净获益（NB / sNB）配决策曲线；或期望代价配代价曲线 & -- & 脱离误分类代价以统计指标（如最大 Youden）选切点。 \\
+\bottomrule
+\end{tabularx}}
+\par\smallskip
+{\small\raggedright 注：据 Van Calster 等（2025）表 1--2 整理；基本原则同样适用于多分类、有序、生存及竞争风险结局。\par}
+\end{table}
+
+以下 R 代码演示在外部验证数据上输出三项核心指标与图形：
+
+\begin{RCode}[示例代码]
+library(pROC); library(CalibrationCurves); library(dcurves)
+roc_obj <- roc(response = val_dat$y, predictor = val_dat$p_hat, quiet = TRUE)
+ci.auc(roc_obj)                                            # AUROC 及 95% CI
+val.prob.ci.2(p = val_dat$p_hat, y = val_dat$y, smooth = "loess")  # 平滑校准图及 95% 置信带
+dca_obj <- dca(y ~ p_hat, data = val_dat, thresholds = seq(0.05, 0.40, by = 0.01))
+plot(dca_obj, smooth = TRUE)                               # 决策曲线分析
+\end{RCode}
+
+\subsection{黑箱模型与可解释性}
+
+经典回归借显式系数与线性预测子便于临床审视与跨中心更新（18.2 节、第 20 章），而随机森林、梯度 boosting 与深度网络常呈\textbf{黑箱}状态（18.2.7 节；van Smeden 等，2022）。事后可解释人工智能（explainable AI）方法分为两类：\textbf{全局解释}描绘模型在总体上的特征依赖，包括置换特征重要性（PFI）、偏依赖图（PDP）（ESL 卷二 10.13 节 p.265、15.3 节 p.208 及卷末专题 Molnar 7.1、7.5 节 p.298、304）以及在特征高度相关时更稳健的累积局部效应图（ALE 图）；\textbf{局部解释}试图解释\emph{单名患者}的预测结果，代表方法有基于局部线性代理的\term{局部可解释模型无关解释（LIME）}{Local Interpretable Model-agnostic Explanations}、基于合作博弈论的 Shapley 值与 SHAP（个体条件期望图 ICE、Shapley 值与 SHAP 见 ESL 卷二卷末专题 Molnar 8.1、8.5--8.6 节，p.298、307），以及高亮影像关键像素的\term{显著图}{saliency map}。
+
+事后解释可辅助开发者排查特征异常与数据泄漏，但方法学界对其临床应用提出三项核心警示（Ghassemi 等，2021；van Smeden 等，2022）：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{解释不等于因果}：回归系数、PFI、SHAP 与 LIME 均只刻画模型内部的统计关联，不是干预的因果效应（van Smeden 等，2022 第 12 问）。强预测因子完全可能是下游代偿反应、混杂因素或诊疗代理，不能直接当作干预靶点；因果识别需要独立于预测的因果假定（第 28 章；《因果推断》讲义卷一 1.5 节 p.16、3.1--3.5 节 p.83--94、6.1--6.6 节 p.134--151，卷二 18.1--18.2 节 p.168--169）。
+  \item \textbf{事后解释本身不稳定且容易误导使用者}：高相关特征下不同 SHAP 近似会给出相悖归因，LIME 随随机扰动邻域波动，影像显著图常仅描出解剖轮廓，即便随机打乱网络权重仍可看似合理；向医生展示不可靠的个体级解释反而会诱发确认偏倚、削弱纠错（Ghassemi 等，2021）。
+  \item \textbf{解释不能代替严格验证}：SHAP 图或热力图不能弥补校准不良与跨中心性能下降；保障医疗 AI 安全性的直接途径是严谨的内外部验证、校准与亚组审查及前瞻性临床影响研究（Ghassemi 等，2021；18.2.7 节）。当本质透明的回归与黑箱性能相近时，优先采用透明模型。
+\end{enumerate}
+
+\subsection{影像组学与深度学习影像模型的特殊问题}
+
+医学影像（CT、MRI、PET、超声、病理切片）预测存在两条路径：一是手工特征\term{影像组学}{radiomics}，经二维\term{感兴趣区域（ROI）}{region of interest}或三维\term{感兴趣体积（VOI）}{volume of interest}分割与图像预处理后，高通量提取形态、灰度直方图、纹理及滤波特征再建模（van Timmeren 等，2020）；二是端到端深度学习（以 CNN 为主），直接从原始图像联合学习表征与预测。两类路径均面临五项表格数据中罕见或成倍放大的方法学挑战。
+
+\subsubsection{高维小样本与特征数远超病例数}
+
+叠加多种滤波器后单次扫描可提取数百至数千项特征，而回顾性影像队列常仅数十至数百例（$p \gg n$）（van Timmeren 等，2020）。此时在拆分前用全集做 $t$ 检验或 lasso 初筛将触发图 27.3 所示的严重泄漏。Varoquaux 与 Cheplygina（2022）汇总 6 篇综述共 478 项阿尔茨海默病脑影像研究，发现进展型与稳定型轻度认知障碍鉴别中，样本量越大文献报告准确率反而越低，印证了小样本过拟合与发表偏倚。规范降维须分步进行（van Timmeren 等，2020；高维理论见 ESL 卷三第 18 章，p.153）：先盲于结局剔除不可重复特征，再在重抽样训练折内合并高相关冗余特征簇，最后在折内执行正则化估计（岭、lasso、弹性网）并严控入选特征数与事件数之比（Kocak 等，2024 METRICS \#14--\#16）。
+
+\subsubsection{特征重现性、扫描协议、软件标准与分割一致性}
+
+同一患者在不同设备、管电压/层厚/重建核（CT）、场强与序列参数（MRI）或迭代重建（PET）下，以及不同重采样插值、MRI 强度过滤（如 $\mu \pm 3\sigma$）和灰度离散化设置（MRI 常用固定分箱数，CT/PET 常用固定分箱宽以保留 HU/SUV 物理尺度）下，纹理特征取值会大幅漂移（van Timmeren 等，2020）。为统一软件实现，\textbf{影像生物标志物标准化倡议（IBSI）}（Zwanenburg 等，2020）联合 25 个国际团队完成三阶段验证：阶段 I 在数字体模上将强及以上共识的比例由初期的 7.3\%（22/302）提升至终期的 95.1\%（463/487）；阶段 II 在肺癌 CT 上使 1,347 项衍生特征中 90.6\%（1,220/1,347）达强及以上共识，最终将 174 项基础特征中的 169 项完成定义与参考值标准化；阶段 III 在 51 例软组织肉瘤多模态影像验证中，169 项特征在 CT、PET、MRI 上分别有 166、164、164 项展现优异跨软件重现性。研究应采用符合 IBSI 标准的软件并完整披露采集与预处理参数。
+
+病灶分割同样敏感：人工或半自动勾画边界数个体素的偏移即可显著改变纹理特征，须在子集由多人或重复勾画量化一致性并剔除不稳健特征；组内相关系数（ICC）受样本变异影响，人为设定的经验切点（如 0.75 或 0.80）具有主观性，不可机械外推（van Timmeren 等，2020）。全自动深度学习分割（如 U-Net）虽消除人工变异，仍须在外部测试集检验分割效度，并避免以多人共识掩膜作为测试输入以贴近真实临床单人或自动流程（Kocak 等，2024 METRICS \#8--\#10）。
+
+\subsubsection{批次效应与多中心协调（ComBat）}
+
+汇总多中心影像时，不同医院设备与重建协议引入的系统技术偏移构成\term{批次效应}{batch effect}（测量异质性见第 19 章配套译读）。除前瞻性统一扫描标准外，回顾性多中心影像组学常用经验贝叶斯位置--尺度\term{协调}{harmonization}方法 \textbf{ComBat}（Orlhac 等，2022）。设批次 $i$ 第 $j$ 例特征取值为 $y_{ij} = \alpha + \gamma_i + \delta_i \varepsilon_{ij}$（需保留年龄、分期等生物学协变量差异时加 $X_{ij}\beta$），经经验贝叶斯估计 $\hat{\alpha}$、$\hat{\gamma}_i$ 与 $\hat{\delta}_i$ 后，协调特征取值为
+\begin{equation}
+  y_{ij}^{\mathrm{ComBat}} = \frac{y_{ij} - \hat{\alpha} - \hat{\gamma}_i}{\hat{\delta}_i} + \hat{\alpha}. \tag{27.4}
+\end{equation}
+式中，$y_{ij}$ 为原始特征取值，$\hat{\alpha}$ 为总体均值估计，$\hat{\gamma}_i$ 与 $\hat{\delta}_i$ 分别为批次 $i$ 的加性偏移与乘性尺度估计。例如在两中心乳腺肿瘤 PET 研究中，ComBat 将站点 B 对齐到站点 A 的变换为 $\mathrm{SUV}_{\max}(A) = 1.13 \times \mathrm{SUV}_{\max}(B) + 1.84$；在 280 例弥漫大 B 细胞淋巴瘤队列中，用 ComBat 把旧分割法肿瘤代谢体积切点（$242\,\mathrm{cm}^3$）换算至神经网络分割尺度（$119\,\mathrm{cm}^3$）后，Youden 指数从直接套用的 0.18 恢复至 0.22，逼近直接优化的 0.23（Orlhac 等，2022）。
+
+应用 ComBat 须满足四项条件：各站点分布形态应相似（重尾特征先取对数）；须分器官/肿瘤与分特征独立估计（体模变换不可照搬至肿瘤）；每批次（及协变量亚层）一般至少 20--30 例（Orlhac 等，2022）；在预测建模中，\textbf{不能将预测结局作为协变量传入 ComBat，变换参数也只能在训练集或训练折内估计，再套用于测试集}，以防 L1.2 泄漏（Kapoor 与 Narayanan，2023）。
+
+\subsubsection{端到端深度学习的捷径学习、外部验证与质量清单}
+
+高容量卷积网络在存在\term{数据集偏倚}{dataset bias}的影像库中容易出现\term{捷径学习}{shortcut learning}：利用与结局相关的非生物学线索分类，如胸片气胸模型识别已置入的胸腔引流管、皮肤镜模型识别医生画下的标尺或记号笔、跨中心模型识别特定医院扫描伪影，外验时性能大幅下降（Varoquaux 与 Cheplygina，2022）。同时，8 项 Kaggle 医学影像竞赛分析发现 5 项的公私测试集噪声已大于冠军与前 10\% 的真实差距，而针对 COVID-19 影像的 62 项已发表 AI 研究无一具有临床应用潜力。端到端影像模型必须经多中心跨设备外部验证、扰动压力测试，并与常规非影像临床回归基线比较增量价值与临床效用（Varoquaux 与 Cheplygina，2022；Kocak 等，2024）。
+
+国际专家组先后制定了两项互补规范：获欧洲放射学会（ESR）与欧洲医学影像信息学会（EuSoMII）背书的 58 条 \textbf{CLEAR 报告清单}（Kocak 等，2023，56 项必备与 2 项推荐，另附 43 条精简版 CLEAR-S）规范全流程透明披露；获 EuSoMII 背书的 \textbf{METRICS 质量评分工具}（Kocak 等，2024）经 19 国 59 位专家四轮改良 Delphi 共识形成 9 大类 30 条目加权百分制（五档质量分级），以条件条目同时覆盖手工影像组学与深度学习，单项权重前五依次为明确参考标准（0.0919）、外部测试（0.0749）、代表性入排（0.0735）、透明图像预处理（0.0622）与规范数据拆分（0.0599）。本质上，影像预测仍遵循本书七步建模法（1.3.2 节与第 22--23 章），表 27.5 列出其逐一映射。
+
+\begin{table}[htbp]
+\centering
+\caption{影像组学与深度学习影像建模与本书七步建模法及 METRICS 条目的对应}
+{\small\setlength{\tabcolsep}{4pt}%
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.3cm}@{}}
+\toprule
+本书七步建模法 & 影像组学 / 深度学习对应环节 & 影像特有风险与核心控制要点 & METRICS 条目 \\
+\midrule
+步骤 1：初步检视与缺失处理 & 队列入排、参考标准核验、多中心采集与缺失序列排查 & 排除方便样本；核查金标准与扫描时距；记录跨中心扫描与重建协议。 & \#2--\#7、\#19 \\
+步骤 2：预测因子编码 & ROI/VOI 分割、重采样、归一化、离散化与 IBSI 提取 & 评估分割一致性或自动分割外验效度；采用 IBSI 软件；防批次效应（折内 ComBat）。 & \#8--\#13 \\
+步骤 3：模型设定 & 非稳健/冗余特征剔除、高维降维、临床与影像融合 & 盲于结局筛稳健特征；控维度–样本比；评估是否确需复杂影像架构。 & \#14--\#16、\#23 \\
+步骤 4：模型估计 & 正则化、树集成或端到端神经网络训练与调参 & 预处理、筛选、ComBat 与调参全置内层训练折；防高维过拟合与捷径学习。 & \#17、\#18 \\
+步骤 5：性能评价 & 区分度、校准、不确定性与临床效用，对照临床基线 & 必报平滑校准图、决策净获益与 95\% CI；与常规临床回归比增量价值。 & \#20--\#22、\#24、\#25 \\
+步骤 6：模型验证 & 按患者/中心隔离内验与独立多中心跨设备外验 & 严禁同患者切片跨集；多中心跨厂商外验，避免小测试集噪声掩盖差异。 & \#18、\#26、\#27 \\
+步骤 7：呈现与开放 & 透明报告、配置文件、代码与模型共享 & 遵循 CLEAR 与 TRIPOD+AI 公开管道参数、代码与权重，慎用纯影像列线图。 & \#1、\#28--\#30 \\
+\bottomrule
+\end{tabularx}}
+\par\smallskip
+{\small\raggedright 注：七步建模法见本书 1.3.2 节与第 22--23 章；METRICS 30 条目编号据 Kocak 等（2024）表 1。\par}
+\end{table}
+
+\subsection{人工智能预测模型的批判性评价}
+
+面对海量医疗 AI 预测模型论文与商业产品，van Smeden 等（2022）在 \emph{European Heart Journal} 提出批判性评价 12 问，虽以心血管为例，方法学内核普适于各临床专科。表 27.6 逐条译出 12 问，简述判读要点并指向本讲义对应章节。
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.6cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{6.5cm}>{\raggedright\arraybackslash}p{2.2cm}@{}}
+\caption{临床人工智能预测模型批判性评价 12 问（van Smeden 等，2022）与本讲义章节对应}\\
+\toprule
+编号 & 批判性评价问题（译自原文） & 核心判读要点 & 本讲义章节 \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\small 续表 \thetable\quad 临床人工智能预测模型批判性评价 12 问}\\
+\toprule
+编号 & 批判性评价问题（译自原文） & 核心判读要点 & 本讲义章节 \\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r@{}}{\small （续下页）} \\
+\endfoot
+\bottomrule
+\multicolumn{4}{@{}p{14.6cm}@{}}{\small 注：12 问逐条译自 van Smeden 等（2022）节题与表 1；公平性、报告规范与临床实施在卷四第 30、31、33 章展开。}
+\endlastfoot
+1 & 解决目标医学问题是否真的需要人工智能？ & 多数专科已有大量经典模型（心血管一般人群逾 360 个），复杂 AI 须经中立比较证明相对既有回归确有增量价值。 & 第 6 章、24.3、27.2 节 \\
+2 & 人工智能预测模型如何嵌入现有临床工作流？ & 开发早期即明确临床定位（替代或附加分诊）、目标人群与时窗，识别信任、接口与工作负荷壁垒。 & 第 2 章、16.3 节、第 30 章 \\
+3 & 用于模型开发和测试的数据是否代表目标患者人群及预期用途？ & 开发人群代表性决定校准可靠度，采集差异诱发测量异质性；测试集严禁剔除缺失/临界病例或混入极端健康对照。 & 第 3、7、19 章、27.8 节 \\
+4 & 预测时间点是否明确并与特征测量时序一致？ & 特征须在预测时刻前盲法可获，严禁纳结局后信息（如术前死亡模型纳术后脓毒症）；预后模型妥善处理删失与竞争风险。 & 第 3、4、23 章、27.4 节 \\
+5 & 结局变量的标注流程是否可靠、可重复且独立？ & 结局错分会误导模型拟合有偏标签；影像与文本人工标注须披露专家资质与仲裁机制，判定应对预测因子设盲。 & 3.2、3.4--3.5 节、27.3 节 \\
+6 & 用于人工智能预测模型开发和测试的样本量是否充足？ & 事件越少、信噪比越低、算法越复杂所需样本量越大，非回归模型可用事后学习曲线佐证；外验常需数百例以上。 & 3.7、19.8--19.9 节、第 25 章、27.2 节 \\
+7 & 是否避免了人工智能预测模型性能估计的乐观偏倚？ & 严禁以表观性能代替，全流程须纳入交叉验证或自助法；单次拆分属低效内验而非外验，不存在永久“已验证”的模型。 & 第 5、17、19 章、27.4 节 \\
+8 & 模型性能评估是否超越了简单的分类统计量？ & 仅看 AUROC 或准确率远远不够，须报校准与决策曲线净获益；人机对比须令医师与算法面对同等时间约束与临床信息。 & 第 15、16 章、27.5--27.6 节 \\
+9 & 研究是否遵循了相关的人工智能预测模型报告规范？ & 完整透明报告方能核查数据处理、调参与验证严谨性，应遵循 TRIPOD+AI，影像研究辅以 CLEAR 等清单。 & 24.4、27.8 节、第 33 章 \\
+10 & 是否考虑并妥善处理了算法（不）公平性问题？ & 数据驱动模型会复制放大历史医疗不平等（如以费用代健康需求致黑人病情被低估），须审查跨性别与种族亚组校准误差。 & 第 31 章 \\
+11 & 所开发的人工智能预测模型是否开放以供进一步检验、批判性评价、更新与日常应用？ & 按例高额收费的不公开的商业算法（某卵巢癌模型单次 897 美元，外验成本逾 40 万美元）与监管壁垒严重阻碍独立外验和本地再校准。 & 18.2.7 节、第 20、30 章 \\
+12 & 对单个特征与结局关系的呈现是否避免了过度解读？ & LIME、SHAP 仅展示模型内统计关联方向与幅度，不可将高贡献特征直接作因果干预靶点。 & 1.2、18.2.7、27.7 节、第 28 章 \\
+\end{longtable}
+
+这 12 问串联起立项必要性（1--2）、数据设计（3--6）、统计验证与报告（7--9）及伦理治理与解释边界（10--12）四个方面；凡在第 3--8 问存在严重缺陷的模型，无论算法多先进都不应进入临床决策。
+
+\subsection{小结}
+
+\begin{itemize}
+  \item \textbf{回归与机器学习构成连续谱}：差异集中在函数形式是否人工设定、超参数调参复杂度与样本量需求，低维临床表格数据应以规范回归为基准。
+  \item \textbf{表格数据上机器学习并无普遍优势}：低偏倚比较中两者 $c$ 统计量均差为零，灵活算法达稳定所需 EPV 可高出回归十倍以上；AI 真正优势在影像、波形、文本等非结构化模态与超大规模复杂数据。
+  \item \textbf{已发表机器学习预测研究高偏倚普遍}：87\% 的分析处于 PROBAST 高偏倚风险，分析域问题集中于事件数不足、缺失值处理不当、过拟合未校正与校准漏报。
+  \item \textbf{嵌套交叉验证与流水线隔离是防止泄漏的基本要求}：插补、标准化、筛选、ComBat 与调参均须严格限定在内层训练折，并按患者、中心或时间分组拆分。
+  \item \textbf{类别不平衡校正弊大于利}：RUS、ROS 与 SMOTE 不提升区分度，却按精确对数比值平移高估风险并降低净获益；正确做法是保留原始先验并移动临床决策阈值。
+  \item \textbf{性能评价坚持恰当性与清晰聚焦}：核心报告组合为 AUROC、带置信带平滑校准图、净获益决策曲线与分组风险分布图；准确率、Youden、F1、MCC 与 AUPRC 均不宜作主要依据。
+  \item \textbf{可解释性不替代验证，影像建模须严格控制技术变异并做外部验证}：SHAP 与 LIME 不代表因果；影像模型须防范高维泄漏、协议与分割变异、批次效应及伪影捷径，遵循 IBSI、CLEAR、METRICS 与批判性评价 12 问。
+\end{itemize}
+
+\begin{selftest}
+\begin{enumerate}
+  \item 某住院并发症队列真实事件率 $\pi = 5\%$，研究者用 1:1 随机过采样（$\pi^* = 50\%$）拟合 logistic 回归，并以阈值 $t = 0.20$ 决定预防性干预。用式 (27.2) 计算：（a）截距平移量 $\Delta\alpha$ 与一名真实风险 5\% 患者的失真预测概率；（b）该操作对校准曲线、$c$ 统计量与 $t = 0.20$ 净获益的影响及规范替代方案。
+  \item 某回顾性肿瘤研究含 180 例患者（54 例复发），每人取 3 张 CT 切片提取 1,200 项影像组学特征（共 540 条记录）。研究者拟对 540 条记录先做全集 $z$ 标准化与单变量 $t$ 检验筛 $P < 0.05$ 特征，再全集 SMOTE，最后按记录随机 5 折 CV 调参随机森林并直接报告最优配置的 CV AUC。请指出至少四处泄漏或方法学缺陷，并设计合规验证流程。
+  \item 某 AI 模型在外部验证队列（$n = 1\,000$，患病率 40\%）中，校准前 O/E 比 1.25、校准截距 $+0.40$、Brier 分数 0.145、$c = 0.89$，在临床阈值 $t = 0.10$ 处准确率 0.78、F1 为 0.77、净获益 0.342；经 logistic 再校准后，O/E 为 1.00、截距 0.00、Brier 降至 0.128、$c = 0.89$，但 $t = 0.10$ 处准确率降至 0.68、F1 降至 0.71，净获益升至 0.351。针对审稿人“再校准致准确率和 F1 下降应退回原模型”的质疑，据 27.6 节撰写专业回复。
+\end{enumerate}
+\end{selftest}
+
+\subsection*{参考文献}
+
+\begin{comprefs}
+  \item Andaur Navarro CL, Damen JAA, Takada T, Nijman SWJ, Dhiman P, Ma J, Collins GS, Bajpai R, Riley RD, Moons KGM, Hooft L. Risk of bias in studies on prediction models developed using supervised machine learning techniques: systematic review. \emph{BMJ}. 2021;375:n2281. doi:\nolinkurl{10.1136/bmj.n2281}
+  \item Breiman L. Statistical modeling: the two cultures. \emph{Statistical Science}. 2001;16(3):199--231. doi:\nolinkurl{10.1214/ss/1009213726}
+  \item Christodoulou E, Ma J, Collins GS, Steyerberg EW, Verbakel JY, Van Calster B. A systematic review shows no performance benefit of machine learning over logistic regression for clinical prediction models. \emph{Journal of Clinical Epidemiology}. 2019;110:12--22. doi:\nolinkurl{10.1016/j.jclinepi.2019.02.004}
+  \item Collins GS, Moons KGM, Dhiman P, Riley RD, Beam AL, Van Calster B, et al. TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods. \emph{BMJ}. 2024;385:e078378. doi:\nolinkurl{10.1136/bmj-2023-078378}
+  \item Ghassemi M, Oakden-Rayner L, Beam AL. The false hope of current approaches to explainable artificial intelligence in health care. \emph{The Lancet Digital Health}. 2021;3(11):e745--e750. doi:\nolinkurl{10.1016/S2589-7500(21)00208-9}
+  \item Kapoor S, Narayanan A. Leakage and the reproducibility crisis in machine-learning-based science. \emph{Patterns}. 2023;4(9):100804. doi:\nolinkurl{10.1016/j.patter.2023.100804}
+  \item Kocak B, Baessler B, Bakas S, Cuocolo R, Fedorov A, Maier-Hein L, et al. CheckList for EvaluAtion of Radiomics research (CLEAR): a step-by-step reporting guideline for authors and reviewers endorsed by ESR and EuSoMII. \emph{Insights into Imaging}. 2023;14(1):75. doi:\nolinkurl{10.1186/s13244-023-01415-8}
+  \item Kocak B, Akinci D'Antonoli T, Mercaldo N, Alberich-Bayarri A, Baessler B, Ambrosini I, et al. METhodological RadiomICs Score (METRICS): a quality scoring tool for radiomics research endorsed by EuSoMII. \emph{Insights into Imaging}. 2024;15(1):8. doi:\nolinkurl{10.1186/s13244-023-01572-w}
+  \item Moons KGM, Damen JAA, Kaul T, Hooft L, Andaur Navarro C, Dhiman P, et al. PROBAST+AI: an updated quality, risk of bias, and applicability assessment tool for prediction models using regression or artificial intelligence methods. \emph{BMJ}. 2025;388:e082505. doi:\nolinkurl{10.1136/bmj-2024-082505}
+  \item Orlhac F, Eertink JJ, Cottereau AS, Zijlstra JM, Thieblemont C, Meignan M, Boellaard R, Buvat I. A guide to ComBat harmonization of imaging biomarkers in multicenter studies. \emph{Journal of Nuclear Medicine}. 2022;63(2):172--179. doi:\nolinkurl{10.2967/jnumed.121.262464}
+  \item Van Calster B, Collins GS, Vickers AJ, Wynants L, Kerr KF, Barre\~nada L, Varoquaux G, Singh K, Moons KGM, Hernandez-Boussard T, Timmerman D, McLernon DJ, van Smeden M, Steyerberg EW, on behalf of Topic Group 6 of the STRATOS initiative. Evaluation of performance measures in predictive artificial intelligence models to support medical decisions: overview and guidance. \emph{The Lancet Digital Health}. 2025;7(12):100916. doi:\nolinkurl{10.1016/j.landig.2025.100916}
+  \item van den Goorbergh R, van Smeden M, Timmerman D, Van Calster B. The harm of class imbalance corrections for risk prediction models: illustration and simulation using logistic regression. \emph{Journal of the American Medical Informatics Association}. 2022;29(9):1525--1534. doi:\nolinkurl{10.1093/jamia/ocac093}
+  \item van der Ploeg T, Austin PC, Steyerberg EW. Modern modelling techniques are data hungry: a simulation study for predicting dichotomous endpoints. \emph{BMC Medical Research Methodology}. 2014;14:137. doi:\nolinkurl{10.1186/1471-2288-14-137}
+  \item van Smeden M, Heinze G, Van Calster B, Asselbergs FW, Vardas PE, Bruining N, de Jaegere P, Moore JH, Denaxas S, Boulesteix AL, Moons KGM. Critical appraisal of artificial intelligence-based prediction models for cardiovascular disease. \emph{European Heart Journal}. 2022;43(31):2921--2930. doi:\nolinkurl{10.1093/eurheartj/ehac238}
+  \item van Timmeren JE, Cester D, Tanadini-Lang S, Alkadhi H, Baessler B. Radiomics in medical imaging---``how-to'' guide and critical reflection. \emph{Insights into Imaging}. 2020;11(1):91. doi:\nolinkurl{10.1186/s13244-020-00887-2}
+  \item Varma S, Simon R. Bias in error estimation when using cross-validation for model selection. \emph{BMC Bioinformatics}. 2006;7:91. doi:\nolinkurl{10.1186/1471-2105-7-91}
+  \item Varoquaux G, Cheplygina V. Machine learning for medical imaging: methodological failures and recommendations for the future. \emph{npj Digital Medicine}. 2022;5(1):48. doi:\nolinkurl{10.1038/s41746-022-00592-y}
+  \item Vickers AJ, Van Calster B, Wynants L, Steyerberg EW. Decision curve analysis: confidence intervals and hypothesis testing for net benefit. \emph{Diagnostic and Prognostic Research}. 2023;7(1):11. doi:\nolinkurl{10.1186/s41512-023-00148-y}
+  \item Wolff RF, Moons KGM, Riley RD, Whiting PF, Westwood M, Collins GS, Reitsma JB, Kleijnen J, Mallett S. PROBAST: a tool to assess the risk of bias and applicability of prediction model studies. \emph{Annals of Internal Medicine}. 2019;170(1):51--58. doi:\nolinkurl{10.7326/M18-1376}
+  \item Zwanenburg A, Valli\`eres M, Abdalah MA, Aerts HJWL, Andrearczyk V, Apte A, et al. The Image Biomarker Standardization Initiative: standardized quantitative radiomics for high-throughput image-based phenotyping. \emph{Radiology}. 2020;295(2):328--338. doi:\nolinkurl{10.1148/radiol.2020191145}
+\end{comprefs}

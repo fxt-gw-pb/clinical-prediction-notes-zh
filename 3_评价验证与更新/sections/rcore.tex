@@ -1,0 +1,68 @@
+\section*{附录\quad R 核心代码}
+\phantomsection\addcontentsline{toc}{section}{附录\quad R 核心代码}
+
+本附录按章列出常用的包和函数，每项给出最少的代码。代码使用下面的模拟数据，可直接运行；原书正文中的 R 代码保留在相应章节。
+
+\begin{RCode}[模拟数据：开发集 dev 与外部验证集 val]
+library(rms)
+set.seed(1)
+gen <- function(n, a, b) {             # a 为截距，b 为系数缩放，用来模拟人群差异
+  d <- data.frame(age = rnorm(n, 60, 10), sbp = rnorm(n, 130, 20), sex = rbinom(n, 1, 0.5),
+                  marker = rnorm(n), center = sample(1:8, n, TRUE))
+  d$y <- rbinom(n, 1, plogis(a + b * with(d, 0.06 * (age - 60) + 0.02 * (sbp - 130) +
+                                          0.6 * sex + 0.5 * marker))); d }
+dev <- gen(800, -1.5, 1); val <- gen(1000, -1, 0.7)
+dd <- datadist(dev); options(datadist = "dd")
+fit <- lrm(y ~ age + sbp + sex, data = dev, x = TRUE, y = TRUE)
+val$p <- predict(fit, val, type = "fitted"); val$lp <- qlogis(val$p)
+\end{RCode}
+
+\begin{RCode}[第 15 章：区分度与校准]
+val.prob(val$p, val$y)                 # c 统计量（C (ROC)）、Brier、校准截距与斜率、平滑校准曲线
+library(CalibrationCurves)
+val.prob.ci.2(val$p, val$y)            # 校准曲线加置信带
+glm(y ~ offset(lp), family = binomial, data = val)   # 校准截距（斜率固定为 1）
+glm(y ~ lp, family = binomial, data = val)           # 校准斜率
+cal <- predict(loess(y ~ p, data = val)); mean(abs(cal - val$p))  # ICI
+\end{RCode}
+
+\begin{RCode}[第 16 章：决策曲线]
+library(dcurves)
+d <- dca(y ~ p, data = val, thresholds = seq(0.05, 0.6, 0.01)); plot(d, smooth = TRUE)
+pt <- 0.2; with(val, mean(p >= pt & y == 1) - mean(p >= pt & y == 0) * pt / (1 - pt))  # 净获益
+\end{RCode}
+
+\begin{RCode}[第 17 章：内部验证与内部--外部交叉验证]
+validate(fit, B = 200)                               # 自助法乐观度校正
+plot(calibrate(fit, B = 200))                        # 自助法校正的校准曲线
+sapply(1:8, function(k) {                            # 每次留出一个中心
+  f <- lrm(y ~ age + sbp + sex, data = dev[dev$center != k, ])
+  te <- dev[dev$center == k, ]
+  unname(rcorr.cens(predict(f, te), te$y)["C Index"])
+})
+\end{RCode}
+
+\begin{RCode}[第 18 章：列线图]
+nom <- nomogram(fit, fun = plogis, funlabel = "预测概率", fun.at = c(0.05, 0.1, 0.2, 0.4, 0.6, 0.8))
+plot(nom)
+\end{RCode}
+
+\begin{RCode}[第 20 章：模型更新]
+m0 <- glm(y ~ -1 + offset(lp), family = binomial, data = val)  # 原模型
+m1 <- glm(y ~ offset(lp), family = binomial, data = val)       # 重估截距
+m2 <- glm(y ~ lp, family = binomial, data = val)               # 重估截距与斜率
+m3 <- glm(y ~ age + sbp + sex, family = binomial, data = val)  # 重估全部系数
+m4 <- glm(y ~ lp + marker, family = binomial, data = val)      # 模型扩展：加入新标志物
+anova(m0, m3, test = "Chisq"); anova(m1, m3, test = "Chisq"); anova(m2, m3, test = "Chisq")  # 闭合检验
+\end{RCode}
+
+\begin{RCode}[第 21 章：多中心差异]
+library(lme4)
+f.re <- glmer(y ~ 1 + offset(lp) + (1 | center), family = binomial, data = val)
+VarCorr(f.re); ranef(f.re)                           # 中心间方差与各中心的经验贝叶斯估计
+library(metafor)                                     # 汇总各中心的性能并给出预测区间
+cc <- t(sapply(split(val, val$center), function(d) {
+  r <- pROC::roc(d$y, d$p, quiet = TRUE); c(auc = pROC::auc(r), se = sqrt(pROC::var(r))) }))
+m <- rma(yi = qlogis(cc[, "auc"]), sei = cc[, "se"] / (cc[, "auc"] * (1 - cc[, "auc"])))
+predict(m, transf = plogis)
+\end{RCode}

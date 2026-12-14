@@ -1,0 +1,184 @@
+\subsection{示例：睾丸癌案例研究中的非线性}
+
+我们的目标是预测接受化疗的睾丸癌患者体内是否存在肿瘤组织。这里考虑 6 个预测因子，其中 3 个编码为二分类变量（畸胎瘤、化疗前 AFP 升高、化疗前 HCG 升高），3 个为连续变量（化疗前 LDH、化疗期间肿块缩小比例、化疗后肿块大小）。LDH 取值通过除以当地正常值上限加以标准化（“\code{LDHst}”变量）。
+
+在初步分析中，我们采用限制性立方样条（RCS）函数研究连续预测因子效应中的非线性 [551]。随后，主要依据对单变量 RCS 函数的目视评估，选用了简洁的参数变换 [566]：对 \code{LDHst} 取对数变换，对肿块缩小比例采用线性形式，对化疗后肿块大小取平方根变换（图 12.3）。下面我们探讨其他建模策略会选出怎样的变换，包括分数多项式（FP）以及广义加性模型（GAM）中的平滑样条。
+
+% book: Figure 12.3
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig12-3.png}
+  \caption{LDH、化疗后肿块大小与肿块缩小比例在单变量分析中的非线性关系。图中展示了参数近似（对数、平方根、线性）、含 4 个结点（3 个 $\mathit{df}$）的限制性立方样条（RCS）函数、分数多项式（FP，4 个 $\mathit{df}$）以及带样条平滑器的广义加性模型（GAM）曲线。各图底部展示了预测因子取值的分布。（译注：右图的分布条形实际画在图的顶部。）}
+\end{figure}
+
+我们对 RCS、FP 和 GAM 函数加以比较，分别采用 FP2 变换、含 4 个结点（3 个 $\mathit{df}$）的 RCS，以及有效 $\mathit{df}$ 经优化的 GAM 样条。
+
+\begin{enumerate}
+  \item LDH 采用不同变换时，结果存在差异。相比其他变换，对数变换所刻画的 LDH 与肿瘤之间的关系颇为不同；采用简单的线性项或许也同样合理。FP 程序的结果支持这一判断（表 12.4）：LDH 确实具有效应（“任何效应”的 $P = 0.02$），但在闭合检验程序中非线性检验无统计显著性（$P = 0.48$）。
+
+\begin{table}[htbp]
+  \centering
+  \caption{睾丸癌数据集（$n = 544$）中 3 个连续预测因子的分数多项式分析\textsuperscript{*}} % book: Table 12.4
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lllllll}
+    \toprule
+    预测因子 & 分析方式 & “任何效应”$P$ 值（FP2 对比无效应，4 个 $\mathit{df}$） & “非线性”$P$ 值（FP2 对比线性，3 个 $\mathit{df}$） & “FP2”$P$ 值（FP2 对比 FP1，2 个 $\mathit{df}$） & FP1 & FP2 \\
+    \midrule
+    LDH（标准化） & \makecell[l]{单变量\\全模型\\逐步 $P < 0.05$\\逐步 $P < 0.20$} & \makecell[l]{0.021\\$< 0.0001$\\0.0003\\$< 0.0001$} & \makecell[l]{0.48\\0.18\\0.46\\0.28} & \makecell[l]{0.59\\0.73\\0.62\\0.66} & \makecell[l]{2\\0 ($=$ log)\\0.5\\0 ($=$ log)} & \makecell[l]{$-2$, 3\\\textbf{0 ($=$ log), 3}\\0 ($=$ log), 3\\0 ($=$ log), 3} \\
+    化疗后大小（mm） & \makecell[l]{单变量\\全模型\\逐步 $P < 0.05$\\逐步 $P < 0.20$} & \makecell[l]{$< 0.0001$\\0.0004\\0.012\\0.0005} & \makecell[l]{0.0002\\0.004\\0.086\\0.034} & \makecell[l]{0.46\\0.45\\0.30\\0.46} & \makecell[l]{0 ($=$ log)\\0 ($=$ log)\\0 ($=$ log)\\\textbf{0 ($=$ log)}} & \makecell[l]{0.5, 1\\\textbf{0.5, 0.5}\\$-0.5$, $-0.5$\\$-0.5$, $-0.5$} \\
+    缩小比例（\%） & \makecell[l]{单变量\\全模型\\逐步 $P < 0.05$\\逐步 $P < 0.20$} & \makecell[l]{$< 0.0001$\\0.0005\\0.0002\\0.0009} & \makecell[l]{0.64\\0.06\\0.64\\0.08} & \makecell[l]{0.63\\0.16\\0.78\\0.27} & \makecell[l]{0 ($=$ log)\\$-1$\\$-1$\\\textbf{$-$1}} & \makecell[l]{$-1$, 3\\\textbf{$-$1, $-$0.5}\\$-1$, 3\\$-1$, $-0.5$} \\
+    \bottomrule
+  \end{tabular}%
+  }
+  \par\smallskip
+  {\small\raggedright 注：\textsuperscript{*}在单变量 logistic 回归分析及 3 个多变量 logistic 回归模型中考察了分数多项式。全模型包含 3 个二分类预测因子［畸胎瘤（是/否，1 个 $\mathit{df}$）、AFP 升高（是/否，1 个 $\mathit{df}$）、HCG 升高（是/否，1 个 $\mathit{df}$）］，以及 3 个用 FP2 函数处理的连续预测因子（标准化 LDH、缩小比例、化疗后大小）。加粗数值表示选中的多项式变换。\par}
+\end{table}
+
+  \item 化疗后肿块大小方面，RCS、FP2 和 GAM 变换在图形上彼此吻合（图 12.3），平方根变换也显得大致合理。FP 程序提示存在显著的非线性（$P = 0.0002$），而 FP2 函数较 FP1 函数的改善无统计显著性（$P = 0.46$）。最终选中的 FP1 函数为对数变换而非平方根变换。
+  \item 最后，肿块缩小比例用线性项拟合似乎已足够恰当。RCS、FP2 和 GAM 变换均在直线上下波动，其中 GAM 的弯曲起伏最为明显\footnote{译注：图 12.3 右图中起伏最明显的似为 FP2（点线），GAM 与 RCS 较接近直线。}。FP 程序证实没有理由纳入非线性项（$P = 0.64$）。上述分析的 R 代码可在本书网站 \url{www.clinicalpredictionmodels.org} 获取。
+\end{enumerate}
+
+关键的 R 命令如下所示。
+
+\begin{RCode}[原书代码]
+lrm(Tum~rcs(LDHst,4),data=n544) # 4 knots, 3 df
+mfp(Tum~fp(LDHst,df=4), alpha=1,data=n544,family=binomial) # FP2, 4 df
+gam(Tum~s(LDHst),data=n544, family=binomial) # optimal smoothing
+\end{RCode}
+
+\subsubsection{多变量 FP 与 GAM 分析的细节\hardmark}
+
+我们分别在不作任何选择的情形（“全模型”，二分类预测因子占 3 个 $\mathit{df}$，连续预测因子占 $3 \times 4 = 12$ 个 $\mathit{df}$，共 15 个 $\mathit{df}$）以及采用向后逐步选择算法变体的情形下，拟合了多变量分数多项式（表 12.4）。我们发现，在 FP 分析前，若对这 3 个连续预测因子分别按 1\% 和 99\% 分位数作缩尾处理，所选出的 FP 变换会与直接使用原始变量略有不同。
+
+全模型中的 FP2 变换分别为 $\log(\mathrm{LDHst}) + \mathrm{LDHst}^{3}$、$\sqrt{\mathrm{postsize}} + \sqrt{\mathrm{postsize}}\,\log(\mathrm{postsize})$，以及 $1/\mathrm{reduction} + 1/\sqrt{\mathrm{reduction}}$。采用 $P < 0.05$ 选择标准的多变量 FP 程序所得模型仅对 3 个连续预测因子取线性项，并纳入 3 个二分类预测因子（6 个预测因子各自均有 $P < 0.01$\footnote{译注：表 12.4 中化疗后大小在“逐步 $P < 0.05$”一行的“任何效应”$P$ 值为 0.012。}），各项非线性检验均无统计显著性（表 12.4）。采用 $P < 0.20$ 选择标准时，\code{LDHst} 取线性项，另两个变量则选用 FP1 变换，即 $\log(\mathrm{postsize})$ 与 $1/\mathrm{reduction}$。化疗后肿块大小与肿块缩小比例的非线性检验 $P$ 值分别为 0.03 和 0.08，但 FP2 变换并未明显优于 FP1 变换（$P$ 值分别为 0.46 和 0.27，表 12.4）。
+
+\subsubsection{单变量与多变量分析中的 GAM\hardmark}
+
+为便于比较，我们考察由广义交叉验证（GCV）程序选出的最优平滑函数（图 12.4）。在单变量分析中，LDH 的最优形式为（近似）线性项（1.2 个有效 $\mathit{df}$），化疗后肿块大小与缩小比例则采用非线性函数建模，分别消耗 2.5 和 2.9 个有效 $\mathit{df}$。在多变量分析中，3 个连续预测因子均采用了非线性函数，\code{LDHst}、化疗后肿块大小和缩小比例分别消耗 2.9、3 和 4.5 个有效 $\mathit{df}$（图 12.4）。可见，多变量分析选出的变换比单变量分析更为复杂。多变量分析中 LDH 的函数形态与此前选用的对数变换非常相似；化疗后肿块大小的曲线并无意外之处；但“缩小比例”的曲线在 20\%--100\% 区间呈现不合常理的弯曲起伏。因此，从病理生理学角度来看，这些平滑函数或许还不够平滑。进一步的外部验证将有助于判断这些选出的“最优”变换是否只是过拟合的产物。
+
+% book: Figure 12.4
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig12-4.png}
+  \caption{用于预测睾丸癌肿瘤组织的广义加性模型（GAM）最优平滑样条变换及其 95\% 置信区间（$n = 544$）。上排：按广义交叉验证程序确定的单变量 logistic 回归分析最优变换；下排：含 6 个预测因子的多变量 logistic 回归分析，平滑程度基于广义交叉验证确定。各图纵轴标签中标出了最优平滑样条变换的自由度。各图底部展示了预测因子取值的分布。}
+\end{figure}
+
+\subsubsection{预测性能\hardmark}
+
+最后，我们考察不同非线性变换的预测性能（表 12.5）。作为参照，表中也列出了将 LDH、化疗后肿块大小和缩小比例这 3 个预测因子作二分化处理的结果。任何保留连续预测因子的方法，表现都优于二分化这种糟糕做法 [472]。仅采用线性项时，模型消耗 6 个 $\mathit{df}$，模型 LR 达到 205（表观 $R^2$ 为 41.8\%，内部验证 $R^2$ 为 39.6\%）。若不作任何选择、直接拟合完整 FP2 模型，模型消耗 15 个 $\mathit{df}$，模型 LR 达到 227；多用 9 个 $\mathit{df}$ 使 LR 增加 22（从 205 增至 227），该增幅具有统计显著性（整体 LR 检验，$P = 0.009$）。若以较宽松的 $P$ 值（$P < 0.20$）作模型选择，模型 LR 升至 221。对各连续变量采用含 4 个结点的 RCS 函数，拟合略优于 FP2 函数（LR 分别为 234 与 227）。平滑样条的拟合表现则与 RCS 模型相近。
+
+\begin{table}[htbp]
+  \centering
+  \caption{3 个连续预测因子采用不同编码方式时 logistic 回归模型的预测性能。表观性能基于原始数据集（$n = 544$），乐观度校正性能基于自助法（bootstrap）验证（500 次重复）。bw：向后选择；GCV：广义交叉验证} % book: Table 12.5
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lllllll}
+    \toprule
+    策略 & 表观 $\mathit{df}$ & 模型 LR（$\chi^2$） & $R^2_{\mathrm{app}}$（\%） & $R^2_{\mathrm{opt\text{-}corr}}$（\%） & $c_{\mathrm{app}}$ & $c_{\mathrm{opt\text{-}corr}}$ \\
+    \midrule
+    简单但糟糕的做法：二分化 & $3 + 3$ & 182 & 38.1 & 36.2 & 0.814 & 0.807 \\
+    假定线性 & $3 + 3$ & 205 & 41.8 & 39.6 & 0.831 & 0.824 \\
+    FP2（无选择） & $3 + 12$ & 227 & 45.6 & 41.6 & 0.849 & 0.835 \\
+    bw $P < 0.20$ 选择 & $3 + {>}3$ & 221 & 44.7 & 40.6 & 0.841 & 0.827 \\
+    RCS（无选择） & $3 + 9$ & 234 & 46.8 & 43.4 & 0.852 & 0.838 \\
+    GAM，GCV & $3 + (2.9 + 3 + 4.5)$ & 238 & 47.3 & 39.1 & 0.854 & 0.829 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+上述模型 LR 统计量与 $R^2$ 估计值反映的都是表观性能。纳入全部建模选择步骤的内部验证，能够在校正乐观度后公正地反映预期的性能提升（见第 17 章）。通过自助重抽样程序，我们发现 GAM 模型的乐观度最大，表现并不优于 FP2 或 RCS 建模（表 12.5）。在不作任何选择的情形下，FP2 与 RCS 变换所得的乐观度校正 $R^2$ 与 $c$ 统计量相近。
+
+\subsubsection{睾丸癌示例中非线性建模的 R 代码\hardmark}
+
+\begin{RCode}[原书代码]
+# RCS: multivariable logistic regression with 3 rcs functions, each 4 knots
+library(rms)
+lrm(Tum ~    Teratoma+Pre.AFP+Pre.HCG+
+             rcs(LDHst,4)+rcs(Post.size,4)+rcs(Reduction,4), data=n544,...)
+
+# FP: multivariable fractional polynomial
+library(mfp)
+mfp(Tum ~    Teratoma+Pre.AFP+Pre.HCG+fp(LDHst)+fp(Post.size)+fp(Reduction),
+             alpha=1,data=n544,family=binomial)
+mfp(Tum ~    Teratoma+Pre.AFP+Pre.HCG+fp(LDHst)+fp(Post.size)+fp(Reduction),
+            alpha=0.2, select=0.2,data=n544,family=binomial) #p<0.20 selection
+
+# GAM: multivariable gam
+library(mgcv)
+gam(NEC ~ Teratoma+Pre.AFP+Pre.HCG+s(LDHst)+s(Post.size)+s(Reduction),
+      data=n544, family=binomial)
+
+# Validate performance by bootstrapping, key code
+for (i in 1:B) { # B repetitions
+  n544B <- n544[sample(nrow(n544), replace=T),] # bootstrap sample created
+  full.gam.gcv.B  <- gam(Tum ~ Teratoma+Pre.AFP+Pre.HCG+
+                         s(LDHst)+s(Post.size)+s(Reduction),data=n544B,...)
+  val.prob(y=n544B$Tum, logit=predict(full.gam.gcv.B)) # validate at B
+  val.prob(y=n544$Tum, logit=predict(full.gam.gcv.B, n544)) # val at orig
+  # optimism is decrease in performance; storage of results omitted here
+  ...         } # end B repetitions
+\end{RCode}
+{\small 译注：GAM 一段的结局变量 \code{NEC}（坏死）应为 \code{Tum}，与其余各段一致。\par}
+
+\subsection{结语}
+
+一方面，可加性与线性假定可视为广义线性模型的核心组成部分，因此有人认为应当对这两项假定展开彻底评估。若研究目的是描述和解释某一特定预测因子的效应，这种做法或许有其道理。相反，若首要目标是从模型获得预测，彻底检验假定反而会增加过拟合风险。研究者往往倾向于依据数据中的发现调整模型设定，即在模型中加入交互项和/或非线性项。追求此类完美的代价在于，最终模型在未来患者上的表现可能反而不如不含交互项或非线性项的简约模型。相反，我们更应追求“虽错但有用”的模型 [68]：即便可能违背某些潜在模型假定，它仍能给出校准良好且区分能力强的预测。
+
+在本章的各项示例中，模型性能并未明显提高；采用分数多项式（FP）、限制性立方样条（RCS）或 GAM 的模型之间差异也甚微。当然，其他情形下的结果可能有所不同，但强烈的定性交互作用或 $U$ 形非线性关系或许相对罕见。总体而言，采用自助法或其他内部验证程序评估纳入交互项和非线性项带来的预测性能增益，结果往往令人清醒。
+
+注意到，不同预测建模技术处理交互作用的方式各不相同。朴素贝叶斯估计等方法在多变量预测语境下直接使用各预测因子的单变量效应，默认满足可加性而不考察交互作用。与之相反，树模型默认存在高阶交互作用。类似地，神经网络及其他机器学习算法同样假定存在高阶交互作用，从而能够灵活地将模型拟合到数据集中。对于从大量潜在交互项中识别出的交互作用，收缩或惩罚估计在缩减这些交互作用的效应幅度方面可能尤为有价值（见第 13 章）。
+
+\begin{supfig}{连续预测因子样条自由度增加时表观与验证性能的分离趋势}
+\supgraphic[0.92]{S12-spline-df.pdf}
+模拟含 3 个二分类与 3 个连续预测因子（轻微非线性、中等非线性及线性，事件率 $39.8\%$，理论 $c=0.775$）的二分类数据，在 $n=250$（约 99 例事件）与 $n=1200$（约 477 例事件）下各重复 200 次，将 3 个连续因子的限制性立方样条（RCS）自由度同步由 1（总 $6\,\mathrm{df}$）增至 5（6 结点，总 $18\,\mathrm{df}$），在独立总体（$N=20\,000$）验证。左图显示，$n=250$ 时表观 $c$ 由 $0.766$ 单调升至 $0.804$，但验证 $c$ 在 2 自由度微升至 $0.758$ 后即回落至 $0.742$，乐观度扩至 $0.062$；右图显示其验证校准斜率由 $0.91$ 降至 $0.67$，而 $n=1200$ 时验证 $c$ 稳定在 $0.767$--$0.771$、斜率不低于 $0.95$。有限样本下过度放宽线性假定会加剧过拟合，样条自由度须与有效样本量匹配。平滑样条与 GAM 原理见 ESL 讲义卷二 5.4--5.5 节（PDF 第 15--27 页）与 9.1 节（PDF 第 160 页）。
+\end{supfig}
+
+\subsubsection{建议}
+
+在考察可加性与线性假定时，可采取若干措施防止过拟合。
+
+\begin{enumerate}[label=(\arabic*)]
+  \item 应当根据分析中的有效样本量，权衡拟考察的交互项和非线性项数量（表 12.6）。通常只宜在样本量相对较大的研究——即事件数相对于拟考察项数较充裕时——才考虑交互作用。在较小的数据集中，我们或许只能假定可加性合理。也可以说，我们估计的是各亚组间的平均（或“边际”）预测因子效应；我们深知永远无法排除遗漏了重要高阶交互作用的可能。
+
+\begin{table}[htbp]
+  \centering
+  \caption{在评估可加性与线性假定时限制过拟合的方法} % book: Table 12.6
+  {\small
+  \begin{tabular}{lp{0.62\linewidth}}
+    \toprule
+    方法 & 说明 \\
+    \midrule
+    限制交互项/非线性项的数量 & 仅考虑在先验上合理的交互项（表 12.1）；仅对预期效应强且可能呈非线性的预测因子考虑非线性项 \\
+    整体检验 & 针对涉及交互作用的每个预测因子作整体检验（例如全部与年龄相关的交互项） \\
+    比较灵活模型与简单模型 & 将灵活模型（例如纳入交互项与非线性项）的经验证性能，与不含交互项且假定线性的简单模型作比较；采用内部验证方法（第 17 章） \\
+    对交互项/非线性项施加额外收缩 & 在惩罚估计程序中对交互项与非线性项采用更强的收缩因子或更大的惩罚（第 13 章） \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+  针对线性假定，可仅对预期效应较强且可能呈非线性的预测因子考虑非线性项。若先前研究对某预测因子采用过某种非线性变换，也可考虑沿用该变换。领域专业知识同样应当为变换的选择提供支持；绘制变换后预测因子的效应曲线至关重要（见图 12.1、12.2、12.3 和 12.4）。
+
+  \item 应当采用整体检验，而非聚焦于各项交互项和非线性项的单独检验。注意到，若依据整体检验，我们在 GUSTO-I 子样本中原本不会继续估计年龄与心率过快（\code{HRT}，心动过速）之间的交互作用（12.2 节\footnote{译注：原书作 12.2--12.4 节；年龄与 \code{HRT} 交互作用的例子都在 12.2 节。}）。交互项还会给模型呈现带来不便，这也提示我们：除非交互作用对具体预测问题十分重要，否则不宜纳入模型。
+
+  \item 作为整体检验思路的延伸，可将灵活模型的性能与不含交互作用和非线性效应的简单模型作比较（如表 12.5）。灵活模型例如可以是神经网络或 GAM。简单模型与灵活模型均应经过验证（例如采用自助法），以评估纳入交互项和非线性项所带来的经验证性能提升，而非表观提升。
+
+  \item 最后，可采用收缩技术缩减入选交互项或非线性项的回归系数。施加一定的额外收缩，有助于补偿因某些项效应较大才入选模型而预料会产生的“检验估计偏倚”（见第 5 章和第 11 章）[225]。对交互项与非线性项的搜索，会使灵活模型的有效自由度大于最终拟合模型的自由度。FP 变换便考虑到了这一点：FP1 按 2 个 $\mathit{df}$ 检验，FP2 按 4 个 $\mathit{df}$ 检验。
+\end{enumerate}
+
+\bookquestions
+\begin{enumerate}[label={},leftmargin=2.6em]
+  \item[12.1] \textbf{可加性与交互作用}\recmark
+  \begin{enumerate}[label=(\alph*)]
+    \item 请用自己的话解释可加性假定，以及尺度对于评估可加性的意义。
+    \item 请用自己的话解释交互项的含义。
+    \item 在包含 10 个二分类预测因子的模型中，可以考察多少个交互项？
+    \item 若潜在模型仅包含主效应，在 $P < 0.05$ 水平下，这些交互项中至少有一个具有统计显著性的概率是多少？
+  \end{enumerate}
+
+  \item[12.2] \textbf{模型假定与模型性能}\recmark
+  \begin{enumerate}[label=(\alph*)]
+    \item 为什么要考虑用交互项检验可加性假定？
+    \item 在模型中纳入交互项和非线性项时，可能出现哪一核心问题？应如何防止？
+    \item 随着非线性函数更加灵活，模型性能随之提高。在表 12.5 中，模型 LR 的最大值为 238。那么该模型是否因此就是预测结局的首选，还是你认为还有其他需要考虑的因素？
+  \end{enumerate}
+\end{enumerate}

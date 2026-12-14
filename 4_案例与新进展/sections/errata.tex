@@ -1,0 +1,80 @@
+% 由 board.py build 生成 errata.tex 的模板：各任务的行写在 errata.d/<任务>.tex，不要直接改 errata.tex。
+\section*{附录\quad 与原书的差异说明}
+\phantomsection\addcontentsline{toc}{section}{附录\quad 与原书的差异说明}
+
+下列各处原书有误或可疑，已用推导、代码或上下文核对。“本讲义”一栏是正文的写法；写“照译”的保留原文，未作改动。
+
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}p{2.8cm} p{4.0cm} p{3.0cm} p{4.4cm}@{}}
+\toprule
+位置 & 原书 & 本讲义 & 说明\\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+% ---- errata.d/S22.tex ----
+22.1.1 节 & length & 译作“身高” & 对应 height \\
+表 22.3 & Killip IV 级 313（0.6\%） & 照录，加注 & 按总例数应为 0.8\% \\
+表 22.3 & 溶栓治疗四组合计 41,021 例 & 照录，加注 & 与总计 40,830 例不同，为全部入组人数 \\
+表 22.3 & tPA + SK 组 723 例（7.0\%） & 照录，加注 & 按例数为 6.9\% \\
+22.3.2 节 & see Chap. 10 & 第 9 章，加脚注 & 限制性立方样条在第 9 章 \\
+22.3.5 节 & Somer's D & Somers $D$ & 人名为 Somers \\
+22.3.5 节 & violations of nonlinearity & 对线性的违背，加脚注 & 笔误 \\
+22.3.7 节、22.4.3 节、22.5 节、图 22.1、图 22.2 & five predictors & 照译，加脚注 & R 输出、图和表 22.4 均为 6 个，多既往心肌梗死 \\
+22.3.7 节 & 绘图代码中对象名为 \code{fit} & 改为 \code{fit1} & 与上文对象名不符 \\
+图 22.1 & $\chi^2$ 1392, plus interaction effect 31 & 照译，加注 & 1392 已包含交互作用的 31 \\
+图 22.1、图 22.2 & 30-mortality & 30 天死亡率 & 漏印 day \\
+22.5.1 节 & 100 岁时 Killip I 级得分高于 II、III 级 & 照译，加脚注 & 表 22.4 中依次为 85、84、86 \\
+22.5.1 节 & Chap. 12（Lynch 综合征模型） & 第 10 章，加脚注 & 见 10.4 节 \\
+22.5.2 节 & constant at 15\%（OR 0.81） & 照译，加脚注 & 比值降幅为 19\% \\
+表 22.5 & 评分 40 一行 tPA 降幅 0.01 & 照录，加注 & 疑为 0.1 \\
+22.5.3 节 & 9\% of the difference & 照译，加脚注 & 以未校正系数为分母，不是以差值为分母 \\
+22.5.3 节 & we made in 30,510 patients & 在 30,510 例患者中开展 & 应为 was made \\
+习题 22.1 & 网址为 \nolinkurl{www.clinicalpredictionmodel.org} & \nolinkurl{www.clinicalpredictionmodels.org} & 网址漏字母 s \\
+% ---- errata.d/S23.tex ----
+表 23.1、23.3.1 节 & Table 23.3（基线数据与缺失数） & 表 23.2，加注 & 缺失数列在表 23.2 \\
+表 23.1 & all modeling stepsm & 全部建模步骤 & stepsm 为 steps 的误印 \\
+23.2.1 节 & inpatient counseling & 患者咨询，加脚注 & 疑漏印空格 \\
+表 23.2 & Glutamine (GLUT, $\mu$mol/L) 5.7 & 照译，加注 & 应为空腹血糖（mmol/L） \\
+表 23.2 & Creatinine clearance (CREAT, mL/min) & 照译，加注 & 应为血清肌酐（$\mu$mol/L） \\
+23.3.1 节 & Fig. 23.2, upper left panel & 左图，加脚注 & 图 23.2 只有左右两幅 \\
+23.3.1 节 & 975 had 2 missing values & 1975 例，加脚注 & 图 23.3 为 1975，各项合计 3873 \\
+表 23.3 & $(\text{Age}-50)^{2}_{+}$ 的 \emph{df} 为 2 & 照录，加注 & 按代码和表 23.4 应为 1 \\
+23.3.3 节 & \code{na.patterns} function & 照译，加脚注 & 实为对象名，函数为 \code{naclus}、\code{naplot} \\
+23.3.3 节代码 & \code{ALCOHOL),}；\code{SMART1\$w} & 照录，加脚注 & 多一个右括号；应为 \code{SMART10\$w} \\
+图 23.5 & with flattens off；dotted line & 照意译出，加注 & 应为 which flattens off；图中为虚线 \\
+23.4.2 节 & Categorizing by quartiles & 照译，加脚注 & 切点为 50、60、70 岁，不是四分位数 \\
+23.4.2 节 & median of 61 years & 照译，加脚注 & 表 23.2 为 60 岁 \\
+23.4.4 节代码 & 漏写 \code{cph(}；注释中的 Table 23.4 & 照录，加脚注 & 应为表 23.3 \\
+23.5.1 节 & Table 23.5（$\chi^2$ 值） & 表 23.4，加脚注 & 表 23.5 没有 $\chi^2$ \\
+表 23.4 & 饮酒 Former 与 Current 两行 & 照录，加注 & 按表 23.5 系数和各组例数，两行疑为对调 \\
+表 23.4、表 23.5 & 同型半胱氨酸、肌酐（mmol/l） & 照录，加注 & 应为 $\mu$mol/l \\
+23.5.3 节代码 & d.f. 14；\code{matcoef} & 照录，加脚注 & 全模型为 17；应为 \code{mcoef} \\
+表 23.5 & $(\text{Age}-50)^{2}_{+}$，系数 0.13 & 照录，加注 & 系数对应以 10 岁为单位的平方项 \\
+23.7.1 节代码 & \code{validate} 代码与步骤 0 代码 & 对调，加脚注 & 原书排反 \\
+23.7.1 节代码 & 步骤 4 重复使用 \code{lp1} & 照录，加脚注 & 会覆盖步骤 1 的结果 \\
+23.7.1 节 & Repeat steps 1--4 & 步骤 2--5，加脚注 & 与 5.3.4 节错误相同 \\
+23.7.1 节、图 23.11 & lasso second best in most imputed sets & 照译，加脚注 & 图中 3 个最高、3 个最低 \\
+图 23.14 & 示例总分 15 & 照译，加注 & 漏计收缩压和同型半胱氨酸 \\
+23.7.3 节代码 & Fig 23.11、23.13、23.12 & 照录，加脚注 & 图号均少 1；另缺一个右括号 \\
+% ---- errata.d/S24.tex ----
+24.1 节 & availability of poor performance & 按文意译出 & 应为 available \\
+24.1.1 节 & area under the ROC statistic & ROC 曲线下面积 & 应为 curve \\
+24.1.1 节 & dotted lines in Fig. 24.1 & 虚线 & 图中为虚线 \\
+24.1.2 节 & see Chap. 17（校准斜率） & 第 15 章，加脚注 & 校准斜率在 15.3 节 \\
+24.1.3 节 & Chap. 4（候选预测因子与事件数） & 第 3 章，加脚注 & 在 3.7 节 \\
+24.1.4 节 & 8 + 9 noise，$c = 0.789$ & 照录，加脚注 & 低于仅用 8 个预测因子的 0.793 \\
+24.1.6 节代码 & \code{update(fitbw, ...)}；\code{fitf}；\code{rbind} & 照录，加脚注 & 不能直接运行；应为 \code{gusto8i}、\code{cbind} \\
+24.2.1 节 & Chap. 19（睾丸癌中心间截距） & 第 17 章，加脚注 & 在 17.3.3 节 \\
+24.3.1 节 & Table 1.1 & 表 1.2，加脚注 & 第 1 版的表号 \\
+24.3.1 节 & see Chap. 16（区分能力提升、重分类） & 第 15 章和第 16 章，加脚注 & 前两项在第 15 章 \\
+24.3.2 节 & the OHDSI Observational Health \dots (OHDSI) & 删去重复的缩写 & 重复印出 \\
+表 24.4 & SMK：1 = never, 3 = current & 1 = 当前，3 = 从不，加注 & 与表 22.3 和公开数据不符 \\
+表 24.5 & Cardiac: ever cardiovascular disease & 照译，加注 & 表 23.2 中为冠心病 \\
+表 24.5 & Glutamine；Creatinine clearance & 照译，加注 & 应为空腹血糖、血清肌酐 \\
+表 24.8 & hb、hbt 12.8 [10.9--4.3] & 12.8 [10.9--14.3]，加注 & 漏印数字 1 \\
+表 24.8 & cisterns 57\%/26\%/10\% & 照录，加注 & 合计 93\% \\
+习题 24.2 & 只引图 24.3 & 照译，加脚注 & (b)、(c) 问见图 24.4 \\
+\end{longtable}
+}

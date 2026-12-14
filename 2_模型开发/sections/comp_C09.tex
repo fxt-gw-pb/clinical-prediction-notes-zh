@@ -1,0 +1,296 @@
+\compstart{Collins 等 2016}{量化连续预测因子不同处理方法对预后模型性能的影响}{Quantifying the impact of different approaches for handling continuous predictors on the performance of a prognostic model}
+
+\begin{supnote}[导读]
+第 9 章说明了连续预测因子分类化的弊端，但实例都来自单个数据集。本文用英国初级医疗数据库反复抽取不同大小的开发样本，再到另一地区的人群中验证，比较分类化、线性假定和非线性建模对区分度、校准和净获益的影响。文末摘译 Perperoglou 等（2019）对 R 样条软件包的综述。
+\begin{itemize}
+  \item \textbf{对应主线}：9.2.2 节（分类化）、9.3.2 节（分数多项式）、9.3.3 节（样条）、9.3.6 节（两者的选择）和 9.6.1 节（软件）。多个连续变量同时建模见第 12 章，决策曲线见第 16 章。
+  \item \textbf{记号与术语}：本文的 $c$ 指数即生存结局的 $c$ 统计量；$\mathit{df}$ 指整个模型的自由度。Perperoglou 等（2019）的 $K$ 只数内结点，含 $K$ 个内结点的自然三次样条占 $K+1$ 个自由度；原书 9.3.3 节的 $k$ 把两端的结点也算在内，占 $k-1$ 个自由度，两种说法一致（$k=K+2$）。
+  \item \textbf{阅读顺序}：先看 2.4 节的处理方案和原文图 1，再看原文表 2、表 3 中“验证”一列随样本量的变化，最后看原文表 4 的净获益。
+\end{itemize}
+\end{supnote}
+
+\compsub{1}{引言}
+
+在回归模型中对连续测量值作分类化处理，长期以来公认存在严重缺陷（例如在生物学上不合理，二分化时尤为突出）、效率低下且毫无必要（Royston 等 2006；Dawson 与 Weiss 2012；Metze 2008；Streiner 2002；Bennette 与 Vickers 2012）。然而在临床预测领域，开发新预后模型的研究者仍频繁将连续预测因子划分为两个或多个类别（Collins 等 2011a）。这种做法往往源于研究者并未意识到其后果，或是出于便于模型解释、应用与推广的误解。分类化会造成信息损失，进而降低检验连续测量值与患者结局之间关系的统计效能（Altman 与 Royston 2006）。鉴于开发新预后模型的研究样本量普遍偏小，随意丢弃信息实属不明智之举（Collins 等 2011a；Mallett 等 2010a）。尽管文献中已有大量警示与建议反对分类化，但量化不同处理方法对预后模型性能影响的研究仍相对有限（Royston 等 2006；Nieboer 等 2015）。
+
+确定连续变量的\term{函数形式}{functional form}是建模中的关键一步，却常常受到忽视（Sauerbrei 等 2007）。仅仅假定线性关系往往并不充分，而分类化又应避免；因此需要考虑允许预测因子与结局之间呈灵活函数形态的方法，尤其是当此类方法能够改善模型拟合与预测时（Harrell 2001；Steyerberg 2009；Royston 与 Sauerbrei 2008）。两种常用的灵活建模方法是\term{分数多项式}{fractional polynomial}（Royston 与 Altman 1994）和\term{限制性立方样条}{restricted cubic spline}（Harrell 等 1988）。然而，关于不同处理方式如何影响预后模型性能的实证研究仍然不多。两项单一案例研究虽表明二分化连续预测因子会造成信息损失并削弱模型预测能力（Royston 等 2006；Spruijt 等 2013），但两者考察均不够全面，且仅在开发模型所用的同一数据集上评估性能。Nieboer 等（2015）在 logistic 预测模型中比较了对数变换、分数多项式、限制性立方样条与线性假定对性能的影响，却未纳入对一个或多个连续预测因子作分类化的方案。
+
+开发新预后模型时，研究者处理连续预测因子大致有三类途径：（i）利用一个或多个切点将连续预测因子二分化或分类化；（ii）保留预测因子的连续尺度，但假定其与结局呈线性关系；（iii）保留连续尺度并允许非线性关联，如采用分数多项式或限制性立方样条。连续测量值的纳入方式会影响模型的\term{可推广性}{generalisability}与\term{可迁移性}{transportability}（Justice 等 1999）。检验预后模型的关键在于用完全独立的数据集评估其性能（Altman 与 Royston 2000），因此合理刻画预测因子与结局的关联形态，有助于提高模型在不同病例构成人群中的预测表现。
+
+本文定量展示处理连续预测因子的不同方法对预后模型表观性能（基于开发数据集）与验证性能（基于独立数据集）的影响。
+
+\compsub{2}{方法}
+
+\compsub{2.1}{研究数据：英国健康改善网络（THIN）}
+
+英国健康改善网络（The Health Improvement Network, THIN）是一个大型匿名化电子初级医疗记录数据库，数据采自英国全境（英格兰、苏格兰、威尔士和北爱尔兰）的全科诊所，覆盖约 4\% 的英国人口。该数据集包含 1994 年 6 月至 2008 年 6 月期间注册于 364 家全科诊所的逾 200 万名个体的临床信息，此前已多次用于多款风险预测模型的外部验证，其中包括本文考察的两类结局模型（Collins 与 Altman 2011、2012a、2012b；Collins 等 2011b）。原始数据中，收缩压、体质指数和胆固醇存在部分缺失。为简便起见，本研究直接采用已发表外部验证研究所用的插补数据集（插补策略详情见 Collins 与 Altman 2012a 及 Collins 等 2011b）。
+
+\compsub{2.2}{预后模型}
+
+本研究使用 Cox 回归开发预测 10 年心血管疾病风险和 10 年髋部骨折风险的预后模型，并按地理区域将 THIN 数据库拆分为两个队列：英格兰全科诊所队列用于开发模型，苏格兰全科诊所队列用于验证模型。心血管疾病模型在英格兰 1,803,778 名男女患者（80,880 例结局事件）中开发，在苏格兰 110,934 名患者（4,688 例结局事件）中验证。髋部骨折模型在英格兰 980,465 名女性（7,721 例结局事件）中开发，在苏格兰 61,563 名女性（565 例结局事件）中验证。由于全部数据来自同一底层电子病历系统，按地理拆分大型数据库属于较弱形式的外部验证（有时称\term{窄域验证}{narrow validation}）；鉴于英格兰与苏格兰的医疗卫生体系基本一致，两地病例构成差异不大，此类验证更接近于评估\term{可重复性}{reproducibility}而非可迁移性（Altman 与 Royston 2000）。
+
+为便于分析，模型仅选取了 QRISK2（Hippisley-Cox 等 2008）和 QFracture（Hippisley-Cox 与 Coupland 2009）风险预测模型所含全部预测因子的一个子集。心血管疾病模型纳入年龄（连续）、性别（二分类）、心血管疾病家族史（二分类）、血清胆固醇（连续）、收缩压（连续）、体质指数（连续）以及高血压治疗史（二分类）。
+髋部骨折模型纳入年龄（连续）、体质指数（连续）、Townsend 评分（分类）\footnote{译注：疑为笔误。原文表 1 没有这一变量，列出的是跌倒史（二分类）；2.4 节给出的自由度也与跌倒史相符。}、哮喘诊断（二分类）以及三环类抗抑郁药处方（二分类）。原文表 1 列出了两类结局模型预测因子在 THIN 数据集中的分布情况（略；心血管疾病开发队列平均年龄 48.6 岁、男性占 51.2\%，髋部骨折女性开发队列平均年龄 50.8 岁）。
+
+\compsub{2.3}{重抽样策略}
+
+本研究通过重抽样研究考察开发阶段采用不同连续预测因子处理策略时，预后模型在独立数据集上的性能表现。从 THIN 英格兰开发数据集中有放回随机抽取 200 个样本，使每个样本的事件数分别固定为 25、50、100 和 2000。抽样时依据相应结局（心血管疾病或髋部骨折）在 THIN 数据集中的总体事件比例，按固定抽样比分别从发生事件者与未发生事件者中抽取个体。对每个重抽样样本按 2.2 节与 2.4 节所述方法构建模型，随后在用于建模的同一开发样本上评估表观性能，并在独立的苏格兰数据集中评估验证性能（性能指标见 2.5 节）。
+
+\compsub{2.4}{连续预测因子的处理方法}
+
+本研究考察三类处理连续预测因子的主要途径：
+
+\begin{itemize}
+  \item \textbf{分类化处理}：利用中位数将每个连续预测因子分为两组，或分别按三分位数、四分位数、五分位数划分为三、四、五个等大组别。针对年龄预测因子，还另行考察了按 5 岁或 10 岁区间分组的方案。此外，还考察了基于“最优”切点的分类化方法，即在剔除最低与最高各 10\% 观测后的中间 80\% 范围内，搜索使对数秩检验 $P$ 值最小的切点（Altman 等 1994）。
+  \item \textbf{线性建模}：假定每个连续预测因子与结局之间呈线性关系。
+  \item \textbf{非线性建模}：采用分数多项式（Royston 与 Altman 1994）和限制性立方样条（Harrell 等 1988），允许连续预测因子与结局呈非线性关系。分数多项式是一族灵活的幂变换，用于刻画连续预测因子与结局的关系。一阶分数多项式（FP1）与二阶分数多项式（FP2）定义为
+  \[
+    \mathrm{FP1}(x) = \beta_1 x^{p},
+  \]
+  \[
+    \mathrm{FP2}(x) =
+    \begin{cases}
+      \beta_1 x^{p_1} + \beta_2 x^{p_2}, & p_1 \neq p_2, \\
+      \beta_1 x^{p_1} + \beta_2 x^{p_2} \ln x, & p_1 = p_2 = p,
+    \end{cases}
+  \]
+  其中幂次 $p, p_1, p_2 \in S = \{-2, -1, -0.5, 0, 0.5, 1, 2, 3\}$，且约定 $x^{0} = \ln x$。
+\end{itemize}
+
+本研究采用 R 中的多变量分数多项式程序（MFP，\code{mfp} 包），该程序在选择变量的同时选择函数形式（Sauerbrei 等 2006）；本研究的预测因子是固定的，只用它选择函数形式。MFP 借助分数多项式正式检验预测因子是否偏离线性，并内嵌闭合检验程序以维持族名义显著性水平。本研究选用默认的 FP2 与 0.05 显著性水平构建预后模型。限制性立方样条在预测因子取值范围内设置若干结点，在相邻两结点之间以三次多项式刻画预测因子与结局的关联，而在两端外结点之外限制为线性关系。通常依据预测因子的百分位数设定 3 至 5 个结点，即足以拟合复杂关联。本研究使用 R 软件 \code{rms} 包中的 \code{rcs} 函数（Harrell 2015）。模拟前的初步分析提示，分数多项式为每个连续预测因子分配 4 个自由度（即 FP2 模型）、限制性立方样条采用 3 个结点较为合适。总自由度（$\mathit{df}$）最高的方案是将全部连续预测因子分为五等分组（心血管疾病模型 $\mathit{df} = 19$，髋部骨折模型 $\mathit{df} = 11$）；分数多项式模型的最大潜在自由度同样分别为 19 和 11。自由度最少的方案为线性假定模型与二分化模型（心血管疾病模型 $\mathit{df} = 7$，髋部骨折模型 $\mathit{df} = 5$；详见原文补充表 1）。
+
+原文图 1 展示了心血管疾病开发数据集中四个连续预测因子（年龄、收缩压、体质指数和血清总胆固醇）在线性、非线性（分数多项式与限制性立方样条）以及分类化处理下估计出的关联形态（髋部骨折模型中年龄与体质指数的对应关系见原文补充图 1）。鉴于年龄是心血管疾病（Wald 等 2011）和髋部骨折（Mayhew 等 2005）等诸多疾病的核心危险因素，本研究还专门考察了“除年龄外其余连续预测因子均假定线性、仅对年龄施以上述各类处理方法”的模型方案。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{C09-orig-1.jpg}
+  \caption*{\textbf{原文图 1}\quad THIN 开发数据集中连续预测因子的效应形态。心血管疾病预后模型分别采用 4 个自由度的分数多项式（橙线）、3 个结点的限制性立方样条（黑线）、按中位数二分化（蓝线）、五等分组（绿线）与线性假定（红线）拟合。}
+\end{figure}
+
+建模前，开发数据集与验证数据集中的全部连续预测因子均经过中心化与尺度缩放。中心化与尺度缩放可降低数值下溢或上溢的风险，避免由此引发的模型估计不准确及其他计算问题（Royston 与 Sauerbrei 2008）。变换参数取自开发数据集，并直接应用于验证数据集。
+
+\compsub{2.5}{性能评价指标}
+
+模型性能从区分度、校准、整体模型性能与临床效用四个方面加以评估。\term{区分度}{discrimination}指预后模型区分不同结局个体的能力，即未发生结局者的预测风险低于发生结局者的程度。由于本研究基于事件发生时间构建生存模型，区分度采用 Harrell $c$ 指数（$c$-index）度量，该指标是二分类结局（如 logistic 回归）中 ROC 曲线（受试者工作特征曲线）下面积在生存数据上的推广（Harrell 等 1982、1996）。
+
+本研究利用 R 软件 \code{rms} 包中的 \code{val.surv} 函数，从图形上考察模型在单一时间点（10 年）的校准情况。对每个随机样本，采用带线性样条的危险率回归将模型预测的 10 年风险概率与观测事件时间（及删失指示变量）联系起来，从而把 10 年实际事件概率估计为预测 10 年事件概率的函数。通过将全部 200 个随机样本的观测结局对预测概率曲线叠加绘制，直观考察不同连续预测因子处理方法对校准的影响。
+
+模型的临床效用（即净获益）采用决策曲线分析评估（Vickers 等 2016）。净获益定义为真阳性数与加权假阳性数之差占总人数的比例，权重反映假阳性相对于假阴性的代价（Vickers 与 Elkin 2006）：
+\[
+  \text{净获益} = \frac{\text{真阳性数}}{n} - \frac{\text{假阳性数}}{n}\left(\frac{p_t}{1 - p_t}\right),
+\]
+其中 $n$ 为总人数，$p_t$ 为界定高风险的概率阈值（阈值概率），用于对假阳性与假阴性的相对代价加权。在含删失的生存时间数据中（Vickers 等 2008），令预测风险 $\ge p_t$ 的个体记作 $x = 1$，否则记作 $x = 0$；记 $S(t)$ 为时间 $t$（此处 $t = 10$ 年）时的 Kaplan--Meier 生存概率估计值，则在预测风险高于阈值概率的人群中，由 Kaplan--Meier 生存率算得的真阳性数与假阳性数分别为
+\[
+  \text{真阳性数} = \bigl[1 - (S(t) \mid x = 1)\bigr] \times P(x = 1) \times n,
+\]
+\[
+  \text{假阳性数} = (S(t) \mid x = 1) \times P(x = 1) \times n.
+\]
+在一段阈值概率 $p_t$ 范围内绘制净获益，即得决策曲线。
+
+\compsub{3}{结果}
+
+原文表 2 与原文表 3 分别给出了髋部骨折与心血管疾病预后模型在 200 次模拟（开发样本分别含 25、50、100 和 2000 例事件）下各类处理方法的 $c$ 指数均值（标准差）。在髋部骨折模型中，未对连续预测因子作分类化的方法与按中位数二分化全部连续预测因子的方法之间，平均 $c$ 指数相差约 0.1；这一幅度在表观性能（开发阶段）与地理验证性能中均如此。在 Royston $D$ 统计量（Royston 与 Sauerbrei 2004）、解释变异 $R^2$（Royston 2006）以及 Brier 分数（Gerds 与 Schumacher 2006）等其他指标上，也观察到相同规律（见原文补充表 2--7）。全部四项指标（$c$ 指数、$D$ 统计量、$R^2$ 与 Brier 分数）的比较结果均指向保留变量连续性的方案更优。假定线性关系的方案与采用分数多项式或限制性立方样条的方案在各项性能指标上表现相近。在全部处理方法下，四项性能指标的变异程度（标准差）相对于各自均值均较小。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{原文表 2}\quad 髋部骨折预后模型在不同开发样本量下的 $c$ 指数（200 次模拟）［均值（标准差）］}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lcccccccc}
+    \toprule
+    \multirow{2}{*}{连续预测因子处理方法} & \multicolumn{2}{c}{25 例事件（开发）} & \multicolumn{2}{c}{50 例事件（开发）} & \multicolumn{2}{c}{100 例事件（开发）} & \multicolumn{2}{c}{2000 例事件（开发）} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+    & 表观性能 & 验证 & 表观性能 & 验证 & 表观性能 & 验证 & 表观性能 & 验证 \\
+    \midrule
+    线性（全部连续） & 0.9017 (0.0289) & 0.8678 (0.0335) & 0.9027 (0.0209) & 0.8828 (0.0122) & 0.8993 (0.0148) & 0.8860 (0.0022) & 0.8979 (0.0032) & 0.8880 (0.0002) \\
+    仅年龄按中位数二分化 & 0.8110 (0.0345) & 0.7791 (0.0290) & 0.8067 (0.0258) & 0.7922 (0.0097) & 0.8012 (0.0195) & 0.7951 (0.0059) & 0.7987 (0.0038) & 0.7983 (0.0007) \\
+    全部连续预测因子按中位数二分化 & 0.7991 (0.0318) & 0.7654 (0.0265) & 0.7938 (0.0223) & 0.7780 (0.0131) & 0.7872 (0.0184) & 0.7820 (0.0067) & 0.7846 (0.0038) & 0.7864 (0.0015) \\
+    全部连续预测因子按“最优”切点二分化 & 0.8573 (0.0389) & 0.7631 (0.0626) & 0.8401 (0.0312) & 0.7798 (0.0296) & 0.8261 (0.0266) & 0.7818 (0.0249) & 0.7704 (0.0065) & 0.7722 (0.0055) \\
+    年龄按 5 岁区间分类 & 0.9059 (0.0241) & 0.8554 (0.0201) & 0.9011 (0.0194) & 0.8705 (0.0100) & 0.8946 (0.0142) & 0.8780 (0.0048) & 0.8907 (0.0031) & 0.8847 (0.0004) \\
+    年龄按 10 岁区间分类 & 0.8885 (0.0279) & 0.8520 (0.0230) & 0.8859 (0.0211) & 0.8659 (0.0103) & 0.8811 (0.0149) & 0.8708 (0.0036) & 0.8797 (0.0031) & 0.8741 (0.0003) \\
+    全部连续预测因子分为三等分组 & 0.8563 (0.0295) & 0.8218 (0.0210) & 0.8558 (0.0215) & 0.8349 (0.0103) & 0.8491 (0.0163) & 0.8403 (0.0050) & 0.8426 (0.0033) & 0.8394 (0.0009) \\
+    全部连续预测因子分为四等分组 & 0.8831 (0.0257) & 0.8408 (0.0216) & 0.8784 (0.0202) & 0.8541 (0.0088) & 0.8726 (0.0143) & 0.8588 (0.0045) & 0.8688 (0.0030) & 0.8634 (0.0005) \\
+    全部连续预测因子分为五等分组 & 0.8980 (0.0259) & 0.8485 (0.0198) & 0.8902 (0.0194) & 0.8639 (0.0091) & 0.8839 (0.0136) & 0.8699 (0.0039) & 0.8800 (0.0032) & 0.8752 (0.0004) \\
+    仅年龄分为三等分组 & 0.8584 (0.0302) & 0.8281 (0.0236) & 0.8586 (0.0223) & 0.8411 (0.0094) & 0.8529 (0.0161) & 0.8453 (0.0040) & 0.8474 (0.0032) & 0.8432 (0.0006) \\
+    仅年龄分为四等分组 & 0.8806 (0.0266) & 0.8462 (0.0221) & 0.8776 (0.0214) & 0.8583 (0.0079) & 0.8734 (0.0145) & 0.8615 (0.0036) & 0.8706 (0.0030) & 0.8640 (0.0004) \\
+    仅年龄分为五等分组 & 0.8917 (0.0272) & 0.8559 (0.0190) & 0.8874 (0.0201) & 0.8680 (0.0084) & 0.8830 (0.0139) & 0.8724 (0.0032) & 0.8810 (0.0031) & 0.8755 (0.0004) \\
+    分数多项式［$\mathit{df} = 4$］ & 0.9023 (0.0288) & 0.8666 (0.0344) & 0.9030 (0.0210) & 0.8827 (0.0123) & 0.8997 (0.0148) & 0.8854 (0.0050) & 0.8985 (0.0032) & 0.8885 (0.0003) \\
+    仅年龄采用分数多项式［$\mathit{df} = 4$］ & 0.9020 (0.0288) & 0.8677 (0.0335) & 0.9027 (0.0209) & 0.8828 (0.0122) & 0.8994 (0.0147) & 0.8860 (0.0022) & 0.8979 (0.0031) & 0.8879 (0.0003) \\
+    限制性立方样条［3 结点］ & 0.9041 (0.0292) & 0.8656 (0.0324) & 0.9047 (0.0203) & 0.8821 (0.0121) & 0.9002 (0.0146) & 0.8859 (0.0024) & 0.8985 (0.0032) & 0.8882 (0.0002) \\
+    仅年龄采用限制性立方样条［3 结点］ & 0.9023 (0.0288) & 0.8681 (0.0314) & 0.9031 (0.0208) & 0.8826 (0.0121) & 0.8994 (0.0147) & 0.8859 (0.0022) & 0.8979 (0.0032) & 0.8879 (0.0002) \\
+    \bottomrule
+  \end{tabular}}
+  \par\smallskip
+  {\small\raggedright 注：$\mathit{df}$ 为自由度；括号内为标准差。\par}
+\end{table}
+
+心血管疾病模型呈现出类似规律（原文表 3）。例如，假定线性或非线性关系的方案与按中位数二分化全部连续预测因子的方案相比，在表观性能与地理验证性能中 $c$ 指数均相差约 0.055。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{原文表 3}\quad 心血管疾病预后模型在不同开发样本量下的 $c$ 指数（200 次模拟）［均值（标准差）］}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lcccccccc}
+    \toprule
+    \multirow{2}{*}{连续预测因子处理方法} & \multicolumn{2}{c}{25 例事件（开发）} & \multicolumn{2}{c}{50 例事件（开发）} & \multicolumn{2}{c}{100 例事件（开发）} & \multicolumn{2}{c}{2000 例事件（开发）} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+    & 表观性能 & 验证 & 表观性能 & 验证 & 表观性能 & 验证 & 表观性能 & 验证 \\
+    \midrule
+    线性（全部连续） & 0.8361 (0.0362) & 0.7920 (0.0197) & 0.8211 (0.0263) & 0.8043 (0.0096) & 0.8183 (0.0187) & 0.8095 (0.0036) & 0.8153 (0.0039) & 0.8141 (0.0004) \\
+    仅年龄按中位数二分化 & 0.7957 (0.0371) & 0.7393 (0.0210) & 0.7805 (0.0291) & 0.7535 (0.0138) & 0.7732 (0.0194) & 0.7631 (0.0058) & 0.7690 (0.0047) & 0.7706 (0.0006) \\
+    全部连续预测因子按中位数二分化 & 0.7910 (0.0367) & 0.7302 (0.0193) & 0.7725 (0.0275) & 0.7447 (0.0130) & 0.7653 (0.0202) & 0.7525 (0.0071) & 0.7614 (0.0045) & 0.7604 (0.0006) \\
+    全部连续预测因子按“最优”切点二分化 & 0.8379 (0.0348) & 0.7237 (0.0315) & 0.8103 (0.0300) & 0.7439 (0.0236) & 0.7948 (0.0212) & 0.7591 (0.0141) & 0.7745 (0.0043) & 0.7739 (0.0025) \\
+    年龄按 5 岁区间分类 & 0.8501 (0.0336) & 0.7481 (0.0763) & 0.8286 (0.0253) & 0.7868 (0.0130) & 0.8193 (0.0185) & 0.8007 (0.0054) & 0.8125 (0.0040) & 0.8109 (0.0004) \\
+    年龄按 10 岁区间分类 & 0.8327 (0.0359) & 0.7690 (0.0219) & 0.8160 (0.0272) & 0.7888 (0.0106) & 0.8101 (0.0192) & 0.7982 (0.0045) & 0.8063 (0.0042) & 0.8046 (0.0004) \\
+    全部连续预测因子分为三等分组 & 0.8281 (0.0353) & 0.7479 (0.0234) & 0.8080 (0.0261) & 0.7678 (0.0118) & 0.7990 (0.0184) & 0.7788 (0.0061) & 0.7908 (0.0043) & 0.7877 (0.0006) \\
+    全部连续预测因子分为四等分组 & 0.8486 (0.0331) & 0.7504 (0.0220) & 0.8240 (0.0254) & 0.7736 (0.0132) & 0.8121 (0.0187) & 0.7880 (0.0060) & 0.8018 (0.0040) & 0.7999 (0.0005) \\
+    全部连续预测因子分为五等分组 & 0.8636 (0.0295) & 0.7418 (0.0258) & 0.8347 (0.0251) & 0.7732 (0.0134) & 0.8205 (0.0182) & 0.7903 (0.0070) & 0.8079 (0.0039) & 0.8061 (0.0006) \\
+    仅年龄分为三等分组 & 0.8178 (0.0370) & 0.7611 (0.0206) & 0.8031 (0.0268) & 0.7763 (0.0116) & 0.7976 (0.0184) & 0.7850 (0.0046) & 0.7929 (0.0043) & 0.7906 (0.0005) \\
+    仅年龄分为四等分组 & 0.8296 (0.0355) & 0.7682 (0.0206) & 0.8129 (0.0260) & 0.7846 (0.0120) & 0.8065 (0.0183) & 0.7946 (0.0044) & 0.8019 (0.0040) & 0.8006 (0.0004) \\
+    仅年龄分为五等分组 & 0.8344 (0.0340) & 0.7698 (0.0207) & 0.8188 (0.0260) & 0.7886 (0.0105) & 0.8117 (0.0184) & 0.7989 (0.0043) & 0.8068 (0.0040) & 0.8058 (0.0004) \\
+    分数多项式［$\mathit{df} = 4$］ & 0.8349 (0.0364) & 0.7810 (0.0405) & 0.8230 (0.0256) & 0.7973 (0.0453) & 0.8184 (0.0191) & 0.8078 (0.0048) & 0.8168 (0.0039) & 0.8155 (0.0005) \\
+    仅年龄采用分数多项式［$\mathit{df} = 4$］ & 0.8336 (0.0363) & 0.7857 (0.0213) & 0.8218 (0.0261) & 0.8013 (0.0099) & 0.8179 (0.0187) & 0.8084 (0.0037) & 0.8149 (0.0039) & 0.8136 (0.0004) \\
+    限制性立方样条［3 结点］ & 0.8455 (0.0334) & 0.7708 (0.0279) & 0.8286 (0.0267) & 0.7960 (0.0123) & 0.8217 (0.0187) & 0.8071 (0.0052) & 0.8167 (0.0039) & 0.8155 (0.0005) \\
+    仅年龄采用限制性立方样条［3 结点］ & 0.8350 (0.0357) & 0.7812 (0.0250) & 0.8227 (0.0263) & 0.7999 (0.0103) & 0.8178 (0.0186) & 0.8077 (0.0042) & 0.8148 (0.0040) & 0.8134 (0.0004) \\
+    \bottomrule
+  \end{tabular}}
+  \par\smallskip
+  {\small\raggedright 注：$\mathit{df}$ 为自由度；括号内为标准差。\par}
+\end{table}
+
+\begin{supfig}{连续预测因子的处理方式与开发样本量对验证区分度的影响}
+\supgraphic[0.96]{C09-c-by-events.pdf}
+根据原文表 2、表 3 的“验证”列绘制（200 次抽样的平均值）。实线为保留连续尺度的三种方法，彼此十分接近；虚线为分类化，组数越少损失越大；点线为二分化，垫底。二分化的损失不能靠增加样本弥补：髋部骨折模型用 25 例事件、保留线性（0.868），也好于用 2000 例事件、按中位数二分化（0.786）。心血管模型中，样本很小时（25 例事件）样条不如线性，说明自由度也要与样本量相称；“最优”切点在表观性能上占优，在验证中并无优势。
+\end{supfig}
+
+原文图 2 显示了心血管疾病模型在地理验证队列中的校准图。采用分数多项式或限制性立方样条的模型校准效果优于其他所有方案，包括假定线性关系的模型。髋部骨折模型也呈现相似趋势，只是线性与非线性方案之间的差距略小（见原文补充图 7）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{C09-orig-2.jpg}
+  \caption*{\textbf{原文图 2}\quad 验证队列中心血管疾病风险的校准图（开发样本含 2000 例事件）。}
+\end{figure}
+
+原文图 3 展示了部分处理方案所预测的 10 年心血管疾病风险分布。保留连续测量值的三种方案（线性、分数多项式和限制性立方样条）预测风险的离散范围相近。相比之下，分类化方案在未发生结局者中的预测风险分布明显偏宽（二分化时最宽），而在发生结局者中的预测风险分布则明显偏窄。随着分类组数增加，未发生事件者的预测风险分布收窄，发生事件者的预测风险分布展宽。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{C09-orig-3.jpg}
+  \caption*{\textbf{原文图 3}\quad 验证队列中预测心血管疾病风险的箱线图（开发样本含 2000 例事件）。}
+\end{figure}
+
+开发样本量较小（25、50 和 100 例事件）的模型，在开发数据集上的表观性能高于以 2000 例事件开发的模型；无论连续预测因子如何编码，这一现象在髋部骨折与心血管疾病模型中均有体现。相反，小样本开发模型在地理验证中的性能低于 2000 例事件开发的模型，表明存在过拟合。同样，开发事件数越少，模型在地理验证数据上的校准越差。在各类编码方式中，分类化处理所得模型的性能变异最大。
+
+原文表 4 以按中位数二分化全部连续预测因子为参照，展示了心血管疾病模型不同处理策略的临床后果（髋部骨折模型结果相似）。在 0.09--0.20 的阈值概率范围内，地理验证时采用分数多项式或限制性立方样条模型替代中位数二分化模型，可在不增加任何不必要治疗的前提下，每 1000 人净多检出 5 至 10 例心血管疾病病例\footnote{译注：原文表 4 中分数多项式与样条均为 6--10 例，5--10 例是线性模型的数值。}。在分类化模型中，随分类组数增多，每 1000 人净多检出的病例数随之上升。在 0.09--0.20 的阈值区间内，采用分数多项式、限制性立方样条或线性假定的模型，其净获益均高于各类分类化方案（见原文补充图 9）。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{原文表 4}\quad 与按中位数二分化全部连续预测因子相比，各处理方法每 1000 人净多检出的病例数范围（开发样本含 2000 例结局事件）}
+  \begin{tabular}{lcccc}
+    \toprule
+    \multirow{2}{*}{模型} & \multicolumn{2}{c}{心血管疾病} & \multicolumn{2}{c}{髋部骨折} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    & 开发 & 验证 & 开发 & 验证 \\
+    \midrule
+    线性 & 6--11 & 5--10 & 4--6 & 5--7 \\
+    分数多项式 & 7--11 & 6--10 & 4--6 & 5--7 \\
+    限制性立方样条 & 7--11 & 6--10 & 4--6 & 5--7 \\
+    年龄按 5 岁区间分类 & 6--10 & 6--9 & 4--6 & 4--7 \\
+    年龄按 10 岁区间分类 & 6--10 & 5--9 & 2--5 & 3--6 \\
+    三等分组 & 2--6 & 1--5 & 1--3 & 1--3 \\
+    四等分组 & 4--8 & 3--7 & 1--4 & 2--5 \\
+    五等分组 & 5--9 & 4--8 & 2--5 & 3--6 \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip
+  {\small\raggedright 注：阈值概率范围对心血管疾病为 0.09--0.20，对髋部骨折为 0.01--0.05。\par}
+\end{table}
+
+\compsub{4}{讨论}
+
+本研究考察了预后模型开发阶段采用不同连续预测因子处理方法在独立数据集上的性能差异，并在不同开发样本量下展示了样本量的影响。模型预测能力采用指南推荐的评价指标在大型地理验证数据集中加以评估（Collins 等 2015；Moons 等 2015）。
+
+结果表明，将连续预测因子分类化——特别是按中位数二分化——所建模型的预测性能显著劣于保留连续尺度的替代方法（Royston 等 2006）。这一结果并不意外，因为分类化强行给预测因子施加了不切实际、违背生物学规律且本质错误的阶梯函数关系，并丢弃了有效信息。
+用两个或多个分位数（或特定年龄等看似有意义的切点）将连续预测因子分为三组或更多组看似合理，但仍无法反映预测因子与结局之间的真实关系。取值相近却分处切点两侧的个体会得到截然不同的风险估计，这会直接影响模型在临床实践中的应用；切点越少，紧邻切点两侧相似个体之间的风险跳变越大。在本研究中，保留连续尺度的三种方法（线性、分数多项式、限制性立方样条）之间仅存在细微差别；若连续变量与结局之间存在强烈非线性关系，预期差异将更为显著。
+
+研究者常因分类化直观、易于实现而采用它，并期望借此提升模型的使用率与推广度。然而分类化付出的预测性能代价极为沉重，反而适得其反：由此得到的模型预测准确度低下，难以获得临床认可。若临床应用确需简便操作，建议在建模阶段保留预测因子的连续性，待模型确定后再通过评分系统对最终模型作简化呈现，以实现更精细的个体风险计算（Sullivan 等 2004；Pocock 等 2001；Ebbehøj 等 1987）。
+
+本研究固定纳入少量预测因子，以聚焦比较不同连续变量编码策略对预测性能的影响，从而规避了变量选择程序带来的复杂性；若叠加变量选择，各方法间的性能差距预计会进一步扩大。在极小样本上使用限制性立方样条可能拟合出曲折波动的函数，而分数多项式则可能导致尾部估计不佳；两者都会使模型不稳定，从而在地理验证中表现欠佳。本研究中，分数多项式与限制性立方样条的性能差异微乎其微。同样，在小样本条件下，用于二分化或分类化的分位点取值会在不同样本间剧烈波动，亦会导致模型不稳定和预测性能下降。此外，小样本（事件数较少）下的性能变异明显大于大样本；开发样本越小时，表观性能越高（随样本量增大而回落），却以地理验证性能恶化为代价——现有外部验证样本量指南已建议至少需要 100 例事件（Collins、Ogundimu 与 Altman 2016）。
+
+多项系统综述揭示了预后模型开发与验证研究中普遍存在的方法学缺陷，包括样本量过小、缺失数据处理不当及统计分析错误（Collins 等 2011a、2013、2014；Mallett 等 2010a、2010b；Bouwmeester 等 2012）。究其原因，构建一个（性能低劣的）预后模型本身过于容易，而采用不当方法建出的模型往往呈现过度乐观、具有误导性的表观性能。正如 Andrew Vickers 所言：“手里有一份数据集和一套统计软件，把前者丢进后者，点几下按钮，瞧，又是一篇论文”（Vickers 与 Cronin 2010）。因此，绝大多数预后模型从未投入临床使用，既不足为奇，也实属幸事。然而，部分性能低下或欠佳的预后模型仍难免投入临床使用，带来不良后果。本研究清楚表明，将连续预测因子分类化是不可取的做法。研究者若希望开发出真正适用于患者的合格预后模型，应当遵循反对分类化的方法学指南，在建模中保留预测因子的连续尺度（Harrell 2001；Steyerberg 2009；Royston 与 Sauerbrei 2008）。
+
+\compsub{要点摘译}{Perperoglou 等 2019：R 语言中样条函数程序的综述}
+
+\textbf{背景与问题}\quad 样条建模已成为现代生物统计回归分析中刻画连续协变量非线性效应的常规工具。截至 2018 年 11 月 24 日，在 \emph{Statistics in Medicine}、\emph{Statistical Methods in Medical Research} 和 \emph{Biometrical Journal} 网站检索“splines”分别获得 861、223 和 189 条记录，在 \emph{Journal of Clinical Oncology}、\emph{New England Journal of Medicine} 及 nature.com 分别达 156、63 和 2945 条。与此同时，R 语言生态迅速扩张：CRAN 软件包总数由 2010 年 5 月（R 2.11）的 2445 个增至 2015 年 5 月的逾 6200 个、2016 年 5 月的 8670 个以及 2018 年 11 月的 13,382 个（由 7642 位作者贡献）。开源包缺乏统一验证与文档标准，应用研究者在缺乏深入理解时往往直接套用默认设置，极易引发结果失真。为此，STRATOS（STRengthening Analytical Thinking for Observational Studies）倡议第二专题组（TG2）对主流样条方法及其 R 实现开展了系统梳理（Sauerbrei 等 2014）。
+
+\textbf{梳理范围与方法}\quad 作者在 2015 年 5 月检索 CRAN 全部帮助文档，检出 519 个含“spline”词条的包，并筛选出 229 个与回归建模相关的包。结合下载量、文档完善度与应用普及程度，论文重点剖析了 R 基础发行版自带的 \code{splines} 包（含 \code{bs}、\code{ns}）与基础函数（\code{poly}、\code{smooth.spline}），并精选 \code{gam}、\code{mgcv}、\code{VGAM} 与 \code{gamlss} 四个广义加性／回归建模包作深入比较（另汇总了 \code{gss}、\code{rms}、\code{polspline}、\code{pspline} 等 15 个常用样条构建包的下载与反向依赖情况，以及 \code{quantreg}、\code{survival} 等回归包的下载与配套文档情况）。理论部分将样条划分为两大族群：（1）无惩罚的\term{回归样条}{regression spline}，包括截断幂基、三次样条、具备局部支集且数值稳定的 B 样条，以及在两端边界结点外强制呈线性（$f'' = f''' = 0$）的自然三次样条及其基数样条表示；其灵活性完全由结点个数与位置决定，通常三次多项式（$d = 3$）已足够光滑。（2）带粗糙度惩罚的\term{惩罚样条}{penalized spline}，在较密集结点上通过对数似然减去惩罚项 $\lambda J_\beta$（或最小二乘加上惩罚项 $\lambda J_\beta$）权衡拟合与平滑度，代表形式包括以二阶导数平方积分 $\int_a^b (f''(x))^2\,\mathrm{d}x$ 为惩罚的平滑样条（在高维可推广为薄板样条），以及在 10--40 个等距结点上以系数二阶或高阶差分平方和为惩罚的惩罚回归样条——P 样条（Eilers 与 Marx 1996）；平滑参数 $\lambda$ 常通过广义交叉验证（GCV）、AIC 或混合模型表示自动选取。随后，作者利用西非三村 892 名 50 岁以下女性的年龄与对数三头肌皮褶厚度实测数据，以及 $n = 400$、$X \sim U(0,1)$、正态误差 $\sigma = 2$ 的非线性模拟数据，对比各 R 包在默认参数与指定自由度下的拟合差异。
+
+\textbf{主要结果与软件陷阱}\quad 统计显示，2012 年 10 月至 2018 年 11 月间，样条构建包下载量居前三的为 \code{gss}（632,212 次）、\code{rms}（598,185 次，反向依赖 63 个居首）和 \code{polspline}（406,661 次）；2013 年 6 月至 2018 年 11 月间，回归包中 \code{mgcv}（3,217,720 次，已纳入 R 基础发行版）下载量远高于 \code{VGAM}（662,399 次）、\code{gam}（459,497 次）与 \code{gamlss}（210,761 次）。实证与模拟揭示了四类常见陷阱：
+
+\begin{enumerate}
+  \item \textbf{默认参数差异悬殊}：在西非女性数据上直接运行默认设置时，\code{poly()} 与 \code{ns()} 退化为直线，\code{bs()} 默认生成无内结点的三次 B 样条（3 个自由度）\footnote{译注：该文另一处误称默认含 1 个内结点（中位数），此处以其自由度一节和 R 的实际行为为准。}，而未指定自由度的 \code{smooth.spline()} 则严重欠平滑（有效自由度高达 45，曲线剧烈抖动）。
+  \item \textbf{同名平滑包装内核不同}：\code{gam}、\code{VGAM} 与 \code{mgcv} 均在模型公式中采用 \code{s(x)} 表示平滑项，但 \code{gam} 与 \code{VGAM} 默认调用 4 个自由度的 \code{smooth.spline}（\code{gamlss} 不支持 \code{s()}，拟合三次平滑样条须显式调用 \code{cs(x)}），而 \code{mgcv} 的 \code{gam(y \textasciitilde{} s(x))} 默认拟合薄板回归样条（默认最大自由度设为 10，以 GCV 自动优化平滑参数），在复杂模拟曲线上显著更灵活。
+  \item \textbf{自由度与边界结点设置易错}：在 \code{splines} 包中，次数 $d$、含 $K$ 个内结点的 B 样条占 $d + K$ 个自由度，自然三次样条占 $K + 1$ 个自由度。若将边界结点误填入 \code{knots} 参数（如 \code{bs(x, knots = c(min(x), median(x), max(x)))}），自由度会意外由 4 增至 6（\code{ns()} 同样须避免此误用，否则自由度也会多出 2，由 2 增至 4）。此外，\code{bs()} 默认在边界处叠放额外结点，在二维张量积平滑或 P 样条中可能引发虚假结果。
+  \item \textbf{自由度对齐或采用充足结点的 P 样条时结果稳健}：在西非数据上统一设为 4 个自由度后，B 样条与自然样条拟合高度一致，而增至 10 个自由度则出现过拟合迹象；在模拟数据上，\code{mgcv} 的 \code{s(..., bs = "ps")}（该文称默认 10 个结点、三阶差分惩罚；按 \code{mgcv} 文档，默认是基维数 $k=10$、二阶差分惩罚）与 \code{gamlss} 的 \code{pb()}（默认 20 内结点、二阶差分惩罚、局部极大似然优化）尽管结点数、差分阶数与调优准则各异，拟合曲线差异甚微，体现了充足结点下惩罚项对拟合的主导作用。论文同时说明，上述样条基与惩罚策略可直接推广至生存分析（如在 Cox 回归中以对数偏似然取代最小二乘准则）。
+\end{enumerate}
+
+\textbf{结论与建议}\quad 即使在简单单变量情形下，调用不同 R 包也会得到迥异的曲线；这些差异主要源于超参数（特别是自由度、结点数与惩罚优化方式）的设定，而非样条基函数本身。有经验的分析者无论选用何种样条基都能获得合理拟合，但盲目依赖“现成”默认设置极具风险（Dominici 等 2002），且模型复杂度应随研究目的（解释抑或预测）在拟合优度与简约性之间权衡（Shmueli 2010）。综合功能完备度、自动平滑估计与配套文档，\code{mgcv} 与 \code{gamlss} 是较为推荐的现代 R 工具，但使用者仍需掌握关键参数含义，避免机械套用默认值。
+
+\compsub{}{参考文献}
+
+\begin{comprefs}
+  \item Altman DG, Lausen B, Sauerbrei W, Schumacher M. Dangers of using ``optimal'' cutpoints in the evaluation of prognostic factors. \emph{Journal of the National Cancer Institute} 1994; 86:829--835. DOI: \nolinkurl{10.1093/jnci/86.11.829}
+  \item Altman DG, Royston P. What do we mean by validating a prognostic model? \emph{Statistics in Medicine} 2000; 19:453--473. DOI: \nolinkurl{10.1002/(sici)1097-0258(20000229)19:4<453::aid-sim350>3.0.co;2-5}
+  \item Altman DG, Royston P. The cost of dichotomising continuous variables. \emph{BMJ} 2006; 332:1080. DOI: \nolinkurl{10.1136/bmj.332.7549.1080}
+  \item Bouwmeester W, Zuithoff NP, Mallett S, Geerlings MI, Vergouwe Y, Steyerberg EW, Altman DG, Moons KG. Reporting and methods in clinical prediction research: a systematic review. \emph{PLoS Medicine} 2012; 9:e1001221. DOI: \nolinkurl{10.1371/journal.pmed.1001221}
+  \item Collins GS, Altman DG. External validation of QDSCORE for predicting the 10-year risk of developing Type 2 diabetes. \emph{Diabetic Medicine} 2011; 28:599--607. DOI: \nolinkurl{10.1111/j.1464-5491.2011.03237.x}
+  \item Collins GS, Altman DG. Predicting the 10 year risk of cardiovascular disease in the United Kingdom: independent and external validation of an updated version of QRISK2. \emph{BMJ} 2012a; 344:e4181. DOI: \nolinkurl{10.1136/bmj.e4181}
+  \item Collins GS, Altman DG. Predicting the adverse risk of statin treatment: an independent and external validation of Qstatin risk scores in the UK. \emph{Heart} 2012b; 98:1091--1097. DOI: \nolinkurl{10.1136/heartjnl-2012-302014}
+  \item Collins GS, de Groot JA, Dutton S, Omar O, Shanyinde M, Tajar A, Voysey M, Wharton R, Yu LM, Moons KG, Altman DG. External validation of multivariable prediction models: a systematic review of methodological conduct and reporting. \emph{BMC Medical Research Methodology} 2014; 14:40. DOI: \nolinkurl{10.1186/1471-2288-14-40}
+  \item Collins GS, Mallett S, Altman DG. Predicting risk of osteoporotic and hip fracture in the United Kingdom: prospective independent and external validation of QFractureScores. \emph{BMJ} 2011b; 342:d3651. DOI: \nolinkurl{10.1136/bmj.d3651}
+  \item Collins GS, Mallett S, Omar O, Yu LM. Developing risk prediction models for type 2 diabetes: a systematic review of methodology and reporting. \emph{BMC Medicine} 2011a; 9:103. DOI: \nolinkurl{10.1186/1741-7015-9-103}
+  \item Collins GS, Ogundimu EO, Altman DG. Sample size considerations for the external validation of a multivariable prognostic model: a resampling study. \emph{Statistics in Medicine} 2016; 35:214--226. DOI: \nolinkurl{10.1002/sim.6787}
+  \item Collins GS, Ogundimu EO, Cook JA, Le Manach Y, Altman DG. Quantifying the impact of different approaches for handling continuous predictors on the performance of a prognostic model. \emph{Statistics in Medicine} 2016; 35(23):4124--4135. DOI: \nolinkurl{10.1002/sim.6986}
+  \item Collins GS, Omar O, Shanyinde M, Yu LM. A systematic review finds prediction models for chronic kidney were poorly reported and often developed using inappropriate methods. \emph{Journal of Clinical Epidemiology} 2013; 66:268--277. DOI: \nolinkurl{10.1016/j.jclinepi.2012.06.020}
+  \item Collins GS, Reitsma JB, Altman DG, Moons KGM. Transparent Reporting of a multivariable prediction model for Individual Prognosis Or Diagnosis (TRIPOD): The TRIPOD Statement. \emph{Annals of Internal Medicine} 2015; 162:55--63. DOI: \nolinkurl{10.7326/M14-0697}
+  \item Dawson NV, Weiss R. Dichotomizing continuous variables in statistical analysis: a practice to avoid. \emph{Medical Decision Making} 2012; 32:225--226. DOI: \nolinkurl{10.1177/0272989X12437605}
+  \item Dominici F, McDermott A, Zeger SL, Samet JM. On the use of generalized additive models in time-series studies of air pollution and health. \emph{American Journal of Epidemiology} 2002; 156:193--203. DOI: \nolinkurl{10.1093/aje/kwf062}
+  \item Ebbeh\o{}j N, Christensen E, Madsen P. Prediction of outcome of pancreaticogastrostomy for pain in chronic pancreatitis. \emph{Scandinavian Journal of Gastroenterology} 1987; 22:337--342. DOI: \nolinkurl{10.3109/00365528709078601}
+  \item Eilers PHC, Marx BD. Flexible smoothing with B-splines and penalties. \emph{Statistical Science} 1996; 11:89--121. DOI: \nolinkurl{10.1214/ss/1038425655}
+  \item Gerds T, Schumacher M. Consistent estimation of the expected Brier score in general survival models with right-censored event times. \emph{Biometrical Journal} 2006; 48(6):1029--1040. DOI: \nolinkurl{10.1002/bimj.200610301}
+  \item Harrell FE Jr. \emph{Regression Modeling Strategies: With Applications to Linear Models, Logistic Regression and Survival Analysis}. Springer: New York, 2001.
+  \item Harrell FE. rms: regression modeling strategies. \nolinkurl{http://CRAN.R-project.org/package=rms}, 2015.
+  \item Harrell FE Jr, Califf RM, Pryor DB, Lee KL, Rosati RA. Evaluating the yield of medical tests. \emph{JAMA} 1982; 247:2543--2546.
+  \item Harrell FE Jr, Lee KL, Mark DB. Multivariable prognostic models: issues in developing models, evaluating assumptions and adequacy, and measuring and reducing errors. \emph{Statistics in Medicine} 1996; 15:361--387. DOI: \nolinkurl{10.1002/(SICI)1097-0258(19960229)15:4<361::AID-SIM168>3.0.CO;2-4}
+  \item Harrell FE Jr, Lee KL, Pollock BG. Regression models in clinical studies: determining relationships between predictors and response. \emph{Journal of the National Cancer Institute} 1988; 80:1198--1202. DOI: \nolinkurl{10.1093/jnci/80.15.1198}
+  \item Hippisley-Cox J, Coupland C. Predicting risk of osteoporotic fracture in men and women in England and Wales: prospective derivation and validation of QFractureScores. \emph{BMJ} 2009; 339:b4229. DOI: \nolinkurl{10.1136/bmj.b4229}
+  \item Hippisley-Cox J, Coupland C, Vinogradova Y, Robson J, Minhas R, Sheikh A, Brindle P. Predicting cardiovascular risk in England and Wales: prospective derivation and validation of QRISK2. \emph{BMJ} 2008; 336:1475--1482. DOI: \nolinkurl{10.1136/bmj.39609.449676.25}
+  \item Justice AC, Covinsky KE, Berlin JA. Assessing the generalizability of prognostic information. \emph{Annals of Internal Medicine} 1999; 130:515--524. DOI: \nolinkurl{10.7326/0003-4819-130-6-199903160-00016}
+  \item Mallett S, Royston P, Dutton S, Waters R, Altman DG. Reporting methods in studies developing prognostic models in cancer: a review. \emph{BMC Medicine} 2010a; 8:20. DOI: \nolinkurl{10.1186/1741-7015-8-20}
+  \item Mallett S, Royston P, Waters R, Dutton S, Altman DG. Reporting performance of prognostic models in cancer: a review. \emph{BMC Medicine} 2010b; 8:21. DOI: \nolinkurl{10.1186/1741-7015-8-21}
+  \item Mayhew PM, Thomas CD, Clement JG, Loveridge N, Beck TJ, Bonfield W, Burgoyne CJ, Reeve J. Relation between age, femoral neck cortical stability, and hip fracture risk. \emph{Lancet} 2005; 366:129--135. DOI: \nolinkurl{10.1016/S0140-6736(05)66870-5}
+  \item Metze K. Dichotomization of continuous data---a pitfall in prognostic factor studies. \emph{Pathology, Research and Practice} 2008; 204:213--214. DOI: \nolinkurl{10.1016/j.prp.2007.12.002}
+  \item Moons KGM, Altman DG, Reitsma JB, Ioannidis JPA, Macaskill P, Steyerberg EW, Vickers AJ, Ransohoff DF, Collins GS. Transparent Reporting of a multivariable prediction model for Individual Prognosis Or Diagnosis (TRIPOD): Explanation and Elaboration. \emph{Annals of Internal Medicine} 2015; 162:W1--W73. DOI: \nolinkurl{10.7326/M14-0698}
+  \item Nieboer D, Vergouwe Y, Roobol MJ, Ankerst DP, Kattan MW, Vickers AJ, Steyerberg EW, Prostate Biopsy Collaborative Group. Nonlinear modeling was applied thoughtfully for risk prediction: the Prostate Biopsy Collaborative Group. \emph{Journal of Clinical Epidemiology} 2015; 68:426--434. DOI: \nolinkurl{10.1016/j.jclinepi.2014.11.022}
+  \item Perperoglou A, Sauerbrei W, Abrahamowicz M, Schmid M. A review of spline function procedures in R. \emph{BMC Medical Research Methodology} 2019; 19:46. DOI: \nolinkurl{10.1186/s12874-019-0666-3}
+  \item Pocock SJ, McCormack V, Gueyffier F, Boutitie F, Fagard RH, Boissel JP. A score for predicting risk of death from cardiovascular disease in adults with raised blood pressure, based on individual patient data from randomised controlled trials. \emph{BMJ} 2001; 323:75. DOI: \nolinkurl{10.1136/bmj.323.7304.75}
+  \item Royston P. Explained variation for survival models. \emph{Stata Journal} 2006; 6:83--96.
+  \item Royston P, Altman DG. Regression using fractional polynomials of continuous covariates: parsimonious parametric modelling. \emph{Applied Statistics} 1994; 43:429--467.
+  \item Royston P, Altman DG, Sauerbrei W. Dichotomizing continuous predictors in multiple regression: a bad idea. \emph{Statistics in Medicine} 2006; 25:127--141. DOI: \nolinkurl{10.1002/sim.2331}
+  \item Royston P, Sauerbrei W. A new measure of prognostic separation in survival data. \emph{Statistics in Medicine} 2004; 23:723--748. DOI: \nolinkurl{10.1002/sim.1621}
+  \item Royston P, Sauerbrei W. \emph{Multivariable Model Building: A Pragmatic Approach to Regression Analysis based on Fractional Polynomials for Modelling Continuous Variables}. Wiley: Chichester, 2008.
+  \item Sauerbrei W, Abrahamowicz M, Altman DG, le Cessie S, Carpenter J. STRengthening Analytical Thinking for Observational Studies: The STRATOS initiative. \emph{Statistics in Medicine} 2014; 33:5413--5432. DOI: \nolinkurl{10.1002/sim.6265}
+  \item Sauerbrei W, Meier-Hirmer C, Benner A, Royston P. Multivariable regression model building by using fractional polynomials: description of SAS, STATA and R programs. \emph{Computational Statistics \& Data Analysis} 2006; 50:3464--3485.
+  \item Sauerbrei W, Royston P, Binder H. Selection of important variables and determination of functional form for continuous predictors in multivariable model building. \emph{Statistics in Medicine} 2007; 26:5512--5528. DOI: \nolinkurl{10.1002/sim.3148}
+  \item Shmueli G. To explain or to predict? \emph{Statistical Science} 2010; 25:289--310. DOI: \nolinkurl{10.1214/10-STS330}
+  \item Spruijt B, Vergouwe Y, Nijman RG, Thompson M, Oostenbrink R. Vital signs should be maintained as continuous variables when predicting bacterial infections in febrile children. \emph{Journal of Clinical Epidemiology} 2013; 66:453--457. DOI: \nolinkurl{10.1016/j.jclinepi.2012.09.014}
+  \item Steyerberg EW. \emph{Clinical Prediction Models: A Practical Approach to Development, Validation, and Updating}. Springer: New York, 2009.
+  \item Streiner DL. Breaking up is hard to do: the heartbreak of dichotomizing continuous data. \emph{Canadian Journal of Psychiatry} 2002; 47:262--266. DOI: \nolinkurl{10.1177/070674370204700307}
+  \item Sullivan LM, Massaro JM, D'Agostino RB Sr. Presentation of multivariate data for clinical use: the Framingham study risk score functions. \emph{Statistics in Medicine} 2004; 23:1631--1660. DOI: \nolinkurl{10.1002/sim.1742}
+  \item Bennette C, Vickers A. Against quantiles: categorization of continuous variables in epidemiologic research, and its discontents. \emph{BMC Medical Research Methodology} 2012; 12:21. DOI: \nolinkurl{10.1186/1471-2288-12-21}
+  \item Vickers AJ, Cronin AM. Everything you always wanted to know about evaluating prediction models (but were too afraid to ask). \emph{Urology} 2010; 76:1298--1301. DOI: \nolinkurl{10.1016/j.urology.2010.06.019}
+  \item Vickers AJ, Cronin AM, Elkin EB, Gonen M. Extensions to decision curve analysis, a novel method for evaluating diagnostic tests, prediction models and molecular markers. \emph{BMC Medical Informatics and Decision Making} 2008; 8:53. DOI: \nolinkurl{10.1186/1472-6947-8-53}
+  \item Vickers AJ, Elkin EB. Decision curve analysis: a novel method for evaluating prediction models. \emph{Medical Decision Making} 2006; 26:565--574. DOI: \nolinkurl{10.1177/0272989X06295361}
+  \item Vickers AJ, Van Calster B, Steyerberg EW. Net benefit approaches to the evaluation of prediction models, molecular markers, and diagnostic tests. \emph{BMJ} 2016; 352:i6. DOI: \nolinkurl{10.1136/bmj.i6}
+  \item Wald NJ, Simmonds M, Morris JK. Screening for future cardiovascular disease using age alone compared with multiple risk factors and age. \emph{PLoS One} 2011; 6:e18742. DOI: \nolinkurl{10.1371/journal.pone.0018742}
+\end{comprefs}

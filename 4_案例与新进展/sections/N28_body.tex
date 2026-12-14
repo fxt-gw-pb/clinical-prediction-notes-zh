@@ -1,0 +1,574 @@
+\section{干预下的预测：预测与因果}
+
+
+\begin{supnote}[导读]
+本章回答的核心问题是：当临床预测模型用于辅助治疗决策，而开发或验证数据中已有部分患者接受了目标治疗时，模型应当预测何种风险、如何从观察性数据中估计，以及如何客观评价其性能。本章承接主线第 1 章（预测与病因研究之分）、第 15 章（性能指标）、第 19--20 章（外部验证与模型更新）和第 24 章（报告规范），补足原书尚未系统展开的因果预测主题。正文综合取材自 van Geloven 等（2020、2025）、Luijken 等（2024）、Sperrin 等（2019）、Keogh 与 van Geloven（2024）及 Boyer 等（2025），并辅以 Hernán 等（2019）、Sperrin 等（2018）与 Lin 等（2021）的工作。记号方面，本章以 $A$（或 $A_k$）记治疗，$L$（或 $L_k$）记混杂因素，$X^*$ 记部署期可得的预测因子子集，$Y^a$、$T^{v=\infty}$ 或 $T^{\underline{a}_0}$ 记反事实结局与事件时间，上划线 $\bar{A}_k$ 表示历史、下划线 $\underline{a}_k$ 表示未来治疗序列。文中危险率比（hazard ratio，HR）沿用本书惯例（《生存分析》讲义译作“风险比”），统计估计量的相合性（consistency）与因果识别假定中的一致性（causal consistency）严格区分。
+\end{supnote}
+
+\subsection{三类数据科学问题：描述、预测与因果}
+
+医学数据科学任务可划分为三类本质不同的问题：\term{描述}{description}、\term{预测}{prediction}与\term{反事实预测}{counterfactual prediction}（因果推断的核心基础）（Hernán 等，2019；Dickerman 与 Hernán，2020）。描述任务概括某一人群的特征或结局分布（如某地区高血压患病率），仅依赖观测数据而不涉及变量映射。事实预测（常规预测）在现行诊疗环境不变的前提下，由基线特征 $X$ 映射现实世界的条件结局概率 $\Pr(Y = 1 \mid X)$。反事实预测则回答“假若对该患者实施特定干预策略 $a$，结局风险会是多少”，目标是潜在结局条件分布 $\Pr(Y^a = 1 \mid X^*)$；当研究者进一步对比两种策略下的反事实预测时，便进入典型因果效应推断范畴（Dickerman 与 Hernán，2020）。
+
+在实际分析中，同一份队列数据和同一个回归方程可以服务于三类任务，但变量筛选标准与系数解释截然不同。考虑基层医疗队列中的 logistic 回归模型
+\[
+  \mathrm{logit}\,\Pr(Y = 1 \mid X_1, X_2, A) = \beta_0 + \beta_1 X_1 + \beta_2 X_2 + \beta_A A,
+\]
+其中 $Y$ 为 5 年心血管事件，$X_1$ 为年龄，$X_2$ 为收缩压，$A$ 为基线是否服用降压药。用于描述时，模型仅总结各亚群的观测事件比值差异。用于事实预测时（第 1 章 1.2 节），只要新场景与开发队列诊疗习惯一致，纳入 $A$ 有助于提升预测性能，因为服药状态反映了患者长期血压负荷；此时 $\hat{\beta}_A > 0$ 完全合理。然而，若据此将服药患者的 $A$ 由 1 改为 0，试图预测“停用降压药后的风险”，则会得出停药反而降低风险的错误结论。预测任务只要求协变量与结局存在稳定关联，因果任务则必须阻断治疗与结局之间的全部非因果路径。
+
+以一个数值例子说明两类任务的差异。设某队列有 1\,000 名 75 岁吸烟者：500 名因未录入模型的重度高血压病史而服用降压药（$A = 1$），500 名血压正常未服药（$A = 0$）。设降压药真实有效，使高血压者 5 年心血管风险由 25\% 降至 15\%；正常血压未服药者风险为 11\%。观测数据中，$A = 1$ 组发生 75 例事件（15\%），$A = 0$ 组发生 55 例（11\%）。直接对 $A$ 拟合 logistic 回归得 $\hat{\beta}_0 = \mathrm{logit}(0.11) = -2.091$，$\hat{\beta}_A = \mathrm{logit}(0.15) - \mathrm{logit}(0.11) = 0.356$（比值比 1.43）。用于事实预测时，得知患者正在服药即可准确预测其 5 年风险为 15\%；用于指导该服药患者是否停药时，代入 $A = 0$ 所得 11\% 只是健康未服药者的平均风险，而该患者停药后的真实反事实风险为 25\%，偏倚达 14 个百分点。关联与因果的区分见《因果推断》讲义卷一 1.5 节（PDF 第 16 页），两类任务的变量选择差异见卷二 18.1 节（PDF 第 168 页）。
+
+由此可以划清本章边界：若模型仅用于医疗资源排程、病例构成校正（第 21 章）或向患者交代现行诊疗下的大致预后，事实预测已足够；一旦模型用于支持临床治疗决策，输出就必须是特定干预选项下的潜在风险，即\term{干预下的预测}{prediction under interventions}（van Geloven 等，2020、2025；Keogh 与 van Geloven，2024）。
+
+\subsection{预测模型为什么离不开治疗}
+
+预测模型的开发数据很少来自完全未接受治疗的自然病程队列。电子健康记录、多中心登记库与临床试验数据中，往往混有基线已服药或在随访期间新启动治疗的患者。Sperrin 等（2018）把随访开始后、目标结局发生前新启动或变更治疗的现象称为\term{治疗介入}{treatment drop-in}。若不加区分地直接建模，常规算法学到的只是\term{现行诊疗下风险}{risk under current care}，它同时揉合了患者的基础危险因素与开发队列中的历史处方习惯（van Geloven 等，2025）。
+
+现有文献对治疗的处理普遍随意且报告不全。Pajouheshnia 等（2017）对心血管预后模型的系统综述表明，忽视治疗十分普遍，会直接削弱模型的准确性与可迁移性。van Geloven 等（2020）引述的透析死亡风险模型系统综述显示，16 个生存模型对随访期肾移植的处理极为混乱：5 个在移植时删失却未阐明风险含义与非信息删失假定；3 个忽略移植并将移植后死亡计入结局；3 个直接剔除随访中接受移植者，致使预测无法推广；另有 5 个完全未说明如何处理移植，使预测值丧失可解释性。
+
+面对开发数据中的治疗，五类常见处理方式各有明确后果（Groenwold 等，2016；Sperrin 等，2018；van Geloven 等，2020、2025）：
+\begin{enumerate}
+  \item \textbf{忽略治疗}：以基线预测因子直接回归观测结局。若治疗有效且高危者更易获治，模型会系统性低估未治疗风险并压扁回归斜率，用于启治决策时造成治疗不足。
+  \item \textbf{剔除获治患者}：仅剔除基线已治者仍受随访期治疗介入干扰；进一步剔除随访中启治者则依据未来信息筛选样本，同时引入选择偏倚（因样本筛选而产生，与第 5、11 章讲的“筛选偏倚”不同）与不朽时间偏倚。
+  \item \textbf{将治疗纳入预测因子}：无法处理随访期新启治疗；即便针对基线治疗，观察性数据中的混杂、选择与中介路径仍使“切换治疗输入值”失效（28.5 节）。
+  \item \textbf{在启治时刻简单删失}：隐含“给定基线预测因子后，启治属于非信息性删失”的强假定；一旦随访中恶化的临床指标驱使启治，简单删失即产生严重偏倚。
+  \item \textbf{将治疗并入复合结局}：改变了原临床结局的定义，且预测值仍依赖开发队列的处方门槛。
+\end{enumerate}
+
+图 28.1 通过模拟展示开发队列治疗比例升高对常规模型的影响。在有效治疗（$\mathrm{OR} = \mathrm{e}^{-1.1} \approx 0.33$）伴适应证混杂的设定下，随着治疗覆盖率从 0\% 增至 60\%，忽略治疗模型的全人群预测均值从 21.5\% 降至 12.4\%（真实未治疗风险的均值为 21.3\%），高危患者（$X = 1.5$，真实未治风险 51.2\%）的预测风险跌至 28.4\%（低估 22.9 个百分点），斜率由 1.10 降至 0.85；而逆概率加权（IPW）反事实模型在各比例下均将高危预测稳定保持在 50.6\%--52.4\%，准确还原未治疗风险。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.92]{N28-treat-prop.pdf}
+  \caption{开发队列治疗覆盖比例越高，忽略治疗模型对未治疗风险的低估越严重，而 IPW 反事实模型始终保持无偏（本讲义绘制，模拟数据）。模拟设定：$N = 40\,000$，$X \sim \mathcal{N}(0, 1)$，真实结局 $\mathrm{logit}\,\Pr(Y^a = 1 \mid X) = -1.6 + 1.1 X - 1.1 a$，治疗分配 $\mathrm{logit}\,\Pr(A = 1 \mid X) = \alpha_p + 1.2 X$（调节 $\alpha_p$ 使治疗比例依次取 0\%、15\%、30\%、45\%、60\%）。左图：治疗比例升至 60\% 时，忽略治疗曲线明显下移，$X = 1.5$ 处由 51.2\% 降至 28.4\%（低估 22.9 个百分点），IPW 虚线紧贴真值。右图：高危者的偏倚随治疗比例单调扩大（$-22.9$ 个百分点），幅度远大于全人群均值（$-8.9$ 个百分点），IPW 的偏倚始终接近零。}
+\end{figure}
+
+\begin{supnote}[直观类比：历史干预如何混入“自然风险”]
+设想观察性数据记录了高空坠落的死亡情况：从高楼跳下者大多背了降落伞，低处跳下者大多未背。若忽略“是否背伞”而仅以楼层高度预测死亡率，模型会得出“从十楼跳下死亡率也很低”的结论。这一偏倚源于模型把历史背伞习惯编码进了楼层风险，与算法复杂度无关。若决策者据此取消十楼者的降落伞，实际死亡率就会上升。预测模型面对降压药、他汀或器官移植时遵循同一逻辑。
+\end{supnote}
+
+\subsection{明确要预测什么：预测估计目标框架}
+
+借鉴 ICH E9(R1) 临床试验估计目标框架（参见《因果推断》讲义卷三配套译读 TARGET 与 ICH E9(R1)，PDF 第 88 页），van Geloven 等（2020）提出临床预测模型的\term{预测估计目标}{predictimand}框架，要求在建模之初明确治疗启动这一伴发事件在目标风险中的角色。
+
+\subsubsection{记号与两类随访数据结构}
+
+设所有患者在时间零点尚未发生目标结局且未接受目标治疗 $A$，测得基线预测因子 $X(0)$。记 $T$ 为至目标事件时间，$V$ 为至首次启动治疗时间，$A(t) \in \{0, 1\}$ 为时变治疗指示（为简明起见假定启治后持续用药），预测窗为 $t_{\mathrm{hor}}$，并假定常规右删失在给定 $X(0)$ 时非信息性。实际队列存在两种随访结构：一类在启治后停止追踪结局（如透析登记库在肾移植后停止随访，属竞争风险型多状态结构）；另一类在启治后继续追踪结局（疾病-死亡型多状态结构）。记截至时刻 $t$ 的历史为 $H_t$，启治转移强度为 $\alpha(t, H_t)$：若处方仅据基线指标决定，则 $H_t = \{X(0)\}$；若受随访期动态指标驱动，则 $H_t = \{X(s) : s \le t\}$（van Geloven 等，2020）。
+
+\subsubsection{四种核心策略的定义、估计与适用条件}
+
+van Geloven 等（2020）将 ICH E9(R1) 的伴发事件策略映射为预测模型的四种预测估计目标策略（第五种“主分层”针对不可直接识别的反事实亚群，未作映射），汇总于表 28.1。
+
+\begin{enumerate}
+  \item \textbf{忽略治疗（ignore treatment）}：把随访期启治视为常规诊疗的一部分，仅使用 $T$ 而不用 $V$，目标风险为
+  \begin{equation}
+    P\bigl(T \le t_{\mathrm{hor}} \mid X(0)\bigr). \tag{28.1}
+  \end{equation}
+  该策略要求具备治疗后随访，可直接用常规 Cox 模型或参数生存模型估计。如 QRISK3 模型基于基线未服他汀人群开发，忽略了 10 年随访中的他汀启动。预测值仅在新场景处方政策与开发队列相同时校准良好。
+
+  \item \textbf{复合结局（composite）}：将治疗启动与目标事件合并为复合终点，目标风险为
+  \begin{equation}
+    P\bigl(\min(T, V) \le t_{\mathrm{hor}} \mid X(0)\bigr). \tag{28.2}
+  \end{equation}
+  式中 $\min(T, V)$ 为两者中先发生者的时间。该策略无需治疗后随访，可用常规生存回归估计（需核查复合终点下的比例风险假定）。它适合治疗可视作危重事件代理（如心梗与血运重建合并、子痫前期需插管/输血等抢救措施），或临床关注“无事件且无需额外治疗”概率（$1$ 减复合风险）的场景，同样依赖治疗政策不变。
+
+  \item \textbf{治疗开始前（while untreated）}：仅统计启治前发生的目标事件，将启治视为竞争事件，目标即竞争风险累积发生率（参见《生存分析》讲义 9.VI 节，PDF 第 311 页；《因果推断》讲义卷二配套译读 Young 等 2020，PDF 第 161 页）：
+  \begin{equation}
+    P\bigl(T \le t_{\mathrm{hor}},\, T < V \mid X(0)\bigr). \tag{28.3}
+  \end{equation}
+  该策略无需治疗后随访，可用特定原因 Cox 危险率合成或 Fine--Gray 模型估计，特别适用于器官移植等待名单等资源受限场景（预测“等到供肝前死亡”的风险）。若新场景供体分配提速，模型将高估实际治疗前死亡风险。
+
+  \item \textbf{假想不治疗（hypothetical）}：设想治疗被消除（至少在预测窗内不启治，即 $v = \infty$ 或 $v > t_{\mathrm{hor}}$）的反事实世界，目标为
+  \begin{equation}
+    P\bigl(T^{v = \infty} \le t_{\mathrm{hor}} \mid X(0)\bigr), \tag{28.4}
+  \end{equation}
+  其中 $T^{v = \infty}$ 为永不接受治疗时的反事实事件时间。例如预测不孕夫妇不做体外受精（IVF）时的自然受孕概率，或预测永不服他汀时的 10 年心血管风险。唯有假想策略可直接支持“是否启动治疗 $A$”的决策且不受处方政策变迁影响，但估计须依赖因果识别假定及逆概率删失加权（IPCW）、边际结构模型（MSM）或 g 公式等因果方法（28.6 节）。
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{处理随访期启动治疗的四种预测估计目标（predictimand）策略对比}
+{\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.7cm}}
+\toprule
+策略 & 预测估计目标 & 临床示例 & 估计方法与随访要求 & 核心假定 \\
+\midrule
+忽略治疗 & $P(T \le t_{\mathrm{hor}} \mid X(0))$ & 常规他汀处方下的 10 年心血管风险（QRISK3） & 以 $T$ 为终点的常规生存模型，不在 $V$ 删失；\textbf{需}治后随访 & 应用场景治疗政策与开发队列一致 \\
+\addlinespace[3pt]
+复合结局 & $P(\min(T, V) \le t_{\mathrm{hor}} \mid X(0))$ & 心血管死亡、心梗与血运重建复合终点 & 以 $\min(T, V)$ 为终点的生存模型；\textbf{不需}治后随访 & 应用场景治疗政策与开发队列一致 \\
+\addlinespace[3pt]
+治疗开始前 & $P(T \le t_{\mathrm{hor}}, T < V \mid X(0))$ & 肝移植等待名单上获移植前死亡风险 & 竞争风险法（特定原因 Cox 合成或 Fine--Gray）；\textbf{不需}治后随访 & 应用场景治疗政策与开发队列一致 \\
+\addlinespace[3pt]
+假想不治疗 & $P(T^{v=\infty} \le t_{\mathrm{hor}} \mid X(0))$ & 不做 IVF 的自然受孕率；永不服他汀的心血管风险 & 仅基线混杂时在 $V$ 删失或建模 $A(t)$；时变混杂用 IPCW、MSM 或 g 公式 & 可交换性、一致性、正性 \\
+\bottomrule
+\end{tabularx}}
+\par\smallskip
+{\small\raggedright 注：整理改写自 van Geloven 等（2020）表 1。$T$ 为事件时间，$V$ 为启治时间，$t_{\mathrm{hor}}$ 为预测窗，$X(0)$ 为基线预测因子，$T^{v=\infty}$ 为假想永不治疗时的反事实事件时间。\par}
+\end{table}
+
+\subsubsection{同一队列的四种风险：数值示例、透析实证与曲线对比}
+
+设某同质队列 100 名未治患者随访 5 年无失访：20 人未治即死亡；50 人中途接受有效治疗，其中 10 人治后死亡；30 人存活且全程未治。直接可得：复合结局风险为 $(20 + 50)/100 = 70\%$；忽略治疗风险为 $(20 + 10)/100 = 30\%$；治疗开始前风险为 $20/100 = 20\%$。若反事实地取消治疗，设那 50 名获治者的 5 年死亡率由 20\% 升回 50\%（死 25 人），则假想不治疗风险为 $(20 + 25)/100 = 45\%$。当治疗有效降风险时，四者通常呈“复合 $>$ 假想不治疗 $>$ 忽略治疗 $>$ 治疗开始前”的排序。
+
+van Geloven 等（2020）在荷兰多中心透析队列 NECOSAD（$n = 2\,045$，经肾脏替代登记库 RENINE 补充移植后随访，中位随访 5.1 年，749 例肾移植，1\,470 例死亡其中 248 例发生于移植后）中以年龄和透析方式为基线预测因子，并以每 6 个月测量的 Charlson 合并症评分、BMI 与血钙校正时变混杂，展示了同一位 50 岁血液透析患者的四种 10 年风险：假想不移植死亡风险高达 59\%--62\%；现行移植政策下的总死亡风险（忽略治疗）为 43\%；等待移植前死于透析的概率（治疗开始前）为 34\%；10 年后存活且未移植（$1$ 减复合风险）的概率仅 5\%（复合风险 95\%）。
+
+图 28.2 用同一模拟队列对比 50 岁（高移植率）与 70 岁（低移植率）两类患者的 10 年累积风险曲线。在 50 岁亚群（10 年获治率 74.5\%）中，四条曲线明显分开（复合 98.0\%、假想不治疗 66.1\%、忽略治疗 38.5\%、治疗开始前 23.5\%），且未校正时变合并症负荷 $L(t)$ 的简单删失会因健康者优先获治而把假想未治风险高估至 77.0\%；在 70 岁亚群（10 年获治率 18.5\%）中，四条曲线明显收拢（95.2\%、91.4\%、83.8\%、76.8\%），再现了 NECOSAD 实证的核心规律。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.92]{N28-predictimands.pdf}
+  \caption{同一模拟生存队列中四种预测估计目标的 10 年累积风险分化明显，且获治率越高差距越大（本讲义绘制，模拟数据）。模拟 16\,000 例含时变合并症负荷 $L(t)$ 的患者（50 岁与 70 岁各半），年龄更轻、$L(t)$ 更低者获治强度更高，治疗使死亡危险率降至 0.30 倍，并减缓 $L(t)$ 的恶化。左图（50 岁，10 年获治率 74.5\%）：10 年风险依次为复合 98.0\%、假想不治疗 66.1\%、忽略治疗 38.5\%、治疗开始前 23.5\%，忽略时变混杂的简单删失高估至 77.0\%。右图（70 岁，10 年获治率 18.5\%）：四曲线收拢至 95.2\%、91.4\%、83.8\% 与 76.8\%，简单删失为 92.4\%。}
+\end{figure}
+
+\subsubsection{序贯决策下的预测估计目标}
+
+临床干预常随病情演进反复推迟和复评。Luijken 等（2024）将预测估计目标扩展至序贯决策，提出五项核心要素：（1）目标人群与医疗场景；（2）单次或多次预期使用时刻；（3）干预选项及固定时长；（4）结局与预测窗；（5）各决策时点实时可得的预测因子。设在时点 $k = 0, 1, 2, \dots$ 反复评估，记 $\bar{X}_k = (X_0, \dots, X_k)$ 与 $\bar{A}_{k-1} = (A_0, \dots, A_{k-1})$ 为截至时刻 $k$ 的预测因子与治疗历史，$Y_k \in \{0, 1\}$ 为时刻 $k$ 前结局状态，$\underline{a}_k = (a_k, \dots, a_K)$ 为自时刻 $k$ 起的未来干预序列，$h_k$ 为预测窗（固定终点 $h$ 或相对滑动窗 $k + w$），则序贯预测估计目标定义为（Luijken 等，2024）
+\begin{equation}
+  \Pr\bigl(Y_{h_k}^{\underline{a}_k} = 1 \mid \bar{X}_k,\, Y_k = 0,\, \bar{A}_{k-1}\bigr). \tag{28.5}
+\end{equation}
+以 Luijken 等（2024）的高危产妇分娩方式决策为例（孕周 $\ge 36$ 周、非择期剖宫产入院待产，预测 72 小时母婴不良复合结局）：若仅在临产时刻 $k = 0$ 预测一次，可界定立即剖宫产 $\Pr(Y_{72}^{a_0=1}=1 \mid X_0)$、全程阴道分娩 $\Pr(Y_{72}^{\underline{a}_0=\underline{0}}=1 \mid X_0)$、首小时阴道分娩且此后按常规诊疗转剖宫产 $\Pr(Y_{72}^{a_0=0, \underline{A}_1}=1 \mid X_0)$，以及“胎心率连续 3 分钟 $<110$ 次/分或 $>160$ 次/分即剖宫产”的动态策略 $\Pr(Y_{72}^{\underline{a}_0=d}=1 \mid X_0)$。若产程中每小时复评（限定仍在产程且未发生结局者 $Z_k = 1$），则可估计剩余产程全程阴道分娩的 72 小时风险 $\Pr(Y_{72}^{\underline{a}_k=\underline{0}}=1 \mid \bar{X}_k, Z_k=1)$、未来 1 小时阴道分娩加后续常规诊疗风险 $\Pr(Y_{72}^{a_k=0, \underline{A}_{k+1}}=1 \mid \bar{X}_k, Z_k=1)$，或将预测窗缩至下一复评时刻以预测未来 1 小时风险 $\Pr(Y_{k+1}^{a_k=0}=1 \mid \bar{X}_k, Z_k=1)$。最优动态治疗规则须预设单一效用函数并给出指令（指令式的决策规则见第 16 章 16.3 节，单时点的策略学习见《因果推断》讲义卷四第 30 章，PDF 第 155--165 页）；与之不同，此类\term{辅助式预测模型}{assistive prediction model}向医患并行展示各策略风险，保留个体化价值权衡的空间。
+
+\subsection{治疗悖论与“因自身成功而受害”}
+
+预测模型一旦进入临床，就会通过影响治疗决策反过来改变结局分布，引发\term{治疗悖论}{treatment paradox}（Cheong-See 等，2016）或\term{预测悖论}{prediction paradox}（van Geloven 等，2020、2025），使有效的模型成为“自身成功的受害者”（Lenert 等，2019；Sperrin 等，2019）。
+
+\subsubsection{反馈机制与因果图解析}
+
+当校准良好的未治疗风险模型上线后，电子病历在预测风险 $\hat{R}$ 超过阈值（如 20\%）时触发预警，医生随即为高危患者实施强效预防措施（$A = 1$）。若干预有效，高危组的实际事件率 $Y$ 便明显下降。部署后开展常规外部验证（第 19 章 19.2 节）时，就会看到高危组观测事件率远低于预测值，表现为 $O/E < 1$、校准截距 $a < 0$、校准斜率 $b < 1$，甚至 $c$ 统计量下滑。干预越有效、临床依从度越高，模型在表观监测中看起来“退化”得越迅速（Lenert 等，2019）。
+
+图 28.3 对比了部署前后的因果结构：部署后新增的强反馈通路 $X \to \hat{R} \to A \to Y$ 与原有的预后路径 $X \to Y$ 方向相反，从而在观测数据中部分抵消乃至扭转了 $X$ 与 $Y$ 的统计关联。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[t]{0.47\linewidth}
+    \centering
+    \begin{causaldag}
+      \node (X) at (0, 1.35) {$X$};
+      \node (L) at (0, 0) {$L$};
+      \node (A) at (2.1, 0) {$A$};
+      \node (Y) at (4.1, 0.68) {$Y$};
+      \draw (X) to[bend left=18] (Y);
+      \draw (X) -- (A);
+      \draw (L) -- (A);
+      \draw (L) to[bend right=20] (Y);
+      \draw (A) -- (Y);
+      \draw[<->, dashed, black!55] (X) -- (L);
+    \end{causaldag}
+    \par\smallskip
+    {\small A. 模型部署前（历史诊疗习惯）}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.51\linewidth}
+    \centering
+    \begin{causaldag}
+      \node (X) at (0, 1.55) {$X$};
+      \node (R) at (1.65, 1.05) {$\hat{R}$};
+      \node (L) at (0, 0) {$L$};
+      \node (A) at (2.45, 0) {$A$};
+      \node (Y) at (4.45, 0.78) {$Y$};
+      \draw (X) to[bend left=26] (Y);
+      \draw[hi, det] (X) -- (R);
+      \draw[hi, thick] (R) -- (A);
+      \draw (L) -- (A);
+      \draw (L) to[bend right=20] (Y);
+      \draw[hi2, thick] (A) -- (Y);
+      \draw[<->, dashed, black!55] (X) -- (L);
+    \end{causaldag}
+    \par\smallskip
+    {\small B. 模型部署后（预警驱动干预反馈）}
+  \end{minipage}
+  \caption{模型部署前后的因果结构对比（治疗悖论机制）。图 A 为历史开发数据中基线特征 $X$、混杂因素 $L$ 与治疗 $A$ 共同决定结局 $Y$ 的结构；图 B 显示部署后新增预警驱动干预的反馈通路 $X \to \hat{R} \to A \to Y$（橙色与蓝色箭头；其中 $X \to \hat{R}$ 由模型确定），保护性治疗降低高危组观测事件率，在常规验证中造成高估假象。}
+\end{figure}
+
+\subsubsection{对外部验证与模型更新的影响}
+
+这一反馈机制直接冲击第 19 章的外部验证解读与第 20 章的模型更新流程。在常规外部验证中（19.6 节），$O/E < 1$ 与校准斜率 $b < 1$ 常被视为漂移信号，进而触发第 20 章的截距再校准、模型修订或持续朴素重拟合（20.2、20.8.3 节）。然而，把干预生效引起的“表观高估”当作漂移来做朴素重拟合，会酿成恶性循环（Sperrin 等，2019；van Amsterdam 等，2025）：重拟合模型强行压低高危人群的预测风险，临床随后减少或取消对新一批高危患者的干预，导致真实事件率反弹。
+
+图 28.4 模拟演示了这一后果：部署前原模型校准良好（$O/E = 0.97$，斜率 0.97）；部署后对预测风险 $\ge 20\%$ 的高危患者以 81.3\% 比例实施有效干预（$\mathrm{OR} = 0.26$），高危组观测事件率由预测均值 37.4\% 降至 17.8\%，全队列 $O/E$ 跌至 0.61、斜率跌至 0.59（图 28.4A）。若用部署后数据朴素重拟合再用于新未治疗人群（图 28.4B），真实未治风险 35\% 的患者仅被预测为 18.9\%，62.1\% 的真实高危患者被误判为低危而漏治。Sperrin 等（2019）指出，单纯把干预变量塞进观测模型不足以化解该困境，必须借助显式因果框架估计未治或特定干预下的潜在风险，并与持续监测和动态更新（20.8 节）结合，兼顾时效性与决策安全。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.92]{N28-paradox.pdf}
+  \caption{部署后有效干预使表观校准曲线在决策阈值右侧显著下坠，若据此朴素重拟合将导致 62.1\% 的真实高危患者被漏治（本讲义绘制，模拟数据）。开发与部署前验证集各 $12\,000$ 例，真实未治风险 $\mathrm{logit}\,p_0(X) = -1.8 + 1.2 X$；部署后队列（$12\,000$ 例）在 $\hat{p}_{\mathrm{pre}} \ge 20\%$ 处触发有效治疗（高危治疗率 81.3\%，治疗 $\mathrm{OR} = 0.26$）。左图：部署前校准紧贴恒等线（$O/E = 0.97$，斜率 0.97），部署后高危观测率降至 17.8\%（预测均值 37.4\%），$O/E = 0.61$、斜率 0.59。右图：朴素重拟合后用于新未治队列，橙色区域标出误判漏治区，真实 35\% 者仅预测 18.9\%，62.1\% 高危患者被错判为低危。}
+\end{figure}
+
+\subsection{因果盲点：用预测模型指导治疗的常见陷阱}
+
+即使模型尚未上线，若开发者打算在观察性数据上建模以指导某项\term{目标治疗}{target treatment}的决策，三种常规建模习惯中仍潜藏系统性的\term{因果盲点}{causal blind spots}（van Geloven 等，2025）。
+
+\subsubsection{将目标治疗作为预测因子：混杂、选择与中介三类盲点}
+
+把基线治疗状态放入预测模型后，使用者常将治疗变量分别设为“是”与“否”来比较预测风险。观察性数据中的三类结构会使这种反事实读法彻底失效（图 28.5）：
+
+\begin{enumerate}
+  \item \textbf{适应证混杂（confounding by indication）}：未纳入模型的适应证因素同时驱动处方并升高结局风险（图 28.5A）。新西兰 PREDICT 5 年心血管风险模型（40 万余名基层人群）纳入基线降压药使用作为预测因子，服药反而与更高风险相关：一位 75 岁吸烟女性（收缩压 120\,mmHg，TC/HDL 比值 3.5）服药时预测风险 15\%，将输入改为不服药反降至 11\%（van Geloven 等，2025）。原因在于未录入模型的先前高血压病史同时引起服药与心血管病，绝不能据此建议停药。
+  \item \textbf{样本选择与对撞偏倚（selection / collider bias）}：按同时受目标干预和未测危险因素影响的变量筛选开发样本，等价于对\term{对撞节点}{collider}取条件（图 28.5B；《因果推断》讲义卷一第 8 章，PDF 第 187--203 页）。多项限定心脏病患者的死亡模型显示肥胖（高 BMI）与更低死亡率相关（“肥胖悖论”）：肥胖与未测重度遗传/病理因素均引起心脏病，故不肥胖的心脏病患者更可能携带凶险的未测病因；增重并不能消除这些病因。自愿使用的 COVID-19 追踪应用与 UK Biobank（受邀应答率仅 5.5\%，构成 M-偏倚）也存在同类选择偏倚（van Geloven 等，2025）。
+  \item \textbf{中介偏倚（mediation bias）}：当暴露为长期现患状态、模型同时纳入其下游临床后果（\term{中介变量}{mediator}）时，调整中介会掩盖暴露的总效应（图 28.5C）。英国 OpenSAFELY 超 1\,700 万人的 COVID-19 死亡多变量模型显示吸烟者死亡危险率偏低，几乎引发法国政策误判；原因是模型同时调整了吸烟引发的慢性呼吸系统疾病，既阻断了中介路径，还可能经未测遗传因素在呼吸系统疾病处打开对撞路径（van Geloven 等，2025）。
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[t]{0.32\linewidth}
+    \centering
+    \begin{causaldag}[scale=0.84, every node/.append style={font=\small, align=center}]
+      \node (H) at (1.5, 1.95) {先前高血压\\（未纳入）};
+      \node[cond] (A) at (0, 0.5) {降压药};
+      \node (Y) at (3.0, 0.5) {心血管病};
+      \node[cond] (O) at (1.5, -0.75) {其他预测因子};
+      \draw[hi] (H) -- (A);
+      \draw[hi] (H) -- (Y);
+      \draw (A) -- (Y);
+      \draw[-, dotted, thick, black!55] (O) -- (Y);
+    \end{causaldag}
+    \par\smallskip
+    {\small A. 适应证混杂}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}
+    \centering
+    \begin{causaldag}[scale=0.84, every node/.append style={font=\small, align=center}]
+      \node[cond] (S) at (1.0, 2.0) {心脏病\\（限定）};
+      \node[cond] (A) at (0, 0.5) {BMI};
+      \node (Y) at (3.2, 0.5) {死亡};
+      \node (U) at (3.2, 2.0) {未测因素};
+      \node[cond] (O) at (1.6, -0.75) {其他预测因子};
+      \draw[hi] (A) -- (S);
+      \draw[hi] (U) -- (S);
+      \draw[hi] (U) -- (Y);
+      \draw (A) -- (Y);
+      \draw[-, dotted, thick, black!55] (O) -- (Y);
+    \end{causaldag}
+    \par\smallskip
+    {\small B. 样本选择（对撞偏倚）}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}
+    \centering
+    \begin{causaldag}[scale=0.84, every node/.append style={font=\small, align=center}]
+      \node[cond] (M) at (1.5, 1.95) {呼吸系统疾病\\（下游中介）};
+      \node[cond] (A) at (0, 0.5) {吸烟};
+      \node (Y) at (3.0, 0.5) {COVID-19\\死亡};
+      \node[cond] (O) at (1.5, -0.75) {其他预测因子};
+      \draw[hi] (A) -- (M);
+      \draw[hi] (M) -- (Y);
+      \draw (A) -- (Y);
+      \draw[-, dotted, thick, black!55] (O) -- (Y);
+    \end{causaldag}
+    \par\smallskip
+    {\small C. 中介偏倚}
+  \end{minipage}
+  \caption{将目标治疗作为预测因子时的三类因果盲点 DAG（仿 van Geloven 等 2025 图 1 自绘）。方框表示纳入模型或用于筛选样本的变量，橙色箭头标示非因果偏倚路径或被阻断的中介路径，灰色点线表示其他预测因子与结局之间因果或非因果的关联。A：未纳入的先前高血压同时引起服药与心血管病；B：限定心脏病患者（对撞节点）在 BMI 与未测因素间打开偏倚路径；C：纳入吸烟下游的呼吸系统疾病掩盖吸烟总效应。}
+\end{figure}
+
+\subsubsection{按治疗状态限定样本与忽略治疗的盲点}
+
+另外两种常见做法同样存在盲点（van Geloven 等，2025）：
+\begin{itemize}
+  \item \textbf{限定开发样本为未治疗或已治疗者}：实际未治者通常比待决策人群更健康；将 PREDICT 限定于基线未服降压药者，对上述 75 岁女性仍输出约 11\%，无法代表其停药风险。若限定为“随访全程未启药者”，还直接诱发不朽时间偏倚（《生存分析》讲义第 6 章延伸，PDF 第 202--204 页；《因果推断》讲义卷三 22.4 节，PDF 第 79 页）。同理，仅纳入已治者的模型无法指导“是否启动治疗”：一项体外膜肺氧合（ECMO）模型系统综述发现全部 58 项研究均仅含已行 ECMO 患者，其中 11 项却宣称用于指导是否启动 ECMO；心脏外科 EuroSCORE 仅在已手术人群开发，同样不能回答不做手术的潜在风险。
+  \item \textbf{忽略开发数据中的治疗}：仅反映历史现行诊疗下的风险，误用于“降级或撤除治疗”尤为危险。经典的肺炎死亡率模型（Cooper 等、Caruana 等，van Geloven 等 2025 引述）将合并哮喘的肺炎患者评为低危，实因医院惯例对该类患者立即给予积极住院救治；若据此改为门诊居家治疗，真实死亡率会上升。QRISK3 忽略随访期他汀启动亦然，低估了不服他汀时的心血管风险。
+\end{itemize}
+
+这些盲点源于数据结构与因果识别，单靠扩大样本量或更换深度学习等复杂算法无法消除（van Geloven 等，2025）。五类盲点及对应补救办法汇总于表 28.2。
+
+\begin{table}[htbp]
+\centering
+\caption{临床预测模型指导治疗决策时的主要因果盲点与补救办法}
+{\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X}
+\toprule
+建模习惯 & 因果盲点 & 临床实例 & 补救办法 \\
+\midrule
+纳入治疗为预测因子 & 适应证混杂 & PREDICT 中降压药使 75 岁女性风险由 11\% 升至 15\% & 单独收集充分混杂调整集 $L$，用 IPW、g 公式或随机对照试验（RCT）估计反事实风险 \\
+\addlinespace[2pt]
+纳入治疗为预测因子 & 样本选择（对撞偏倚） & 心脏病队列 BMI“肥胖悖论”；UK Biobank（5.5\% 入组率）M-偏倚 & 审查样本入选机制，避免按共同后果筛选样本，必要时加权校正选择 \\
+\addlinespace[2pt]
+纳入治疗为预测因子 & 中介偏倚 & OpenSAFELY 调整呼吸系统疾病后吸烟看似保护 COVID-19 死亡 & 对齐时间零点，区分现患与新发治疗，仅用治疗前测量的预测因子 \\
+\addlinespace[2pt]
+按治疗状态限定样本 & 选择偏倚与不朽时间偏倚 & ECMO 全部 58 项研究与 EuroSCORE 仅含已治者；剔除随访启药者 & 纳入全部待决策目标人群，用目标试验模拟对齐入组、分配与随访起点 \\
+\addlinespace[2pt]
+忽略开发数据中治疗 & 现行诊疗混淆与预测悖论 & 肺炎模型把哮喘评为低危；QRISK3 忽略随访期他汀介入 & 预先界定假想干预估计目标，用 IPCW、MSM 或 g 公式估计潜在风险 \\
+\bottomrule
+\end{tabularx}}
+\par\smallskip
+{\small\raggedright 注：整理自 van Geloven 等（2025）正文及表 1。\par}
+\end{table}
+
+\subsection{估计干预下的风险}
+
+从观察性数据估计干预下的个体风险需分两步：先核查因果识别假定，再依基线单时点治疗或时变治疗选用恰当估计方法（van Geloven 等，2020；Sperrin 等，2018；Boyer 等，2025；Lin 等，2021）。
+
+\subsubsection{三大因果识别假定与“运行时混杂”}
+
+先看基线单时点治疗设定：观测数据为 $\{(X_i, A_i, Y_i)\}_{i=1}^n$，完整基线协变量 $X = \{L, P\}$ 包含充分混杂调整集 $L$ 与额外预后变量 $P$，部署期床旁可得的预测因子为子集 $X^* \subseteq X$。目标是估计条件潜在均值 $\mu_a(X^*) \equiv \E(Y^a \mid X^*)$，识别它需三条假定（Boyer 等，2025；《因果推断》讲义卷一 3.1--3.5 节，PDF 第 83--94 页）：
+\begin{enumerate}
+  \item \textbf{一致性（consistency）}：若 $A = a$ 则 $Y = Y^a$（无个体间干扰且无隐藏治疗版本）。
+  \item \textbf{条件可交换性（conditional exchangeability）}：$Y^a \indep A \mid X$（给定完整 $X$ 后无未测量混杂，且 $P$ 不得含对撞节点）。
+  \item \textbf{正性（positivity）}：对所有 $f_X(x) > 0$，均有 $\Pr(A = a \mid X = x) > 0$。与估计平均处理效应相比，预测模型的正性须在 $L$ 与全部预测因子 $X^*$ 的联合分层中成立，要求更严（Luijken 等，2024）。
+\end{enumerate}
+
+\begin{supnote}[运行时混杂：预测因子集合与混杂调整集合为何不必相同]
+控制混杂常需几十项完整病史与检查指标 $L$，但上线工具往往只希望输入 5--8 个便捷床旁预测因子 $X^*$。若训练时仅用 $X^*$ 调整混杂，会因遗漏 $X \setminus X^*$ 中的混杂变量引发\term{运行时混杂}{runtime confounding}（Luijken 等，2024；Boyer 等，2025）。正确做法是解耦两套变量：训练时借助完整 $X$ 消除混杂，最终预测模型 $\hat{\mu}_a(X^*)$ 仍只以 $X^*$ 为输入。
+\end{supnote}
+
+\subsubsection{基线单时点治疗：标准化与逆概率加权}
+
+在三条识别假定下，Boyer 等（2025）给出 $\mu_a(X^*)$ 的两种等价识别式。其一为\textbf{标准化（g 公式）}：
+\begin{equation}
+  \mu_a(X^*) = \E\bigl[\E(Y \mid X, A = a) \mid X^*\bigr], \tag{28.6}
+\end{equation}
+先在完整 $X$ 上拟合结局模型 $\hat{\mu}(X) = \widehat{\E}(Y \mid X, A = a)$，再对剩余混杂变量 $X \setminus X^*$ 边际化（当 $X^* \subsetneq X$ 且维数高时，可将 $\hat{\mu}(X_i)$ 对 $X_i^*$ 作第二阶段回归）。其二为\textbf{逆概率加权（IPW）}：
+\begin{equation}
+  \mu_a(X^*) = \E\left[\frac{I(A = a)}{\Pr(A = a \mid X)}\, Y \,\middle|\, X^*\right], \tag{28.7}
+\end{equation}
+其中 $I(A = a)$ 选取遵循策略 $a$ 的个体，分母 $e_a(X) = \Pr(A = a \mid X)$ 为给定完整 $X$ 的倾向评分。实践时只需以权重 $W_i(a) = I(A_i = a)/\hat{e}_a(X_i)$ 对 $X^*$ 拟合常规加权回归，免去二阶段边际化（详见《因果推断》讲义卷二 12.2--12.4 节，PDF 第 16--23 页，及 13.1--13.4 节，PDF 第 30--36 页）。
+
+\begin{supderiv}[从识别假定到标准化与逆概率加权公式]
+设 $X^* \subseteq X$，按三条识别假定推导式 (28.6) 与式 (28.7)：
+\begin{align*}
+  \mu_a(X^*) &= \E(Y^a \mid X^*) \tag*{\small （定义）}\\
+             &= \E\bigl[\E(Y^a \mid X) \mid X^*\bigr] \tag*{\small （迭代期望定律，$X^* \subseteq X$）}\\
+             &= \E\bigl[\E(Y^a \mid X, A = a) \mid X^*\bigr] \tag*{\small （条件可交换性 $Y^a \indep A \mid X$）}\\
+             &= \E\bigl[\E(Y \mid X, A = a) \mid X^*\bigr] \tag*{\small （一致性，得式 (28.6)）}\\
+             &= \E\left[\E\left(\frac{I(A = a)}{\Pr(A = a \mid X)}\, Y \,\middle|\, X\right) \,\middle|\, X^*\right] \tag*{\small （正性与条件期望性质）}\\
+             &= \E\left[\frac{I(A = a)}{\Pr(A = a \mid X)}\, Y \,\middle|\, X^*\right]. \tag*{\small （逆用迭代期望，得式 (28.7)）}
+\end{align*}
+\end{supderiv}
+
+以一个分层小例子演示手算。设固定床旁特征 $X^* = 1$（高龄）的 1\,000 人中，含轻症（$L = 0$）600 人、重症（$L = 1$）400 人：轻症组 20\% 获治，480 名未治者中发生 48 例事件（10\%）；重症组 75\% 获治，100 名未治者中发生 50 例事件（50\%）。直接算未治者粗事件率得 $(48 + 50)/580 = 16.9\%$，严重低估。按式 (28.6) 标准化得 $\hat{\mu}_0(X^* = 1) = 0.6 \times 10\% + 0.4 \times 50\% = 26.0\%$。按式 (28.7) 加权：轻症未治者权重 $1/0.80 = 1.25$（加权 600 人、60 例），重症未治者权重 $1/0.25 = 4.0$（加权 400 人、200 例），得 $(60 + 200)/1000 = 26.0\%$，两者精确一致。
+
+\subsubsection{时变治疗与治疗-混杂反馈下的三类方法}
+
+随访期间若前期治疗 $A_{k-1}$ 改善后续指标 $L_k$，而 $L_k$ 又影响下期治疗 $A_k$ 与结局 $Y$，即构成\term{治疗-混杂反馈}{treatment-confounder feedback}（《因果推断》讲义卷三第 19--20 章，PDF 第 8--35 页）。此时不调整 $L_k$ 残留时变混杂，直接调整 $L_k$ 则阻断间接效应且基线预测时 $L_k$ 未知。识别持续策略 $\underline{a}_0 = (a_0, \dots, a_K)$ 须假定序贯一致性、序贯条件可交换性（结局在固定时点测量时为 $Y^{\underline{a}_0} \indep A_k \mid \bar{L}_k, P, \bar{A}_{k-1} = \bar{a}_{k-1}$，生存结局还须以 $T \ge k$ 为条件）与序贯正性，并采用三类因果估计方法：
+
+\begin{enumerate}
+  \item \textbf{人为删失与 IPCW（克隆-删失-加权）}：患者在时刻 $C_{\underline{a}_0}$ 偏离目标策略 $\underline{a}_0$ 即作\term{人为删失}{artificial censoring}，并以截至时刻 $t$ 持续遵循策略的条件概率倒数加权（van Geloven 等，2020；Keogh 与 van Geloven，2024）：
+  \begin{equation}
+    G_{\underline{a}_0}^{-1}(t \mid L) = \prod_{k=0}^{\lfloor t \rfloor} \frac{1}{\Pr(A_k = a_k \mid \bar{A}_{k-1} = \bar{a}_{k-1},\, \bar{L}_k)}. \tag{28.8}
+  \end{equation}
+  在加权伪总体中仅以基线预测因子 $X^*$ 拟合加权 Cox 或 pooled logistic 模型即可；针对未治风险时不需治疗后随访，也不必对治疗效应作参数设定。同时比较多种策略时可采用克隆-删失-加权（《因果推断》讲义卷三 22.4 节，PDF 第 79 页）。
+
+  \item \textbf{边际结构模型（MSM）与稳定化逆概率处理加权（IPTW）}：拥有治疗后随访时，可用稳定化权重降低累乘方差（Sperrin 等，2018）：
+  \begin{equation}
+    sw_i = \frac{\prod_{k=0}^{K} (\hat{p}_{ki}^*)^{a_{ki}} (1 - \hat{p}_{ki}^*)^{1 - a_{ki}}}{\prod_{k=0}^{K} (\hat{p}_{ki})^{a_{ki}} (1 - \hat{p}_{ki})^{1 - a_{ki}}}, \tag{28.9}
+  \end{equation}
+  其中 $a_{ki}$ 为个体 $i$ 在时点 $k$ 的实际治疗状态；分母 $\hat{p}_{ki} = \widehat{\Pr}(A_k = 1 \mid \bar{A}_{k-1}, \bar{X}_k)$ 以全部时变历史为条件，$\bar{X}_k$ 含基线预测因子与截至时点 $k$ 的时变混杂，分子 $\hat{p}_{ki}^* = \widehat{\Pr}(A_k = 1 \mid \bar{A}_{k-1}, X_0)$ 仅含治疗史与基线预测因子 $X_0$。以 $sw_i$ 加权拟合结构模型：
+  \begin{equation}
+    \mathrm{logit}\,\Pr\bigl(Y^{\underline{a}_0} = 1 \mid X_0\bigr) = \beta_0 + \beta_X X_0 + \sum_{k=0}^{K}\bigl(\beta_{A_k} a_k + \beta_{A_k X} a_k X_0\bigr), \tag{28.10}
+  \end{equation}
+  令 $\underline{a}_0 = \underline{0}$ 或 $\underline{1}$ 即得各持续策略风险（需正确设定治疗效应与交互形式）。Sperrin 等（2018）在英国 CPRD 队列（$n = 2\,974\,812$，10 年心血管事件率 9.15\%，5.72\% 发生他汀介入）比较了两种模型：在未开始服用他汀的子集中，基线未治模型的整体校准截距为 0.110（95\% CI 0.103 至 0.116），MSM 为 0.003（95\% CI $-0.004$ 至 $0.010$）\footnote{在未治疗子集中评价，本身也受 28.7 节所说子集法偏倚的影响。}；按 10\% 阈值决策时，应启药人群比例由 22.6\% 升至 26.2\%。
+
+  \item \textbf{参数 g 公式与迭代条件期望（ICE）g 公式}：当近正性违背导致权重方差过大，或策略为动态规则时，g 公式更具优势（Dickerman 等，2022；Lin 等，2021）。参数 g 公式逐期建模 $f(L_k \mid \bar{L}_{k-1}, \bar{A}_{k-1})$ 与结局危险率，再按目标策略蒙特卡罗前向模拟；ICE g 公式则由终点向基线逆向迭代回归条件期望，免去对多维协变量联合分布的参数设定（Boyer 等，2025 附录 B；《因果推断》讲义卷二 17.5 节，PDF 第 154 页，及卷三 21.1、21.3 节，PDF 第 36、46 页）。
+\end{enumerate}
+
+举两期权重数值例：某患者在 $k = 0$ 时未治条件概率为 0.80，至 $k = 1$ 血脂升高后保持未治的条件概率降至 0.25，但仍未启药。按式 (28.8)，其在 $t = 1$ 的非稳定化 IPCW 为 $\frac{1}{0.80} \times \frac{1}{0.25} = 5.0$，代表伪总体中 5 名类似高危者；若仅含基线的分子未治概率两期为 0.70 与 0.60，则按式 (28.9) 稳定化权重缩至 $(0.70 \times 0.60)/(0.80 \times 0.25) = 2.1$。
+
+\begin{RCode}[示例代码：基线 IPW 反事实预测模型与生存 IPCW 拟合]
+# 基线单时点治疗：用完整混杂集 X 估计未治概率，仅在 X* 上拟合加权预测模型
+ps_mod <- glm(A ~ X1 + X2 + L_conf, data = dev, family = binomial())
+e0_hat <- 1 - predict(ps_mod, type = "response")
+dev_u  <- subset(dev, A == 0)
+dev_u$w <- 1 / e0_hat[dev$A == 0]
+cf_mod <- glm(Y ~ X1 + X2, data = dev_u, family = quasibinomial(), weights = w)  # 权重过大时可截断
+pred_u <- predict(cf_mod, newdata = new_pt, type = "response")
+
+# 时变治疗生存结局：按人-期（tstart, tstop）人为删失并累乘稳定化 IPCW
+library(survival)
+long_u <- long_u[order(long_u$id, long_u$tstart), ]
+long_u$sw <- ave(long_u$num_p / long_u$den_p, long_u$id, FUN = cumprod)
+cox_ipcw  <- coxph(Surv(tstart, tstop, event) ~ age + sbp,
+                   data = long_u, weights = sw, cluster = id)
+\end{RCode}
+
+\subsection{评价干预下的预测：反事实性能验证}
+
+Lin 等（2021）在范围综述中发现，纳入的 13 项反事实预测研究无一开展恰当的反事实性能评价（Keogh 与 van Geloven，2024）。难点在于观察性验证集中并非所有人都遵循目标策略 $\underline{a}_0$，无法直接观测全验证集的反事实结局 $Y^{\underline{a}_0}$。
+
+\subsubsection{常规评价与“遵循策略子集法”的失效}
+
+沿用第 15、19 章的常规验证会犯两类错误：
+\begin{enumerate}
+  \item \textbf{朴素直接评价}：拿反事实预测值与全验证集观测结局对比。因验证集含获治者导致观测事件率偏低，不仅冤枉好模型“高估”，还会反转优劣排名。Boyer 等（2025）模拟实验 1 显示，针对未治结局，正确设定的加权模型真实反事实均方误差（MSE）为 1.0，优于忽略治疗的普通最小二乘（OLS，3.6）；但按朴素 MSE 评价，OLS（2.9）反而胜过加权模型（5.5）。
+  \item \textbf{仅遵循策略子集法}：只抽取实际未治（或全程遵循 $\underline{a}_0$）的子集算性能指标。由于该子集偏向病情更轻者，选择偏倚会扭曲校准与区分度。Keogh 与 van Geloven（2024）模拟场景 1 表明，模型完全正确时，子集法仍错报未治策略校准不良、高估 $c$ 指数与 $\mathrm{AUC}_t$，甚至算出负的尺度化 Brier 分数。
+\end{enumerate}
+
+因此，评价目标必须是\term{反事实预测性能}{counterfactual predictive performance}，即度量“若全验证集均遵循策略 $\underline{a}_0$ 时，模型的校准、区分度与误差”（Keogh 与 van Geloven，2024；Boyer 等，2025）。两项原则须牢记：第一，反事实性能指标的识别\textbf{不要求候选预测模型 $\hat{\mu}(X^*)$ 设定正确}，任意已有或黑箱模型均可接受验证（Boyer 等，2025）；第二，权重或结局多余模型须在\textbf{验证集内独立拟合}，不可沿用开发集权重，因为两地诊疗习惯未必相同（Keogh 与 van Geloven，2024）。
+
+\subsubsection{二分类结局的反事实 Brier 分数、校准曲线与 AUC}
+
+设单时点无删失测试验证集样本量为 $n_{\mathrm{test}}$（指示 $D_{\mathrm{test},i} = 1$），候选预测值为 $\hat{\mu}(X_i^*)$。对反事实 Brier 分数（均方误差）$\psi(a) = \E[(Y^a - \hat{\mu}(X^*))^2 \mid D_{\mathrm{test}} = 1]$，Boyer 等（2025）给出三类估计量：
+\begin{enumerate}
+  \item \textbf{条件损失估计量（CL）}：
+  \begin{equation}
+    \hat{\psi}_{\mathrm{CL}}(a) = \frac{1}{n_{\mathrm{test}}} \sum_{i=1}^{n} I(D_{\mathrm{test},i} = 1)\, \hat{h}_a(X_i), \tag{28.11}
+  \end{equation}
+  其中二分类结局的条件平方损失 $\hat{h}_a(X) = \hat{m}_a(X)(1 - \hat{\mu}(X^*))^2 + (1 - \hat{m}_a(X))\hat{\mu}(X^*)^2$，只需在验证集估计 $\hat{m}_a(X) = \widehat{\Pr}(Y = 1 \mid X, A = a)$。
+  \item \textbf{逆概率加权估计量（IPW）}：
+  \begin{equation}
+    \hat{\psi}_{\mathrm{IPW}}(a) = \frac{1}{n_{\mathrm{test}}} \sum_{i=1}^{n} \frac{I(A_i = a,\, D_{\mathrm{test},i} = 1)}{\hat{e}_a(X_i)} \bigl(Y_i - \hat{\mu}(X_i^*)\bigr)^2, \tag{28.12}
+  \end{equation}
+  其中 $\hat{e}_a(X) = \widehat{\Pr}(A = a \mid X, D_{\mathrm{test}} = 1)$ 为验证集倾向评分。
+  \item \textbf{双重稳健估计量（DR）}（参见《因果推断》讲义卷二配套译读 Ding 第 12 章，PDF 第 43 页）：
+  \begin{equation}
+    \hat{\psi}_{\mathrm{DR}}(a) = \frac{1}{n_{\mathrm{test}}} \sum_{i=1}^{n} I(D_{\mathrm{test},i} = 1)\left[\hat{h}_a(X_i) + \frac{I(A_i = a)}{\hat{e}_a(X_i)}\Bigl(\bigl(Y_i - \hat{\mu}(X_i^*)\bigr)^2 - \hat{h}_a(X_i)\Bigr)\right]. \tag{28.13}
+  \end{equation}
+  只要 $\hat{h}_a(X)$ 与 $\hat{e}_a(X)$ 之一正确即相合，并允许用广义加性模型（GAM）等灵活方法拟合多余函数（Boyer 等 2025 模拟实验 2 中，参数模型难以正确设定，改用 GAM 拟合多余函数后，DR 的绝对相对偏倚仅 0.1\%）。若改用随机森林、梯度 boosting 等机器学习算法，还须配合交叉拟合（《因果推断》讲义卷四 25.2--25.4 节，PDF 第 25--42 页）。
+\end{enumerate}
+
+对于\textbf{反事实校准曲线} $\psi_{\mathrm{cal}}(a) = \E[I(Y^a = 1) \mid \hat{\mu}(X^*)]$，识别式为（Boyer 等，2025 附录 D）
+\begin{equation}
+  \psi_{\mathrm{cal}}(a) = \E\left[\frac{I(A = a)}{\Pr(A = a \mid X, D_{\mathrm{test}} = 1)}\, I(Y = 1) \,\middle|\, \hat{\mu}(X^*),\, D_{\mathrm{test}} = 1\right], \tag{28.14}
+\end{equation}
+实操中对 $A_i = a$ 观测赋予权重 $1/\hat{e}_a(X_i)$ 作加权 loess 平滑或十分位分组加权均值即可。\textbf{反事实 AUC} 的 IPW 估计量为（Boyer 等，2025 附录 E；需扩展正性以保证存在正比例可比较对）
+\begin{equation}
+  \widehat{\mathrm{AUC}}_{\mathrm{IPW}}(a) = \frac{\sum_{i \ne j} \dfrac{I\bigl(\hat{\mu}(X_i^*) > \hat{\mu}(X_j^*),\, Y_i = 1,\, Y_j = 0,\, A_i = a,\, A_j = a,\, D_{\mathrm{test},i} = D_{\mathrm{test},j} = 1\bigr)}{\hat{e}_a(X_i)\,\hat{e}_a(X_j)}}{\sum_{i \ne j} \dfrac{I(Y_i = 1,\, Y_j = 0,\, A_i = a,\, A_j = a,\, D_{\mathrm{test},i} = D_{\mathrm{test},j} = 1)}{\hat{e}_a(X_i)\,\hat{e}_a(X_j)}}, \tag{28.15}
+\end{equation}
+即每对验证集个体按各自遵循策略概率之积的倒数加权。
+
+用 $n_{\mathrm{test}} = 12$ 的小验证集演示式 (28.12) 与 (28.15)：轻症 4 人中 2 人未治（$\hat{e}_0 = 0.50$，权重 $w = 2$），重症 8 人中 2 人未治（$\hat{e}_0 = 0.25$，权重 $w = 4$）。4 名未治者的预测值与结局依次为：患者 1（轻，$0.20$，$Y = 0$，平方误差 $0.04$）、患者 2（轻，$0.30$，$Y = 1$，$0.49$）、患者 3（重，$0.70$，$Y = 1$，$0.09$）、患者 4（重，$0.40$，$Y = 0$，$0.16$）。未加权子集 Brier 为 $(0.04 + 0.49 + 0.09 + 0.16)/4 = 0.195$，按式 (28.12) 的 IPW Brier 为 $(2 \times 0.04 + 2 \times 0.49 + 4 \times 0.09 + 4 \times 0.16)/12 = 2.06/12 = 0.172$。4 对病例-非病例对中，子集法 3 对排对（仅患者 2 低于患者 4 排错），子集 AUC $= 3/4 = 0.750$；按式 (28.15) 成对加权，排对权重和为 $2\times 2 + 4\times 2 + 4\times 4 = 28$，排错权重为 $2\times 4 = 8$，反事实加权 AUC $= 28/36 = 0.778$。
+
+Boyer 等（2025）在 MESA 队列（$n = 4\,149$ 名基线未服他汀者，288 例动脉粥样硬化性心血管疾病（ASCVD）事件）中比较了常规 logistic 模型与 IPCW 定制他汀未治模型：朴素 MSE 错判常规模型更优（0.069 对比 0.072），但 CL、IPW 与 DR 均显示定制模型误差更低（DR 为 0.087 对比 0.090）、AUC 更高（DR 为 0.751 对比 0.740）且加权校准曲线更贴近对角线。交叉验证挑选模型和调参时同样须采用反事实损失，否则会自动偏向现行诊疗下的错误模型（Boyer 等，2025）。
+
+图 28.6 在模拟验证集（治疗比例 47.1\%，含未纳入床旁模型的混杂因素 $L$）中对比四种评价：左图对同一个正确的反事实定制模型，朴素法（$O/E = 0.66$）与子集法（$O/E = 0.84$）均错判模型严重高估，IPW 加权校准（$O/E = 0.99$）紧贴真值（0.97）；右图中朴素法完全反转两模型 Brier 排名（定制模型 0.178 劣于忽略治疗模型 0.152），子集法低估误差（0.137 对真值 0.166），IPW（0.167 对 0.190）与 DR（0.166 对 0.189）精准还原真值并正确选优。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.92]{N28-cf-eval.pdf}
+  \caption{在存在适应证混杂的观察性验证集中，常规直接评价与子集法均产生偏倚并可反转模型优劣，而 IPW 与 DR 反事实评价准确还原真值（本讲义绘制，模拟数据）。开发与验证集各 $16\,000$ 例，床旁预测因子 $X^* = (X_1, X_2)$，验证集治疗比例 47.1\%、观测事件率 24.6\%、真实未治事件率 36.3\%。左图（评估正确定制模型）：IPW 加权校准（$O/E = 0.99$）贴合真实反事实校准（0.97），子集法（0.84）与朴素法（0.66）均明显偏低。右图：朴素法反转 Brier 排名（0.178 对比 0.152），子集法严重低估误差（0.137 对比真值 0.166），IPW 与 DR 精准贴近真值（AUC 方面 IPW 为 0.818、真值 0.815，朴素法与子集法分别为 0.768 与 0.785）。}
+\end{figure}
+
+\subsubsection{生存结局与时变治疗的反事实评价步骤}
+
+对含右删失与时变持续策略 $\underline{a}_0$ 的纵向生存验证集，Keogh 与 van Geloven（2024）提出三步评价法（记观测终点 $T_i^* = \min(T_i, C_i)$、事件指示 $D_i$，模型预测风险 $\hat{R}_i^{\underline{a}_0}(\tau \mid X_i^*)$）：
+\begin{enumerate}
+  \item \textbf{构建人为删失验证集 $V_{\underline{a}_0}$}：个体在偏离 $\underline{a}_0$ 的时刻 $C_{\underline{a}_0}$ 处人为删失，记 $\tilde{T}_i^{\underline{a}_0} = \min(T_i^*, C_{\underline{a}_0, i})$，$\tilde{D}_i^{\underline{a}_0} = I(T_i^* < C_{\underline{a}_0, i}) D_i$。
+  \item \textbf{在验证集估计合并逆概率权重}：按式 (28.8) 估计\term{人为删失逆概率权重}{inverse probability of artificial censoring weights}（IPACW）$\hat{G}_{\underline{a}_0}^{-1}(t \mid L)$，与常规右删失权重 $\hat{G}_c^{-1}(t) = 1/\widehat{\Pr}(C > t)$ 相乘得 $\hat{G}_{\underline{a}_0 c}^{-1}(t \mid L) = \hat{G}_{\underline{a}_0}^{-1}(t \mid L) \hat{G}_c^{-1}(t)$。
+  \item \textbf{计算加权反事实校准、$c$ 统计量与 Brier 分数}：
+  \begin{itemize}
+    \item \emph{反事实校准}：在 $V_{\underline{a}_0}$ 中用 $\hat{G}_{\underline{a}_0}^{-1}(t \mid L)$ 拟合总体及十分位分组加权 Kaplan--Meier 曲线，算 $O/E$ 比并绘校准图。
+    \item \emph{反事实 $c$ 统计量}：以可比较对指示 $\mathrm{comp}_{ij}^{(1)}(\tau) = I(\tilde{T}_i^{\underline{a}_0} < \tilde{T}_j^{\underline{a}_0},\, \tilde{T}_i^{\underline{a}_0} \le \tau,\, \tilde{D}_i^{\underline{a}_0} = 1)$ 及成对权重 $\hat{W}_{ij}^{(1)} = \hat{G}_{\underline{a}_0 c}^{-1}(\tilde{T}_i^{\underline{a}_0}- \mid L_i)\,\hat{G}_{\underline{a}_0 c}^{-1}(\tilde{T}_i^{\underline{a}_0} \mid L_j)$ 计算
+    \begin{equation}
+      \hat{C}^{\underline{a}_0}(\tau) = \frac{\sum_{i=1}^{n}\sum_{j=1}^{n} I\bigl(\hat{R}_i^{\underline{a}_0}(\tau \mid X_i^*) > \hat{R}_j^{\underline{a}_0}(\tau \mid X_j^*)\bigr)\,\mathrm{comp}_{ij}^{(1)}(\tau)\,\hat{W}_{ij}^{(1)}}{\sum_{i=1}^{n}\sum_{j=1}^{n} \mathrm{comp}_{ij}^{(1)}(\tau)\,\hat{W}_{ij}^{(1)}}, \tag{28.16}
+    \end{equation}
+    其中 $\hat{G}_{\underline{a}_0 c}^{-1}(\tilde{T}_i^{\underline{a}_0}- \mid L_i)$ 为事件时刻的左极限。累积/动态 $\mathrm{AUC}_t$ 则比较 $t$ 之前发生事件者与 $t$ 时仍未发生事件者的预测风险，同样按逆概率权重成对加权。
+    \item \emph{反事实 Brier 分数}：取权重 $W_i^{(2)} = I(\tilde{T}_i^{\underline{a}_0} \le t,\, \tilde{D}_i^{\underline{a}_0} = 1)/\hat{G}_{\underline{a}_0 c}(\tilde{T}_i^{\underline{a}_0} \mid L_i) + I(\tilde{T}_i^{\underline{a}_0} > t)/\hat{G}_{\underline{a}_0 c}(t \mid L_i)$，计算
+    \begin{equation}
+      \widehat{\mathrm{BS}}^{\underline{a}_0}(t) = \frac{1}{n} \sum_{i=1}^{n} \bigl(I(\tilde{T}_i^{\underline{a}_0} \le t) - \hat{R}_i^{\underline{a}_0}(t \mid X_i^*)\bigr)^2 W_i^{(2)}, \tag{28.17}
+    \end{equation}
+    并定义尺度化 Brier 分数 $1 - \widehat{\mathrm{BS}}^{\underline{a}_0}(t)/\widehat{\mathrm{BS}}_0^{\underline{a}_0}(t)$，其中 $\widehat{\mathrm{BS}}_0^{\underline{a}_0}(t)$ 是零模型的 Brier 分数，即对每个人都预测为时间 $t$ 的反事实总体事件比例。
+  \end{itemize}
+\end{enumerate}
+
+Keogh 与 van Geloven（2024）在美国 SRTR 肝移植等待队列（$n = 43\,190$，70\% 开发、30\% 验证）评估“无移植”与“立即移植”两策略的 3 年死亡或病情恶化退组风险（表 28.3）：两策略 $O/E$ 比均近 1（0.983 与 1.060），但无移植策略的区分度与解释力明显高于移植策略（$c$ 指数 0.749 对 0.561，尺度化 Brier 分数 66.8\% 对 12.0\%），反映出移植后各患者间的预测风险分布明显收窄。在有意违背因果假定的加性危险率模拟中，64 项指标比较里有 58 项（约 90\%）反事实加权法的偏倚小于朴素子集法。
+
+\begin{table}[htbp]
+\centering
+\caption{美国 SRTR 肝移植等待队列（$n = 43\,190$）3 年反事实预测性能评价结果}
+{\small
+\begin{tabular}{lcc}
+\toprule
+反事实性能指标 & 无肝移植策略 & 接受肝移植策略 \\
+\midrule
+3 年平均预测风险（\%） & 54.1 & 11.7 \\
+校准：3 年观测-期望比（$O/E$ 比） & 0.983 & 1.060 \\
+区分度：截至 3 年的 $c$ 指数 & 0.749 & 0.561 \\
+区分度：3 年累积/动态 $\mathrm{AUC}_t$ & 0.781 & 0.552 \\
+整体误差：3 年尺度化 Brier 分数（\%） & 66.8 & 12.0 \\
+\bottomrule
+\end{tabular}}
+\par\smallskip
+{\small\raggedright 注：照录自 Keogh 与 van Geloven（2024）正文及主表，验证样本为 30\% 随机拆分集，结局为 3 年内死亡或因病情恶化移出等待名单。\par}
+\end{table}
+
+\begin{RCode}[示例代码：验证集上的反事实 IPW/DR Brier 分数与加权校准]
+# 在独立验证集 val 中拟合倾向评分与未治结局多余模型（目标策略 A=0）
+e0_val <- 1 - predict(glm(A ~ X1 + X2 + L_conf, data = val, family = binomial()),
+                      type = "response")
+m0_val <- predict(glm(Y ~ X1 + X2 + L_conf, data = subset(val, A == 0),
+                      family = binomial()), newdata = val, type = "response")
+w0     <- ifelse(val$A == 0, 1 / e0_val, 0)
+sq_err <- (val$Y - val$pred_cf)^2
+h0_hat <- m0_val * (1 - val$pred_cf)^2 + (1 - m0_val) * val$pred_cf^2
+
+bs_ipw <- mean(w0 * sq_err)                        # 反事实 IPW Brier 分数
+bs_dr  <- mean(h0_hat + w0 * (sq_err - h0_hat))    # 反事实 DR Brier 分数
+cal_fit <- loess(Y ~ pred_cf, data = subset(val, A == 0),
+                 weights = 1 / e0_val[val$A == 0]) # 反事实加权校准曲线
+\end{RCode}
+
+\subsection{实践建议：研究方案与报告检查清单}
+
+撰写临床预测模型研究方案与统计分析计划时，应将治疗和因果结构前置到设计阶段，避免留到分析尾声临时补救。综合 van Geloven 等（2020、2025）、Luijken 等（2024）、Keogh 与 van Geloven（2024）及 Boyer 等（2025）的建议，表 28.4 给出分阶段实践检查清单，可与第 24 章的 TRIPOD、PROBAST 及新一代 TRIPOD+AI、PROBAST+AI 规范（第 33 章）配合使用。有条件时，可将观察性队列的基线风险估计与随机对照试验（RCT）的无混杂相对治疗效应结合，以降低未测量混杂的威胁（Lin 等，2021；van Geloven 等，2025）。
+
+\begin{table}[htbp]
+\centering
+\caption{涉及治疗与干预的临床预测模型研究方案检查清单}
+{\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X}
+\toprule
+阶段 & 检查条目 & 方案撰写与核查要点 \\
+\midrule
+一、界定预测估计目标 & 明确用途与策略 & 阐明用于现行诊疗预报还是治疗决策；决策型模型按五要素界定人群、决策时刻、干预选项及固定时长、结局与预测窗、床旁预测因子 $X^*$ \\
+\addlinespace[2pt]
+ & 区分基线与持续治疗 & 写明单时点干预还是随访期持续/动态策略，以及伴随背景治疗按现行诊疗忽略还是纳入干预 \\
+\addlinespace[2pt]
+ & 对齐时间零点 & 令入组资格、治疗分配、预测因子测量与随访起点同步，杜绝未来信息筛选与不朽时间偏倚 \\
+\midrule
+二、审视数据与因果结构 & 绘制因果图 & 标出样本入选节点、基线与时变混杂 $L$、治疗 $A$、预测因子 $X^*$ 与结局 $Y$，排查混杂、对撞与中介 \\
+\addlinespace[2pt]
+ & 区分现患与新发治疗 & 优先采用新使用者设计，防止长期现患暴露把下游临床后果混入基线预测因子 \\
+\addlinespace[2pt]
+ & 核查正性支撑 & 检查 $X^*$ 与 $L$ 联合分层中遵循目标策略的样本量；正性不足时缩短预测窗或结合 RCT 数据 \\
+\midrule
+三、开发与因果估计 & 解耦 $X^*$ 与 $L$ & 区分部署期输入变量 $X^*$ 与训练期混杂调整集 $L$，避免运行时混杂 \\
+\addlinespace[2pt]
+ & 匹配估计方法 & 单时点治疗用 IPW 或标准化；时变治疗与反馈用 IPCW、稳定化 IPTW 边际结构模型或 g 公式，并检视极端权重 \\
+\addlinespace[2pt]
+ & 敏感性分析 & 透明陈述因果假定，考察权重截断、多余模型设定及潜在未测量混杂对风险预测的影响 \\
+\midrule
+四、验证、报告与监测 & 反事实性能评价 & 在含混杂变量的验证集独立拟合权重/结局模型，报告反事实校准图、加权 $c$ 统计量/AUC 与 IPW/DR Brier；调参亦用反事实损失 \\
+\addlinespace[2pt]
+ & 明确适用边界 & 向临床用户写清风险成立的治疗条件，禁止将现行诊疗风险误读为未治风险或用单臂已治模型指导启治 \\
+\addlinespace[2pt]
+ & 部署监测与更新 & 监测上线后干预变化，勿把有效干预引起的 $O/E < 1$ 当作漂移做朴素重拟合；在因果框架下动态维护 \\
+\bottomrule
+\end{tabularx}}
+\par\smallskip
+{\small\raggedright 注：综合改写自 van Geloven 等（2020、2025 表 1）、Luijken 等（2024 表 1）、Keogh 与 van Geloven（2024）及 Boyer 等（2025）。\par}
+\end{table}
+
+\subsection{小结}
+
+\begin{itemize}
+  \item 描述、事实预测与反事实预测属三类不同任务；同一回归方程在事实预测与因果决策中的变量选择标准与系数解释完全不同（Hernán 等，2019；Dickerman 与 Hernán，2020）。
+  \item 开发数据普遍存在基线治疗与随访期治疗介入；忽略治疗仅反映历史现行诊疗下风险，治疗覆盖率越高，对未治风险的低估与斜率压缩越严重（Sperrin 等，2018；van Geloven 等，2020）。
+  \item 预测估计目标（predictimand）区分忽略治疗、复合结局、治疗开始前与假想不治疗四类策略，唯有假想干预策略可直接支持治疗决策；序贯决策还须明确复评时刻、固定时长与预测窗（van Geloven 等，2020；Luijken 等，2024）。
+  \item 部署后有效干预拉低高危观测事件率，使模型在常规验证中表现为“看似高估”（治疗悖论）；据此朴素重拟合会严重低估真实风险并诱发高危漏治（Lenert 等，2019；Sperrin 等，2019）。
+  \item 将治疗作为预测因子、按治疗状态限定样本或忽略治疗，会因适应证混杂、对撞偏倚、中介偏倚与不朽时间偏倚引发因果盲点，无法靠扩大样本或复杂算法消除（van Geloven 等，2025）。
+  \item 估计干预下风险须满足一致性、条件（序贯）可交换性与（序贯）正性，解耦床旁预测因子 $X^*$ 与混杂集 $L$，选用 IPW、IPCW、边际结构模型或 g 公式（Sperrin 等，2018；Boyer 等，2025）。
+  \item 观察性验证集中朴素法与子集法均会扭曲校准并可反转优劣，应在验证集独立拟合多余模型计算反事实校准、成对加权 $c$ 统计量/AUC 与 IPW/DR Brier 分数（Keogh 与 van Geloven，2024；Boyer 等，2025）。
+\end{itemize}
+
+\begin{selftest}
+\begin{enumerate}
+  \item 某同质慢病队列共 200 名基线未用药患者，随访 5 年无失访：40 人未用药即发生心梗；80 人中途启动有效降脂药，其中 8 人用药后发生心梗；其余 80 人存活且全程未用药。假定这 80 名用药者若反事实永不用药，其 5 年心梗发生率为 35\%。请计算四种 predictimand 策略下的 5 年风险，并说明哪一种适合用于决定是否向新患者处方该药。
+  \item 某医院基于 10 年电子病历训练了脓毒症 28 天死亡率模型，未做因果调整。解读特征时发现“急诊即用广谱抗生素”与高死亡正相关，且“合并哮喘的脓毒症患者”预测死亡率极低（该院惯例把这类患者直接收入 ICU 强化治疗，而模型没有纳入 ICU 治疗）。请指出这两种现象分别对应哪类因果盲点，并说明若该模型上线后因有效预警使验证 $O/E = 0.65$，为何不能直接用新数据朴素重拟合。
+  \item 团队拟基于多中心观察性队列开发仅含 5 个床旁指标的 5 年脑卒中未治疗风险模型（指导抗凝启药），并在另一医院电子病历队列（约 40\% 患者随访中启动抗凝）外部验证。请简述开发阶段如何处理部署期未测的基线与时变混杂因素，以及外部验证阶段计算反事实校准、$c$ 统计量与 Brier 分数的核心步骤。
+\end{enumerate}
+\end{selftest}
+
+\subsection*{参考文献}
+
+\begin{comprefs}
+  \item Boyer CB, Dahabreh IJ, Steingrimsson JA. Estimating and evaluating counterfactual prediction models. \emph{Statistics in Medicine}. 2025;44(23--24):e70287. DOI: \nolinkurl{10.1002/sim.70287}
+  \item Cheong-See F, Allotey J, Marlin N, et al. Prediction models in obstetrics: understanding the treatment paradox and potential solutions to the threat it poses. \emph{BJOG}. 2016;123(7):1060--1064. DOI: \nolinkurl{10.1111/1471-0528.13859}
+  \item Dickerman BA, Dahabreh IJ, Cantos KV, et al. Predicting counterfactual risks under hypothetical treatment strategies: an application to HIV. \emph{European Journal of Epidemiology}. 2022;37(4):367--376. DOI: \nolinkurl{10.1007/s10654-022-00855-8}
+  \item Dickerman BA, Hernán MA. Counterfactual prediction is not only for causal inference. \emph{European Journal of Epidemiology}. 2020;35(7):615--617. DOI: \nolinkurl{10.1007/s10654-020-00659-8}
+  \item Groenwold RHH, Moons KGM, Pajouheshnia R, et al. Explicit inclusion of treatment in prognostic modeling was recommended in observational and randomized settings. \emph{Journal of Clinical Epidemiology}. 2016;78:90--100. DOI: \nolinkurl{10.1016/j.jclinepi.2016.03.017}
+  \item Hernán MA, Hsu J, Healy B. A second chance to get causal inference right: a classification of data science tasks. \emph{CHANCE}. 2019;32(1):42--49. DOI: \nolinkurl{10.1080/09332480.2019.1579578}
+  \item Keogh RH, van Geloven N. Prediction under interventions: evaluation of counterfactual performance using longitudinal observational data. \emph{Epidemiology}. 2024;35(3):329--339. DOI: \nolinkurl{10.1097/EDE.0000000000001713}
+  \item Lenert MC, Matheny ME, Walsh CG. Prognostic models will be victims of their own success, unless\ldots \emph{Journal of the American Medical Informatics Association}. 2019;26(12):1645--1650. DOI: \nolinkurl{10.1093/jamia/ocz145}
+  \item Lin L, Sperrin M, Jenkins DA, Martin GP, Peek N. A scoping review of causal methods enabling predictions under hypothetical interventions. \emph{Diagnostic and Prognostic Research}. 2021;5(1):3. DOI: \nolinkurl{10.1186/s41512-021-00092-9}
+  \item Luijken K, Morzywołek P, van Amsterdam W, et al. Risk-based decision making: estimands for sequential prediction under interventions. \emph{Biometrical Journal}. 2024;66(8):e70011. DOI: \nolinkurl{10.1002/bimj.70011}
+  \item Pajouheshnia R, Damen JAAG, Groenwold RHH, Moons KGM, Peelen LM. Treatment use in prognostic model research: a systematic review of cardiovascular prognostic studies. \emph{Diagnostic and Prognostic Research}. 2017;1(1):15. DOI: \nolinkurl{10.1186/s41512-017-0015-0}
+  \item Sperrin M, Jenkins D, Martin GP, Peek N. Explicit causal reasoning is needed to prevent prognostic models being victims of their own success. \emph{Journal of the American Medical Informatics Association}. 2019;26(12):1675--1676. DOI: \nolinkurl{10.1093/jamia/ocz197}
+  \item Sperrin M, Martin GP, Pate A, Van Staa T, Peek N, Buchan I. Using marginal structural models to adjust for treatment drop-in when developing clinical prediction models. \emph{Statistics in Medicine}. 2018;37(28):4142--4154. DOI: \nolinkurl{10.1002/sim.7913}
+  \item van Amsterdam WAC, van Geloven N, Krijthe JH, Ranganath R, Cinà G. When accurate prediction models yield harmful self-fulfilling prophecies. \emph{Patterns}. 2025;6(4):101229. DOI: \nolinkurl{10.1016/j.patter.2025.101229}
+  \item van Geloven N, Keogh RH, van Amsterdam W, et al. The risks of risk assessment: causal blind spots when using prediction models for treatment decisions. \emph{Annals of Internal Medicine}. 2025;178(9):1326--1333. DOI: \nolinkurl{10.7326/ANNALS-24-00279}
+  \item van Geloven N, Swanson SA, Ramspek CL, et al. Prediction meets causal inference: the role of treatment in clinical prediction models. \emph{European Journal of Epidemiology}. 2020;35(7):619--630. DOI: \nolinkurl{10.1007/s10654-020-00636-1}
+\end{comprefs}

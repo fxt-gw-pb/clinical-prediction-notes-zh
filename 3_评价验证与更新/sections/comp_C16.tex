@@ -1,0 +1,165 @@
+\compstart{Vickers 等 2019}{决策曲线分析解读简明分步指南}{A simple, step-by-step guide to interpreting decision curve analysis}
+
+\begin{supnote}[导读]
+第 16 章从决策分析推导了净获益和决策曲线，但文献中对坐标轴和结果的误读仍很常见。本文用五个步骤教读者看懂一张决策曲线，再回答十个常见问题。文末摘译同组作者 2023 年关于净获益置信区间与假设检验的讨论。
+\begin{itemize}
+  \item \textbf{对应主线}：五个步骤对应 16.1.2 节（获益与危害）、16.1.4 节（决策曲线分析）和 16.1.5 节（净获益与减少的干预）；可与 16.1.7 节睾丸癌的决策曲线对照。
+  \item \textbf{记号与术语}：原书用“治疗”，本文用更一般的“干预”，包括活检、进一步检查等。净获益写成灵敏度、特异度与患病率的形式，与 16.1.4 节的 $(\mathrm{TP}-w\,\mathrm{FP})/n$ 等价。$p_t$ 为阈值概率。
+  \item \textbf{阅读顺序}：按步骤 1--5 的顺序看原文图 1--3，再看十个问答，特别是“不能用决策曲线挑选阈值”一条，最后看文末摘译。
+\end{itemize}
+\end{supnote}
+
+\compsub{}{引言}
+
+决策曲线分析是一种用于评价预测模型与诊断试验的方法，最早由 Vickers 与 Elkin（2006）发表于 \emph{Medical Decision Making}。传统统计指标（如区分度与校准）无法直接反映临床价值，而完整的决策分析又过于繁琐，难以在常规生物统计实践中推行；决策曲线分析正是为了克服这两类方法的局限而提出的。
+
+简言之，决策曲线分析为单个或多个预测模型与诊断试验计算临床“净获益”，并与“全部治疗”或“全部不治疗”两种默认策略作比较。净获益在一系列阈值概率上计算；阈值概率定义为值得实施进一步干预的最低患病概率。净获益公式为：
+\[
+  \text{净获益} = \text{灵敏度} \times \text{患病率} - (1 - \text{特异度}) \times (1 - \text{患病率}) \times w,
+\]
+其中 $w$ 为阈值概率处的比值。对于输出患病预测概率 $\hat{p}$ 的预测模型，在给定阈值概率 $p_t$ 处，将 $\hat{p} \ge p_t$ 定义为试验阳性，据此计算灵敏度与特异度。净获益不同于区分度、校准等准确性指标，因为它纳入了依据模型或试验作出决策所带来的后果。关于决策曲线分析的背景介绍，参见 Vickers 等（2016）。
+
+近年来，学界对决策曲线分析的兴趣与实际应用迅速增长。原始论文被广泛引用，截至 2019 年 5 月在 Google Scholar 上的被引次数已超过 1000 次。\emph{JAMA}、\emph{BMJ}、\emph{Annals of Internal Medicine}、\emph{Journal of Clinical Oncology} 及 \emph{PLoS Medicine} 等多家期刊均曾发表述评推荐该方法（Vickers 等，2016；Fitzgerald 等，2015；Localio 与 Goodman，2012；Kerr 等，2016；Holmberg 与 Vickers，2013）。
+
+尽管如此，围绕决策曲线分析的误解与困惑依然普遍。例如，一位知名流行病学家曾坦言，全世界能讲清决策曲线含义的人屈指可数，他本人也并不清楚如何解读；学术会议上亦不乏报告人在展示决策曲线幻灯片时直言自己并未真正看懂的情形。
+
+本文提供一份循序渐进的决策曲线分析解读教程。每一步都推进一层理解：掌握其中任一步即可对已发表的决策曲线获得一定认识，掌握全部步骤则可形成完整把握。以往述评主要面向希望报告决策曲线分析的研究者，本文的主要读者则是希望看懂已发表决策曲线的阅读者。下文将借助个别患者情境（例如育有年幼子女、对癌症高度担忧的患者）辅助说明；这类情景仅作教学之用，后文将说明决策曲线属于研究工具，不直接用于临床诊疗。本文也不再讨论决策曲线的具体计算步骤或数学性质，相关内容可查阅方法学文献（Vickers 与 Elkin，2006；Vickers 等，2008；Baker 等，2009）及网站 \url{www.decisioncurveanalysis.org}。
+
+全文以前列腺癌活检研究作为主例。该主题已有多篇发表决策曲线分析的文献，例如一项比较两种预测模型的多中心研究（Nam 等，2011）。背景如下：接受前列腺特异性抗原（PSA）筛查的男性若 PSA 升高（例如达到 $3\ \mathrm{ng/mL}$ 及以上），通常会被建议行活检。然而，这类男性中仅有一小部分患有可从早期治疗获益的高级别癌；低级别癌属于过度诊断，而泌尿科医生自然也不愿对未患癌者实施活检。研究者试图寻找额外标志物，以在 PSA 升高的男性中预测高级别癌。基本设想是让 PSA 升高者接受二次检测，仅在结果提示侵袭性疾病高风险时才转诊活检。在本文假想研究中，高级别癌的患病率为 10\%。假设研究同时评价了一项二分类诊断试验（灵敏度 40\%，特异度 90\%）与一个基于多项标志物的统计预测模型（输出患病预测概率，曲线下面积 AUC 为 0.79）。我们按 Vickers 与 Elkin（2006）最初提出的方法绘制决策曲线，随后解答关于决策曲线的若干常见问题。
+
+\compsub{步骤 1}{获益越高越好}
+
+原文图 1 仅保留决策曲线分析最核心的要素：浅灰色实线代表预测模型，虚线代表诊断试验，另两条线分别代表“全部干预”（细黑线）与“全部不干预”（粗黑线）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{C16-orig-1.png}
+  \caption*{\textbf{原文图 1}\quad 以获益对偏好绘制的决策曲线}
+\end{figure}
+
+这里的“干预”取广义：既可以是药物或手术，也可涵盖生活方式建议、进一步诊断流程或后续监测。凡是经模型判为高风险、或诊断试验呈阳性的患者为改善健康或整体生活质量而考虑采取的措施，均属干预，具体内容取决于临床情境。在 PSA 升高男性的前列腺癌研究中，干预指前列腺活检；在感染研究中，干预可以是给予抗生素；在心脏病预防研究中，干预可以是服用他汀类药物；而在晚期癌症姑息手术研究中，若结局终点为 3 个月内死亡，目标则是避免对高风险患者实施手术，此时干预指“最佳支持治疗”。需要说明的是，提出决策曲线分析的原始论文以及许多实证研究习惯用“治疗”一词代替“干预”。
+
+决策曲线分析纳入“全部干预”与“全部不干预”两条曲线，因为这两者在许多情境下本身就是合理的临床策略（Hunink 等，2001；Pauker 与 Kassirer，1980）。以前列腺活检研究为例，不论诊断试验或预测模型结果如何，对所有 PSA 升高者一律活检便是一种合理策略；当代临床实践通常正是如此，PSA 超过某一界值的男性往往不经额外检测即直接活检。反过来，若研究对象是 PSA 偏低、常规临床中不予活检的男性，其中仍有少数患有高级别前列腺癌，研究者可能希望寻找合适试验加以识别，此时的参照策略便是“全部不干预”。
+
+在原文图 1 中，纵轴为获益，横轴为偏好。试验或模型的获益在于准确识别患病者与未患病者（本例中为高级别癌）。偏好反映医生针对特定患者对不同结局的重视程度，常在医患沟通之后形成。下文将进一步阐明偏好与获益的具体含义；在这一步，只需明白获益越高越好，且偏好因人而异。从图中可以直观看出，代表预测模型的浅灰色实线在相当宽的偏好范围内始终具有最高获益。由此可得，除极小一段低偏好区间外，依据该预测模型决定是否干预（即活检），其获益均高于全部活检、全部不活检，以及仅对诊断试验阳性者活检这三种替代策略。就该前列腺活检研究而言，依据该模型决定活检人选可带来更好的临床结局。
+
+\compsub{步骤 2}{偏好反映医生对患者不同结局的权衡}
+
+经过问诊与医患交流，面对某些患者，医生可能格外担心漏诊疾病；面对另一些患者，医生则更在意避免不必要的干预。不同医生的干预倾向亦有差异，有的偏保守，有的偏积极。原文图 1 中，代表偏好的横轴两端分别标为“我担心疾病”与“我担心活检”。在前列腺癌活检情境中，医生针对某位患者的偏好越靠横轴左侧，说明其认为漏诊高级别癌的危害远大于不必要活检的危害。例如，患者较年轻且有学龄子女，极力希望在可治愈阶段检出任何致命性癌症；此类患者显然属于“担心疾病”，对应较低的进一步诊断流程门槛。偏好越靠横轴右侧，说明医生越希望尽量避免活检；这可能对应排斥有创操作的患者，或面对高龄患者且对早期检出价值存疑的医生——他们“担心活检”，仅在患者风险极高时才选择活检。
+
+这一步使解读更进一步。从图中可见，除了落入“极度担心疾病”区间的医生（对他们而言，“全部干预”策略的获益反而略高）之外，预测模型的获益高于其余所有方案。这符合临床直觉：PSA 已升高且强烈希望尽早发现潜在致命癌症的患者，可能更愿意直接接受活检，而不愿依赖并非百分之百准确的二级模型或试验。
+
+\compsub{步骤 3}{偏好的单位是阈值概率}
+
+预测模型给出每位患者患高级别癌的预测概率。可以设想：若模型估计某患者风险为 1\%，医患双方都会同意无需活检；若风险为 99\%，医生则会建议活检且患者也会接受。风险为 2\% 与 98\% 时结论类似。如果不断从 2\% 向上、从 98\% 向下收拢，终会到达医生拿不准的临界点。例如，医生可能表示：“结合这位患者的健康状况以及对活检风险与检出癌症获益的权衡，在同类患者中，我最多愿意做 10 次活检来检出 1 例高级别癌。因此，若风险高于 10\% 我就实施活检；否则便密切监测，日后确有必要再行活检。”
+
+借助比值最容易看清偏好与阈值概率之间的联系。10\% 的风险对应 1:9 的比值，采用 10\% 的阈值概率意味着医生认为“漏诊 1 例高级别癌的危害是做 1 次不必要活检的 9 倍”（Vickers 等，2016）。这也可解读为\term{需检数}{number-needed-to-test}，即 10\% 的阈值对应需检数为 10。原文图 2 将横轴换成了阈值概率，并出于教学目的同时标出比值（正式报告决策曲线时通常略去比值）。借此可更精确地理解前一步关于“格外担心疾病者无法从模型获益”的结论：图中显示，只有在阈值概率低于 2\% 或 3\% 时才不应使用该模型。前列腺活检具有创伤性、疼痛且伴随脓毒症风险，如此之低的阈值在前列腺癌中并不现实；但在其他场景下（如皮肤癌活检，其风险与创伤小得多），这样低的阈值却可能合理。此外，图中曲线仅绘制至 20\%，因为权衡漏诊高级别前列腺癌的风险与活检危害后，我们认为任何医患要求风险超过 20\% 才接受活检均不合理。可见，合理阈值范围高度依赖具体临床情境；关于如何商定合理阈值范围，可参见 Vickers 等（2016）的详述。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{C16-orig-2.png}
+  \caption*{\textbf{原文图 2}\quad 以净获益对阈值概率绘制的决策曲线}
+\end{figure}
+
+\compsub{步骤 4}{获益实为净获益}
+
+原文图 2 同时标出了纵轴获益的正确单位，即“净获益”。“净获益”中的“净”与“净利润”（收入减支出）同义。假设一名葡萄酒进口商花 100 万欧元从法国购酒，再以 150 万美元售往美国，若汇率为 1 欧元兑换 1.25 美元，则净利润为美元收入（150 万）减去欧元支出（100 万）乘以汇率（1.25），等于 25 万美元。为简便起见，暂不计入交易风险以及耗时费力，这相当于未经任何交易便直接获得 25 万美元。在诊断情境中，“收入”是真阳性（如检出癌症），“支出”是假阳性（如不必要活检），其中的“汇率”即多少例假阳性相当于 1 例真阳性\footnote{译注：阈值为 10\% 时即 9 例。引言公式中乘在假阳性项上的权重 $w=p_t/(1-p_t)=1/9$ 是它的倒数。}。这一汇率取决于干预与结局的相对严重程度：若活检更安全（而非高风险），或癌症更具侵袭性（而非惰性），我们便愿意接受更多不必要活检以换取检出 1 例癌症。如前所述，汇率直接由阈值概率算得。另一项类比是卫生经济学中的净健康获益或净货币获益，两者均依赖支付意愿阈值来换算健康获益与经济成本（Stinnett 与 Mullahy，1998）。
+
+净获益的单位是真阳性。例如，净获益为 0.07 表示“目标人群中每 100 名患者获得 7 例真阳性”。如同前述葡萄酒商的净利润，0.07 的净获益等价于一种“每 100 名患者中仅识别出 7 人，且这 7 人全部患病”的策略。在前列腺活检例子中，净获益 0.07 等价于每 100 人中仅对 7 人活检且全部检出高级别肿瘤。同样与商业类比相似，25 万美元的净利润可由多种收入与支出组合产生，0.07 的净获益也可来自真阳性与假阳性的不同组合。
+
+\compsub{步骤 5}{净获益也可表示为减少的干预}
+
+在许多临床情境下，最常见的参照策略是“全部干预”，而非“全部不干预”。本文的前列腺癌示例正是如此，泌尿科医生常规对所有 PSA 升高者实施活检。在这类情境中，模型或试验的目标是减少不必要的干预，因此可将净获益改以真阴性而非真阳性为单位表示。原文图 3 展示了这类决策曲线：在 10\% 的风险阈值处，使用该预测模型等价于一种“每 100 名患者减少约 40 次不必要活检，且不漏检任何高级别癌患者”的策略。若参照策略为“全部干预”，建议将净获益表述为避免的不必要诊断操作或避免的不必要治疗。需要指出，换用这一表达方式并不会改变关于哪个模型或试验净获益最高的结论。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{C16-orig-3.png}
+  \caption*{\textbf{原文图 3}\quad 以减少干预对阈值概率绘制的决策曲线}
+\end{figure}
+
+\compsub{}{决策曲线解读的常见问题}
+
+\begin{enumerate}
+  \item \textbf{如果不知道阈值概率怎么办？}\quad 凡是将模型或试验用于临床决策，必然需要阈值概率。假设前列腺癌预测模型给出 40\% 的预测风险，但无人知晓这一风险算高还是算低、因而无法判断是否应当活检，那么该模型本身就无法用于决策；在此前提下，讨论是否用决策曲线分析这类决策分析技术去评价该模型便毫无意义。
+
+  \item \textbf{治疗效应如何纳入考量？}\quad 在绝大多数决策曲线中，治疗效应隐含于阈值概率之中。一般而言，治疗越有效，阈值概率越低：更大的治疗效应对应更低的阈值。在前列腺癌示例中，若确诊并治疗高级别癌能更大幅度延长患者期望寿命，则检出高级别癌的重要性更高，相应的概率阈值也就更低。再举一简例：考虑预测心肌梗死的决策曲线，高风险患者将接受预防性药物治疗。假设该药可使心脏事件的相对危险度降低 10\%，但同时带来 1\% 的严重不良反应（如卒中或消化道出血）绝对风险。若假定心脏事件与严重不良反应的危害相当，则支持用药的最低阈值概率为 10\%，因为 10\% 的基线风险经 10\% 相对危险度降低后，绝对风险降幅恰为 1\%，刚好抵消卒中风险的 1\% 增幅。若药物疗效更强，例如使相对危险度降低 20\%，则最低阈值概率降至 5\%。此外，某些模型预测的并非绝对风险，而是治疗获益（即预测“患者 X 的绝对风险可降低 2\%”，而非“患者 X 发生事件的绝对风险为 20\%”）；针对这类模型已有专门的决策曲线分析变体（Vickers 等，2007）。
+
+  \item \textbf{曲线之间相差多大才算足够？}\quad 按经典决策理论，无论获益幅度大小及是否具有统计显著性，均应选择期望效用最高的策略。因此从理论上讲，净获益哪怕略有提升也值得采纳。不过，简化的决策分析并未计入获取模型所需数据与落地实施的时间和麻烦。如果某模型需要通过具有不可忽视风险的有创操作获取变量，而它仅带来微小的净获益提升，临床上便不太可能采用。处理这一问题有两种思路。其一，按净获益原始论文（Vickers 与 Elkin，2006）的做法，在决策曲线中正式纳入模型或试验本身的危害：研究者先回答“若该试验或模型完全准确，我最多愿意让多少名患者接受该试验或模型以检出 1 例真实病例（如癌症）？”，该人数的倒数即为“检测危害”，直接从净获益中扣除。其二，考察净获益差值或减少的干预数，再作非正式的临床权衡；这一思路与“检测权衡”概念相关（Baker，2017）。以原文图 3 的数据为例，可以权衡：为避免 39 次活检，对 100 名患者计算预测模型是否值得？为比诊断试验多避免 5 次活检\footnote{译注：按引言的设定，阈值 10\% 处该诊断试验每 100 人可避免 27 次活检（与原文图 3 吻合），模型比它多避免 12 次，不是 5 次。}，改用预测模型是否值得？答案取决于模型与试验各自所需的信息来源，例如是否涉及有创、有害或昂贵的操作。
+
+  \item \textbf{决策曲线是否应当附带置信区间或 $P$ 值？}\quad 在经典决策理论中，统计显著性与置信区间并非核心概念。简要而言，决策者应先列出某一决策问题的全部合理备选方案——界定哪些方案“合理”时确实可能参考统计显著性；但一旦在合理方案间作出抉择，最理性的选择通常就是期望效用最高者，而不论差异是否具有统计显著性。不妨设想一个简单例子：某人急需赶回家赴约，有两条公交路线可选，恰好手头有两条路线耗时的历史数据。若两条路线平均耗时分别为 30 分钟与 35 分钟，且分布形状与方差相近，即便两者之差不具统计显著性、差值置信区间包含零，也应建议选择更快的那条路线。正因如此，已发表的决策曲线很少包含置信区间。在某些场景下（例如判断是否需要开展更多研究），置信区间可能有所助益，相关计算方法亦见于文献（Vickers 等，2008）。
+
+  \item \textbf{如果模型的 AUC 高于 0.50，它怎么可能有害？若甲模型的 AUC 高于乙模型，为何净获益反而更差？}\quad 净获益同时反映区分度（AUC）与校准（Van Calster 与 Vickers，2015）。举一简单例子：假设将前列腺癌模型的预测概率全部除以 10。这一变换丝毫不改变 AUC——预测风险较高的患者仍比预测风险较低者更可能患有高级别癌——却会严重损害临床价值：我们可能把真实风险为 40\% 的患者告知为仅 4\%，导致其放弃活检，进而造成漏诊侵袭性癌症的重大风险。
+
+  \item \textbf{为何必须与“全部干预”或“全部不干预”比较？}\quad 在许多临床场景下，不顾试验或模型结果而对全部患者干预或全部不干预，本身就是合理的临床策略。一项试验或模型必须在净获益上优于这两种默认策略，方具临床应用依据（Hunink 等，2001）。文献中不乏体现这一比较价值的事例，例如 Nam 等（2011）发现，一个前列腺活检预测模型因低估癌症风险，其净获益反而不如对所有高风险男性一律活检。
+
+  \item \textbf{决策曲线分析能否替代传统决策分析或成本-效果分析？}\quad 决策曲线分析只需设定极少参数（实际上只需设定合理阈值概率范围这一个参数），因而比完整决策分析快捷简便得多，但也隐含了简化假定。若决策曲线分析的结果非常明确（例如表明某模型毫无获益），便可能省去更复杂的决策分析；反之，若结果模棱两可，则可能需要开展完整列明各项获益、危害与成本参数的正式决策分析。
+
+  \item \textbf{能否用决策曲线选择最优阈值？}\quad 这是一种常见且根本性的误解。部分研究者会写出类似“模型在 30\%--40\% 区间表现更优，因此当模型预测概率高于 30\%--40\% 时患者应选择干预”的表述。这种说法颠倒了阈值概率与模型评价之间的逻辑关系。正确做法是：研究者应先权衡对患病者未予干预与对未患病者不必要干预的相对危害，确定临床上合理的阈值概率范围，再检验模型或试验在这一阈值范围内的净获益是否优于替代方案。
+
+  \item \textbf{如何在临床上使用决策曲线分析？}\quad 决策曲线分析并无超出新药临床试验中 $P$ 值与总体绝对风险降低之上的直接临床用法。在药物试验中，$P$ 值用于判断“药物有效”，总体绝对风险降低用于判断“获益大于危害”；一旦得出肯定结论，医生只需对具适应证的患者处方该药，而不必每次接诊都重新翻看试验结果。同理，决策曲线用于评价某模型或试验在临床上是否有益；若结果积极，医生即可在医患共同决策中对适用患者直接使用该模型或试验，而无需再回头查阅原始决策曲线。
+
+  \item \textbf{运用决策曲线结果并使用某项试验或模型前，是否必须先知道单个患者的阈值概率？}\quad 这并非决策曲线的预期用途。如果某模型或试验在整个合理阈值概率范围内始终具有最高净获益，那么不论具体患者偏好如何，显然均应使用该模型或试验。反之，若最优方案取决于具体阈值概率，通常的结论是该模型或试验的获益尚未证实，或仅在假定特定偏好范围的情境下有用。此时若需进一步分析，更正式的决策分析可从研究样本中测量个体偏好，并在偏好分布上对效用积分。
+\end{enumerate}
+
+\compsub{}{结论}
+
+限定 2017 年在 PubMed 检索“decision analysis”可得 311 篇文献，同等条件下检索“decision curve analysis”可得 95 篇。若非具备这种简便易行的分析工具，这些决策曲线论文中的绝大多数恐怕都不会采用决策分析方法；可见决策曲线分析显著推动了决策分析在医学文献中的应用。因此，增进对决策曲线分析的理解不仅本身富有价值，也将促进整个研究界对决策分析原则的认同。
+
+当研究者向我们反映“决策曲线分析难以理解”时，症结显然出在指标本身而非方法学——计算决策曲线只需极为初等的数学（Vickers 与 Elkin，2006），只是横纵两轴（阈值概率与净获益）对许多人而言仍是陌生概念。希望这份分步教程有助于读者准确解读决策曲线分析，使决策曲线背后的基本理念得到更广泛的理解。
+
+\compsub{要点摘译}{Vickers 等 2023：决策曲线分析中净获益的置信区间与假设检验}
+
+\textbf{研究问题。}\quad 近年多篇方法学论文提出净获益的自助法（bootstrap）或解析置信区间及假设检验方法（Vickers 等，2008；Zhang 等，2018；Marsh 等，2020；Pfeiffer 与 Gail，2020；Sande 等，2020），亦有述评建议向决策者呈现不确定性（Kerr 等，2019）。然而，这些文献均未说明置信区间或 $P$ 值如何在具体场景中改善临床决策，也缺乏附带置信区间后使解读明显改观的实证例证。Vickers 等（2023）据此剖析抽样变异、统计推断与决策分析原则的关系，指出对净获益套用假设检验通常有害，并提出处理不确定性的替代框架。
+
+\textbf{决策分析与假设检验的本质差异。}\quad 设某统计学家须乘公交车赶火车，市中心与跨城两条路线准点率分别为 70\% 与 67\%，风险差 3\%（95\% 置信区间 $-13\%$ 至 $7\%$，$P = 0.6$\footnote{译注：原文如此。区间中点为 $-3\%$，符号与风险差相反，应为 $-7\%$ 至 $13\%$。}）。传统假设检验无法拒绝原假设时可暂不下结论，但决策分析具有三项特征：（1）\emph{必须立即决策}，应选期望效用最高者而不论 $P$ 值大小；（2）\emph{差值幅度不设门槛}，因全部获益、危害与代价已折算至同一效用尺度，即便风险差仅 0.5\% 仍选更高者；（3）\emph{常涉及多方案并行比较}（全部干预、全部不干预及多个竞争模型），而假设检验的结论是二元的（拒绝或不拒绝原假设），95\% 置信区间也仅针对单个估计值或两个估计值之差。经典决策分析极少报告 $P$ 值（Claxton，1999），而是采用临界点法敏感性分析（如 Packer 等，2020 考察合并呼吸道感染的早产风险孕妇时，使用激素的重症监护室入住风险须从 22\% 升至 32\% 才逆转最优策略）或概率敏感性分析（Claxton 等，2005）。
+
+\textbf{假设检验的危害与样本量算例。}\quad 作者构造一项前列腺癌活检外部验证研究：活检人群高级别癌患病率 25\%，合理阈值概率范围 5\%--25\%，代表阈值 10\%，$n = 600$，模型 AUC $= 0.76$ 且校准近乎完美。在 10\% 阈值处，模型净获益为 0.1674，“全部活检”为 0.1574，折合净减少活检数为：
+\[
+  (0.1674 - 0.1574) \times \frac{1 - 0.1}{0.1} \times 100 = 9\ \text{（例 / 每 100 名患者）}.
+\]
+该模型按常规解读具有明确临床效用。但若为模型曲线添加 95\% 置信区间，下限会跌破“全部活检”曲线；样本量增至 $n = 1200$ 或 $n = 5000$ 仍如此，直至 $n = 20{,}000$ 时 10\% 阈值处才不再跨线（5\%--9\% 区间仍跨线）。此外，单曲线下限与“全部干预”点估计直接比较忽视了两条曲线共用抽样患病率所致的强相关性。即便改算净获益差值的 95\% 置信区间，$n = 600$ 时模型减“全部活检”的下限在 10\% 处仍为 $-0.0004$（$P = 0.058$），7.5\% 处为 $-0.008$（$P = 0.8$），仅 15\% 处为 $0.009$（$P = 0.0052$）。若要以合理效能检出统计显著性，10\% 阈值需 4--5 倍样本量，7.5\% 阈值需约 20 倍（$n = 12{,}000$），5\% 阈值即便 $n = 250{,}000$ 效能仍低；若比较两个差值为前述一半的竞争模型，10\%、7.5\% 与 5\% 阈值分别需 10,000--12,000、50,000 及数百万例样本。要求净获益统计显著会使研究难以实施，并延误有效模型的临床应用。
+
+\textbf{不确定性的定位、替代方法与前提。}\quad 作者将问题拆分为“当下如何决策”与“是否需进一步研究”：若模型在合理阈值范围内净获益点估计最高，即便差值 95\% 置信下限在部分阈值明显低于 0（提示潜在危害），当下仍应采用该模型，只是此时确需补充外部验证以降低不确定性；反之，若下限全程大于 0，或仅轻微跨 0（即便个别阈值 $P \ge 0.05$），均不宜机械呼吁更多研究，以免浪费科研资源。量化进一步研究价值应优先考虑\term{信息价值分析}{value of information analysis}（Claxton 与 Sculpher，2006），例如基于\term{完美信息期望价值}{expected value of perfect information, EVPI} 比较当前模型与真实系数理想模型的净获益（开发阶段见 Sadatsafavi 等，2022；外部验证推广见 Sadatsafavi 等，2023）。更简便的做法是估计模型成为最优策略的\term{获益概率}{probability of benefit}（对应成本-效果可接受曲线、随机排行榜与选择概率函数；Fenwick 等，2001；Koffijberg 等，2012；Pepe 等，2003），或对多中心验证数据作贝叶斯随机效应 meta 分析以估计模型在新场景占优的概率——即便可信区间与预测区间宽大重叠，该概率仍可接近 1（Wynants 等，2018）。需要强调的是，候选模型在进入决策曲线分析前仍须具备可靠统计证据（如多数预测因子与结局显著关联、$c$ 指数 95\% 置信区间不含 0.5），以防基于噪声变量的过拟合模型产生虚假有利曲线（Babyak，2004）；且附录指出，曲线占优后是否落地还须统筹考量费用、社会成本、资源约束、既有模型、重复验证、工作流衔接及对本地与少数群体的适用性。
+
+\begin{supfig}{比较两种策略，应看净获益之差的区间}
+\supgraphic[0.94]{C16-nb-interval.pdf}
+仿照 Vickers 等（2023）的情景模拟：患病率 25\%、AUC 0.76、完全校准、阈值概率 10\%；竖线为重复抽样所得的 95\% 区间。图 A 中模型与“全部活检”的区间大幅重叠，样本量 20\,000 时仍未完全分开，但两者来自同一批患者，同高同低（相关系数约 0.97）。图 B 改看差值，区间窄得多：$n=600$ 时下限略低于 0，而模型更优的概率已达 96\%。决策总要二选一，此时选净获益较高的模型是合理的；区间宽只说明值得再收集数据，不构成“按兵不动”的理由。
+\end{supfig}
+
+\compsub{}{参考文献}
+
+\begin{comprefs}
+  \item Babyak MA. What you see may not be what you get: a brief, nontechnical introduction to overfitting in regression-type models. \emph{Psychosom Med}. 2004;66:411--421. doi: \nolinkurl{10.1097/01.psy.0000127692.23278.a9}
+  \item Baker SG. The summary test tradeoff: a new measure of the value of an additional risk prediction marker. \emph{Stat Med}. 2017;36(28):4491--4494. doi: \nolinkurl{10.1002/sim.7132}
+  \item Baker SG, Cook NR, Vickers A, Kramer BS. Using relative utility curves to evaluate risk prediction. \emph{J R Stat Soc Ser A Stat Soc}. 2009;172(4):729--748. doi: \nolinkurl{10.1111/j.1467-985X.2009.00592.x}
+  \item Claxton K. The irrelevance of inference: a decision-making approach to the stochastic evaluation of health care technologies. \emph{J Health Econ}. 1999;18:341--364. doi: \nolinkurl{10.1016/s0167-6296(98)00039-3}
+  \item Claxton K, Sculpher M, McCabe C, Briggs A, Akehurst R, Buxton M, Brazier J, O'Hagan T. Probabilistic sensitivity analysis for NICE technology assessment: not an optional extra. \emph{Health Econ}. 2005;14:339--347. doi: \nolinkurl{10.1002/hec.985}
+  \item Claxton KP, Sculpher MJ. Using value of information analysis to prioritise health research: some lessons from recent UK experience. \emph{Pharmacoeconomics}. 2006;24:1055--1068. doi: \nolinkurl{10.2165/00019053-200624110-00003}
+  \item Fenwick E, Claxton K, Sculpher M. Representing uncertainty: the role of cost-effectiveness acceptability curves. \emph{Health Econ}. 2001;10:779--787. doi: \nolinkurl{10.1002/hec.635}
+  \item Fitzgerald M, Saville BR, Lewis RJ. Decision curve analysis. \emph{JAMA}. 2015;313(4):409--410. doi: \nolinkurl{10.1001/jama.2015.37}
+  \item Holmberg L, Vickers A. Evaluation of prediction models for decision-making: beyond calibration and discrimination. \emph{PLoS Med}. 2013;10(7):e1001491. doi: \nolinkurl{10.1371/journal.pmed.1001491}
+  \item Hunink M, Glasziou P, Siegel J, Weeks J, Pliskin J, Elstein A, Weinstein MC. \emph{Decision making in health and medicine: integrating evidence and values}. Cambridge: Cambridge University Press; 2001.
+  \item Kerr KF, Brown MD, Zhu K, Janes H. Assessing the clinical impact of risk prediction models with decision curves: guidance for correct interpretation and appropriate use. \emph{J Clin Oncol}. 2016;34(21):2534--2540. doi: \nolinkurl{10.1200/JCO.2015.65.5654}
+  \item Kerr KF, Marsh TL, Janes H. The importance of uncertainty and opt-in v. opt-out: best practices for decision curve analysis. \emph{Med Decis Making}. 2019;39:491--492. doi: \nolinkurl{10.1177/0272989X19849436}
+  \item Koffijberg H, de Wit GA, Feenstra TL. Communicating uncertainty in economic evaluations: verifying optimal strategies. \emph{Med Decis Making}. 2012;32:477--487. doi: \nolinkurl{10.1177/0272989X12436725}
+  \item Localio AR, Goodman S. Beyond the usual prediction accuracy metrics: reporting results for clinical decision making. \emph{Ann Intern Med}. 2012;157(4):294--295. doi: \nolinkurl{10.7326/0003-4819-157-4-201208210-00014}
+  \item Marsh TL, Janes H, Pepe MS. Statistical inference for net benefit measures in biomarker validation studies. \emph{Biometrics}. 2020;76:843--852. doi: \nolinkurl{10.1111/biom.13190}
+  \item Nam RK, Kattan MW, Chin JL, Trachtenberg J, Singal R, Rendon R, Klotz LH, Sugar L, Sherman C, Izawa J, et al. Prospective multi-institutional study evaluating the performance of prostate cancer risk calculators. \emph{J Clin Oncol}. 2011;29(22):2959--2964. doi: \nolinkurl{10.1200/JCO.2010.32.6371}
+  \item Packer CH, Zhou CG, Hersh AR, Allen AJ, Hermesch AC, Caughey AB. Antenatal corticosteroids for pregnant women at high risk of preterm delivery with COVID-19 infection: a decision analysis. \emph{Am J Perinatol}. 2020;37:1015--1021. doi: \nolinkurl{10.1055/s-0040-1713145}
+  \item Pauker SG, Kassirer JP. The threshold approach to clinical decision making. \emph{N Engl J Med}. 1980;302(20):1109--1117. doi: \nolinkurl{10.1056/NEJM198005153022003}
+  \item Pepe MS, Longton G, Anderson GL, Schummer M. Selecting differentially expressed genes from microarray experiments. \emph{Biometrics}. 2003;59:133--142. doi: \nolinkurl{10.1111/1541-0420.00016}
+  \item Pfeiffer RM, Gail MH. Estimating the decision curve and its precision from three study designs. \emph{Biom J}. 2020;62:764--776. doi: \nolinkurl{10.1002/bimj.201800240}
+  \item Sadatsafavi M, Yoon Lee T, Gustafson P. Uncertainty and the value of information in risk prediction modeling. \emph{Med Decis Making}. 2022;42(5):661--671. doi: \nolinkurl{10.1177/0272989X221078789}
+  \item Sadatsafavi M, Lee TY, Wynants L, Vickers A, Gustafson P. Value-of-information analysis for external validation of risk prediction models. \emph{Med Decis Making}. 2023;43(5):564--575. doi: \nolinkurl{10.1177/0272989X231178317}
+  \item Sande SZ, Li J, D'Agostino R, Yin Wong T, Cheng CY. Statistical inference for decision curve analysis, with applications to cataract diagnosis. \emph{Stat Med}. 2020;39:2980--3002. doi: \nolinkurl{10.1002/sim.8588}
+  \item Stinnett AA, Mullahy J. Net health benefits: a new framework for the analysis of uncertainty in cost-effectiveness analysis. \emph{Med Decis Making}. 1998;18(2 Suppl):S68--S80. doi: \nolinkurl{10.1177/0272989X98018002S09}
+  \item Van Calster B, Vickers AJ. Calibration of risk prediction models: impact on decision-analytic performance. \emph{Med Decis Making}. 2015;35(2):162--169. doi: \nolinkurl{10.1177/0272989X14547233}
+  \item Vickers AJ, Cronin AM, Elkin EB, Gonen M. Extensions to decision curve analysis, a novel method for evaluating diagnostic tests, prediction models and molecular markers. \emph{BMC Med Inform Decis Mak}. 2008;8:53. doi: \nolinkurl{10.1186/1472-6947-8-53}
+  \item Vickers AJ, Elkin EB. Decision curve analysis: a novel method for evaluating prediction models. \emph{Med Decis Making}. 2006;26(6):565--574. doi: \nolinkurl{10.1177/0272989X06295361}
+  \item Vickers AJ, Kattan MW, Daniel S. Method for evaluating prediction models that apply the results of randomized trials to individual patients. \emph{Trials}. 2007;8:14. doi: \nolinkurl{10.1186/1745-6215-8-14}
+  \item Vickers AJ, Van Calster B, Steyerberg EW. Net benefit approaches to the evaluation of prediction models, molecular markers, and diagnostic tests. \emph{BMJ}. 2016;352:i6. doi: \nolinkurl{10.1136/bmj.i6}
+  \item Vickers AJ, van Calster B, Steyerberg EW. A simple, step-by-step guide to interpreting decision curve analysis. \emph{Diagn Progn Res}. 2019;3:18. doi: \nolinkurl{10.1186/s41512-019-0064-7}
+  \item Vickers AJ, Van Calster B, Wynants L, Steyerberg EW. Decision curve analysis: confidence intervals and hypothesis testing for net benefit. \emph{Diagn Progn Res}. 2023;7(1):11. doi: 10.1186/s41512-023-00148-y (Correction: \emph{Diagn Progn Res}. 2025;9(1):8. doi: \nolinkurl{10.1186/s41512-025-00188-6)}
+  \item Wynants L, Riley RD, Timmerman D, Van Calster B. Random-effects meta-analysis of the clinical utility of tests and prediction models. \emph{Stat Med}. 2018;37:2034--2052. doi: \nolinkurl{10.1002/sim.7653}
+  \item Zhang Z, Rousson V, Lee WC, Ferdynus C, Chen M, Qian X, Guo Y. Decision curve analysis: a technical note. \emph{Ann Transl Med}. 2018;6:308. doi: \nolinkurl{10.21037/atm.2018.07.02}
+\end{comprefs}

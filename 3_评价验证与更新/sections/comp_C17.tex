@@ -1,0 +1,481 @@
+\compstart{Collins 等 2024}{临床预测模型的评价（一）：从开发到外部验证}{Evaluation of clinical prediction models (part 1): from development to external validation}
+
+\begin{supnote}[导读]
+这是 \emph{BMJ} 临床预测模型评价系列的第 1 篇，总结从模型开发到外部验证的评价思路，着重纠正两种常见做法：开发时随机拆分数据，以及把一次验证当作模型永久有效的证明。
+\begin{itemize}
+  \item \textbf{对应主线}：17.1 节（内部与外部效度）、17.2.1--17.2.4 节（表观验证、样本拆分、交叉验证、自助法）和 17.3 节（外部验证）。新内容是大样本下几种验证方法的对比、内部--外部交叉验证的操作步骤和亚组公平性检查（详见第 31 章）。
+  \item \textbf{记号与术语}：“个体参与者数据（IPD）”即原书的“个体患者数据”；“群”泛指中心、地区或研究。二分类结局用 $c$ 统计量，生存结局用 $c$ 指数。
+  \item \textbf{阅读顺序}：先看原文表 1 和原文图 3，体会样本量怎样影响各种内部验证方法的偏倚与波动，再看内部--外部交叉验证与外部验证两节。
+\end{itemize}
+\end{supnote}
+
+临床上针对个体的医疗决策通常以风险或概率为依据（van Smeden 等，2021）。无论所要估计的概率是某一结局或疾病当前存在的概率（诊断），还是某一结局在未来发生的概率（预后），都需要明确这些概率如何估计以及是否准确。临床预测模型依据多项预测因子（如年龄、家族史、症状、血压）估计个体的结局风险，例如用于估计急性 COVID-19 患者临床恶化风险的 ISARIC 4C 模型（Gupta 等，2021），以及用于估计早期乳腺癌女性术后 5 年总生存和乳腺癌特异生存概率的 PREDICT 模型（Wishart 等，2010）。预测连续结局（如儿童及青少年脂肪量）的模型同样可以辅助临床决策（Hudda 等，2019），但本文聚焦于风险估计。随着数据获取日趋便利、发表压力增大，以及人工智能与机器学习方法（如深度学习和随机森林）兴起（Christodoulou 等，2019），预测模型的开发数量激增：慢性阻塞性肺疾病（COPD）预后模型已逾 400 个（Bellou 等，2019），心血管疾病预测模型逾 300 个（Damen 等，2016），COVID-19 预后模型更逾 600 个（Wynants 等，2020）。
+
+尽管模型层出不穷，真正进入常规临床实践的却寥寥无几，原因包括研究设计与分析缺陷（如样本量不足、过拟合）、报告不完整以及与临床决策缺乏清晰衔接。归根结底，多数研究未能对模型在具代表性的目标总体和临床场景中的预测性能作出公平而有意义的评价，因而难以判断模型是否具备潜在效用、是否已具备进入下一阶段评价（如干预研究或成本-效果研究）的条件，抑或需要更新（如再校准）。为此，本系列三篇文章系统阐述预测模型评价的理念与实施方法：本文阐述评价的理据以及从模型开发阶段的内部验证到新数据上的外部验证的各类策略；第二篇（Riley 等，2024a）与第三篇（Riley 等，2024b）分别讨论外部验证的研究设计与性能指标以及样本量要求。下文先界定全文涉及的核心术语：
+
+\begin{itemize}
+  \item \textbf{校准}（calibration）：观测结局与模型估计风险之间的一致程度。校准应借助校准图作视觉评估，横轴为估计风险，纵轴为观测结局，并基于个体数据拟合平滑灵活校准曲线；同时可用校准斜率（理想值为 1）和整体校准（理想值为 0）作定量刻画。
+  \item \textbf{整体校准}（calibration-in-the-large）：评估均值（整体）校准，通过比较平均预测结局数与平均观测结局数，量化风险的系统性高估或低估。
+  \item \textbf{校准斜率}（calibration slope）：量化模型估计风险的离散范围相对于观测结局的匹配程度。斜率 $< 1$ 提示估计风险过于极端（高危个体偏高、低危个体偏低）；斜率 $> 1$ 提示估计风险范围过窄。
+  \item \textbf{区分度}（discrimination）：评估模型预测值区分发生结局者与未发生结局者的能力。二分类结局通常用 $c$ 统计量（有时称 AUC 或 ROC 曲线下面积，AUROC）量化，事件发生时间结局用 $c$ 指数（$c$ index）量化。取值为 $0.5$ 表示模型不优于抛硬币，取值为 $1$ 表示完美区分（所有发生结局者的估计风险均高于未发生结局者）。何种 $c$ 统计量取值算作良好取决于具体临床语境。
+  \item \textbf{过拟合}（overfitting）：预测模型拟合了开发数据中无关紧要的偶然特征，以致在新数据中性能显著下降，典型表现为校准不良且校准斜率小于 $1$。
+  \item \textbf{参数调节}（parameter tuning）：为特定建模策略寻找最优参数设置的过程。
+  \item \textbf{收缩}（shrinkage）：通过将预测因子效应向零收缩、主动引入一定偏倚来对抗过拟合的方法。
+\end{itemize}
+
+\compsub{}{为什么需要评价预测模型}
+
+在模型开发（训练）阶段，研究设计与数据分析决策都会影响模型在目标总体新数据中的预测性能。模型在开发数据集中往往显得表现优异，但一旦置于独立数据集中评价——即便来自同一总体——性能也常常大幅下降，准确度明显降低。由此带来的下游后果是模型效用减弱，甚至可能对患者造成危害，包括加剧医疗服务供给或后续健康结局的不平等。因此，模型开发完成后必须对其性能开展有意义的评价。
+
+对预测模型性能的评价通常称为“验证”（Justice 等，1999）。但“验证”一词定义模糊、用法不一（Kim 等，2020），容易给人以模型已达到某种预设统计或临床效用标准的错觉，甚至被误解为获准投入临床使用的凭证。事实上，许多历经某种形式验证的模型依然表现不佳，要么区分度明显下降，要么（更常见地）出现校准不良。况且，判断何种程度的预测性能属于“不充分”（例如校准不良达到何种程度才算表现差）本身带有主观性；许多验证研究的样本量也过小，导致性能估计精密度不足（Riley 等，2024b）。因此，仅因开展过一项冠以“验证”之名的研究便称模型“已验证”或“有效”，既无助益又具误导性。模型性能在不同目标总体（Sperrin 等，2022）、不同时期或不同地点（如不同中心或国家）之间出现变异本属意料之中（Riley 等，2016），因此一个模型既不可能、也不应被期望证明“永远有效”（Van Calster 等，2023）。
+
+具体选择何种验证方式，取决于研究问题与已有数据的可用情况。无论采取何种开发策略，评价环节均不可或缺：凡开发新预测模型的研究，均须评估其在目标总体、临床场景与关注结局上的预测性能。下文按从内部验证到外部验证的脉络展开阐述。
+
+\compsub{}{模型开发阶段的评价：内部验证方法}
+
+在模型开发阶段，研究者须结合可用数据的结构（如多数据集、多中心）与样本量，决定如何充分加以利用，从而以无偏、公平且富含信息的方式同时完成建模与性能评价。利用与模型开发相同的数据（或数据源）开展的评价称为内部验证。例如，TRIPOD 报告规范明确要求报告模型类型、全部建模步骤（含预测因子选择）及内部验证方法（Collins 等，2015；Moons 等，2015）。
+
+常用的内部验证方法基于数据拆分（部分数据用于开发，余下数据用于评价）或重抽样（如 $k$ 折交叉验证或自助法，见原文表 1）。对于超大规模数据集且建模过程计算开销极大（如涉及参数调节）的情形，内部验证方法的选择有时需要兼顾可行性；然而部分方法效率低下、信息匮乏，尤其在样本量较小时容易导致偏倚、不精确且偏乐观的估计，进而引出误导性结论。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{原文表 1}\quad 评价模型性能的不同方法}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.05}
+  \begin{tabular}{p{0.15\linewidth}p{0.34\linewidth}p{0.43\linewidth}}
+    \toprule
+    验证类型 & 说明 & 评注 \\
+    \midrule
+    表观性能 & 在用于开发模型的同一数据集中评价模型性能。 & 中小样本下（Riley 等，2024b）表观性能偏乐观（向上偏倚）。随样本量增大，乐观度逐渐减小；极大样本下几乎不存在可察觉的乐观度，表观性能无偏。 \\
+    \addlinespace[1.5pt]
+    内部验证 & 估计模型在开发数据来源潜在总体中的性能。 & TRIPOD 报告规范（条目 10b）的最低要求之一，即开发研究应对模型在拟应用总体中作内部验证。常用方法包括数据拆分、各类 $k$ 折交叉验证及自助法。 \\
+    \addlinespace[1.5pt]
+    样本拆分验证 & 将数据（通常随机）分为两部分：一部分开发模型，另一部分评价模型性能。 & 通常不推荐。中小样本下拆分会导致开发集不足（增大过拟合风险）且测试集不足以可靠评价性能；大样本下过拟合风险本就很低，验证集并不能提供新信息。随机拆分还存在反复窥视直至结果满意的风险。 \\
+    \addlinespace[1.5pt]
+    $k$ 折交叉验证 & 将数据分为 $k$ 组，以 $k - 1$ 组构建临时模型（重复全数据建模的全部步骤）并在留出组上评价；重复 $k$ 次，每次留出不同组，取 $k$ 个性能指标的均值（或中位数）作为模型性能估计。 & 全部可用数据均用于开发模型，再经 $k$ 折交叉验证（或重复 $k$ 折交叉验证）获得模型在拟应用潜在总体中的无偏或近似无偏性能估计。当建模流程同时包含缺失数据处理与非线性项选择（如限制性立方样条或分数多项式）时，实施复杂度将显著增加。 \\
+    \addlinespace[1.5pt]
+    自助法 & 通过从原始数据有放回随机抽样构造自助样本。在增强自助法中，在每个自助样本上重演全数据建模步骤并分别在自助样本与原始数据上评价性能，两者之差即为乐观度；多次重复取平均乐观度，再从表观性能中扣除。 & 同 $k$ 折交叉验证：全部可用数据用于建模，借自助法获得潜在总体中的无偏或近似无偏性能估计；同时涉及缺失数据与非线性项选择时实施复杂度同样显著增加。 \\
+    \addlinespace[1.5pt]
+    内部--外部交叉验证 & 考察模型性能跨群（如 IPD-MA 中的各项研究，或医院、全科诊所等中心）的异质性。类似 $k$ 折交叉验证，每次留出一个群，用其余群建模并在留出群上测试，轮流使每个群充当测试集。 & 全部可用数据用于构建最终模型，IECV 用于评估跨群性能异质性，还可识别模型表现不佳的群并探究原因，必要时可剔除该群重新建模。 \\
+    \addlinespace[1.5pt]
+    外部验证 & 在不同于开发数据集的另一份数据中估计模型性能。新数据可来自相同或相似总体与场景（评估可重复性），也可来自不同总体与场景（评估可迁移性），或跨多个相关总体与场景评价（评估可推广性；Sperrin 等，2022）。 & 模型开发阶段做外部验证并非对可用数据的高效利用，不应仅为迎合过度苛求的审稿或编辑意见而匆忙实施。外部验证应在后续研究中采用具目标总体代表性的新数据开展；仅凭手头方便数据往往信息有限且具误导性。也可刻意在不同人群（如成人模型用于儿童；Toll 等，2008）或不同预测因子／结局定义（如 1 年结局模型用于 2 年结局）下检验性能。 \\
+    \addlinespace[1.5pt]
+    时间验证 & 在相同或相似场景的不同时期数据中评价既有预测模型性能。 & 模型开发阶段很少有用，应予避免；但了解研究期内模型性能是否随时间变化（尤其是否退化）并加以校正颇具价值。 \\
+    \addlinespace[1.5pt]
+    地理或空间验证 & 在不同中心收集的适切总体数据中评价既有预测模型性能。 & 模型开发阶段很少有用，尤其当全部数据可用于建模并通过 IECV 考察中心间异质性时。若数据极大、计算负担过重，留出一个群（如某中心或国家）可作为务实折中。 \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip
+  {\footnotesize\raggedright 注：IECV = 内部--外部交叉验证；IPD-MA = 个体参与者数据 meta 分析。\par}
+\end{table}
+
+\paragraph{表观性能}
+最简单的做法是用全部可用数据开发预测模型，并直接在同一数据集中评价其性能（即表观性能）。当模型复杂度和预测因子数（待估模型参数数）相对于数据集中的事件数较大时，极易发生过拟合（Riley 等，2020），此时表观性能通常偏乐观——模型应用于新数据时，即使来自同一总体，性能也往往大幅滑坡。样本量越小时，表观性能的乐观度与不确定性越大；随着开发样本量增大，乐观度与不确定性逐步减小，但在多数医学研究数据集中仍存在不可忽略的乐观度（Riley 等，2019，2020）。
+
+以 CRASH-2 临床试验数据（$n = 20\,207$，28 天内死亡 $3089$ 例；Shakur 等，2010）为例，构建预测创伤后 28 天院内死亡率\footnote{译注：原文此处误写为急性心肌梗死患者；CRASH-2 试验的对象是严重出血的创伤患者。}的 logistic 回归模型，纳入 14 个预测因子：4 个临床预测因子（年龄、性别、收缩压与 Glasgow 昏迷评分）及 10 个噪声预测因子（与结局真实无关）。将开发样本量设定在 $200$--$10\,000$ 之间，从 CRASH-2 全集中有放回重抽样生成 500 份子集分别拟合模型并计算表观 $c$ 统计量，再与全集大样本性能 $c_{\text{large}} = 0.815$ 比较。在小样本情形下，表观 $c$ 统计量不仅系统高估，而且变异极大，波动范围从约 $0.7$ 直至接近 $1$；随着样本量增大，这种变异性迅速收敛，在极大样本下乐观度趋近于零，表观性能成为全集真实性能的良好估计。
+
+\paragraph{随机拆分}
+将数据集随机拆分常被误视为方法学优势，实则不然。作者也常将拆分得到的两份数据称为“独立”数据集；尽管患者互不重叠，两份数据显然出自同一数据集与同一数据源，称其“独立”实为误称。
+
+随机拆分把原本可能本就不够大的数据集割裂为两份更小的数据集（Steyerberg，2018）：开发集过小会增大过拟合风险、产出不可靠的模型（Riley 等，2019，2020；van Smeden 等，2016，2019），而测试集过小则无法可靠、精确地估计模型性能，造成宝贵信息的明显浪费（Snell 等，2021；Archer 等，2021；Riley 等，2022，2024b）。原文图 3 沿用前述 CRASH-2 的 14 预测因子模型（预测创伤后 28 天死亡率），展示了 500 次 70\% 开发、30\% 测试的随机拆分结果（例如总样本量 $n = 200$ 时，140 例用于开发、60 例用于评价）。在小样本下，样本拆分法既低效又无益：开发集表观 $c$ 统计量相对于大样本性能明显高估且波动大，而测试集验证所得 $c$ 统计量又显著偏低、变异性极大，反映出开发集样本过小造成的过拟合。若分配给测试集的比例更低（如 90:10 拆分），测试集性能的变异性还会进一步放大。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.95]{C17-orig-1.png}
+  \caption*{\textbf{原文图 3}\quad 随模型开发研究样本量增大，预测创伤后 28 天院内死亡率模型的表观性能与内部验证（样本拆分及自助法）性能相对于大样本性能的变异性与高估程度。$\hat{c}$ 表示性能估计值，$c_{\text{large}}$ 表示模型在 CRASH-2 全部总体（$n = 20\,207$）中的性能。红线表示各样本量、各方法下 $\hat{c} - c_{\text{large}}$ 的均值；图中加入抖动以便展示。Split sample (apparent, 70\%) 表示用 70\% 可用数据开发模型并在同一数据中评价表观性能；Split sample (validation, 30\%) 表示用 70\% 数据所建模型在余下 30\% 数据中的性能。$\hat{c} - c_{\text{large}} = 0$ 表示无系统高估或低估。}
+\end{figure}
+
+随着样本量增大，样本拆分的表观性能与测试性能之差不断缩小，在极大样本下微乎其微。因此，数据拆分并无必要：样本量很大时，直接用全数据开发并报告表观性能已足够；样本量较小时，则应使用自助法等重抽样内部验证方法。这一结论早在二十余年前就已在方法学文献中阐明（Steyerberg 等，2001），却尚未在主流生物医学与机器学习文献中得到充分贯彻。
+
+当模型复杂度极高（如深度学习）致使全集重抽样计算不可行，或两份及以上电子健康记录数据库因本地数据共享限制无法合并时，样本拆分有时难以避免。在这些情形下，开发集与测试集均须具备极大样本量，否则模型可能高度不稳定且测试性能不可靠；小样本引发的担忧可借助不稳定性图和不确定性指标加以揭示（Riley 与 Collins，2023）。除效率低下与不稳定性加剧外，随机拆分还埋下多次窥视与粉饰解读（spin）的隐患：一旦测试集表现不佳，研究者可能忍不住反复重新拆分直至获得满意结果，其性质等同于 $P$ 值操纵（$P$ hacking），从而误导读者高估模型性能。
+
+\paragraph{重抽样方法：自助法与 $k$ 折交叉验证}
+与样本拆分法仅评价单一特定模型不同，自助法（bootstrap）评价的是整个建模过程本身（包括预测因子选择、缺失值插补与回归系数估计），并估计在现有样本量下采用该建模流程时预期产生的过拟合乐观度（Harrell 等，1996）。随后利用这一乐观度估计，得到模型在开发数据所代表总体中未来性能（如 $c$ 统计量、校准斜率）的稳定且近似无偏的估计（Steyerberg 等，2001）。整个流程从利用全部数据构建预测模型并计算表观性能开始，再用增强自助法估计并校正模型性能与回归系数中的乐观度，具体步骤如下：
+\begin{enumerate}[label=\arabic*.]
+  \item 利用全部原始数据开发预测模型，并计算其表观性能。
+  \item 从原始数据中有放回地随机抽样，生成一份与原始数据样本量相同的自助样本。
+  \item 在该自助样本上开发一个自助模型（完整重复步骤 1 中的全部建模与预测因子选择方法），并分别测定两项指标：该模型在自助样本上的表观性能（自助性能），以及该模型在原始数据中的性能（测试性能）。
+  \item 计算乐观度，即自助性能与测试性能之差。
+  \item 将步骤 2 至步骤 4 重复多次（例如 500 次）。
+  \item 对步骤 5 得到的全部乐观度估计求平均。
+  \item 从步骤 1 得到的表观性能中减去步骤 6 的平均乐观度，得到性能的乐观度校正估计值。
+\end{enumerate}
+
+此外，还可以报告各自助样本间乐观度校正估计值的变异性，以展示模型的稳定性（Martin 等，2021）。步骤 3 生成的各个自助模型彼此不同，也不同于全数据开发的最终模型，但这些自助模型仅用于性能评价，而不用于个体风险预测。Steyerberg 等（2003）表明，少至 200 次自助重复即可较精确地估计预期乐观度且抽样变异很小；凭借现代算力，通常建议至少做 500 次自助重复。该流程的另一项附加益处在于，乐观度校正后的校准斜率可直接用作收缩因子，乘以原始回归系数（预测因子效应），以校正模型过拟合（Harrell 等，1996；Steyerberg，2019；Harrell，2015）。
+
+原文图 3 表明，利用全部可用数据建模并借助自助法估计乐观度校正性能，是一种高效的内部验证方法，所得估计最接近大样本真实性能（优于样本拆分法；Steyerberg 等，2001）。对于超大规模数据集，自助法的计算负担可能过高，但此时全集表观性能本身已能很好地近似模型在潜在大样本中的真实性能，自助法的额外增益甚微。
+
+另一种重抽样方法是 $k$ 折交叉验证，其表现通常与自助法相近（Steyerberg 等，2001）。与自助法一样，全部可用数据既用于建模，也用于评价模型性能。$k$ 折交叉验证可视为样本拆分法的延伸，显著降低了性能估计的偏倚与变异性。其操作过程是将数据随机划分为 $k$ 个等规模组；用其中 $k - 1$ 组开发模型（重复全数据建模步骤），在余下 1 组上评价性能（如 $c$ 统计量）；该过程重复 $k$ 次，每次留出不同的一组作为测试集；最后取 $k$ 次迭代性能的均值作为模型性能估计。实践中 $k$ 通常取 5 或 10，应避免挑选使结果最好看的 $k$ 值。重复 $k$ 折交叉验证（将 $k$ 折交叉验证执行多轮并对结果取平均）通常进一步优于单次 $k$ 折交叉验证。
+
+\paragraph{模型开发阶段的非随机拆分}
+除随机拆分外，非随机拆分常按时间划分（时间验证）或按地点划分（地理或空间验证；Austin 等，2016）。然而，这类做法丧失了在建模阶段探索并纳入时间与地点特征以解释结局变异的机会。
+
+在时间验证中，一段时期的数据用于开发模型，另一不重叠时期的数据用于评价性能。这一做法面临两难：若以较早期数据建模，模型可能不再反映当前患者特征（预测因子与结局）与现行医疗实践；反之，若以较近期数据建模，留作评价的早期数据只能反映模型在历史队列中的准确度。两种选择均不理想，因而在模型开发阶段不推荐采用时间拆分。例如，外科技术随时间进步使手术存活患者比例上升（Hickey 等，2013），结局发生率下降，进而导致模型校准退化。针对此类时间变化，应考虑持续更新模型或动态预测模型以防范校准漂移（Jenkins 等，2021），或采用时间再校准——在全数据上估计预测因子效应，而在最近时间窗口内估计基线风险（Booth 等，2020）。
+
+在地理或空间验证中，一个地区（或医院、中心）的数据用于开发，另一地区的数据用于评价。与前述数据拆分同理，绝大多数情形下拆分并无实质收益，反而错失了汇总全部数据以开发更具推广性模型的机会。仅当数据涵盖众多地区或中心、观测数与事件数极大且计算负担阻碍 $k$ 折交叉验证或自助法时，留出个别地区或中心作评价才不致造成太大损失（Hippisley-Cox 等，2008）。与随机拆分一样，必须杜绝按不同时间段、长度或中心反复尝试拆分直至结果满意的做法；若确需拆分，应只拆一次，且确保开发集与验证集样本量均充分。
+
+\compsub{}{模型开发阶段的评价：内部--外部交叉验证}
+
+来自大型电子健康记录数据库、多中心研究或多项研究个体参与者数据（IPD）的聚集数据正日益广泛地用于预测模型研究（Riley 等，2016，2021）。面对这类数据，研究者往往倾向于做某种地理或空间拆分，但内部--外部交叉验证（IECV）是更高效、信息量更丰富的替代策略（Royston 等，2004；Debray 等，2013；Steyerberg 与 Harrell，2016；Takada 等，2021），能够系统考察模型性能的异质性与可推广性。
+
+内部--外部交叉验证充分利用了许多数据集固有的聚集特征（即按中心、地理区域或研究划分为若干\term{群}{cluster}）。该方法不将数据割裂为开发队列与验证队列，而是先利用全部可用数据构建最终预测模型，再按群迭代实施交叉验证：每次留出一个群（如一家中心、一个地理区域或一项研究），对其余全部群重复与全数据完全相同的建模步骤，随后在留出群上评价模型性能（计算校准与区分度估计值及其置信区间）。轮流留出不同的群重复上述过程（Royston 等，2004），使每个群均充当一次测试集，从而借助 meta 分析技术全面考察模型性能跨群的可推广性与异质性。各群的验证结果可用森林图呈现以助解读，并通过随机效应 meta 分析计算合并性能估计值。针对聚集数据的模型开发与验证（含 IECV），TRIPOD-Cluster 报告规范提供了专门的报告建议（Debray 等，2023a，2023b）。
+
+ISARIC 4C 模型的开发正是内部--外部交叉验证的典型实例，该模型用于识别急性 COVID-19 住院成人中临床恶化风险升高者（Gupta 等，2021）。研究者利用英国 9 个地区的全部可用数据（$n = 74\,944$，各地区样本量介于 $3066$--$15\,583$ 例）构建最终模型，随后通过 IECV 每次以 8 个地区开发模型、留出第 9 个地区评价性能\footnote{译注：照原文译出。原文图 6 只列出 8 个地区；Gupta 等（2021）实际是在 8 个地区中作内部--外部交叉验证，另把伦敦留作外部验证。}。结果显示模型跨地区表现高度一致：各地区 $c$ 统计量点估计值介于 $0.75$--$0.77$，随机效应 meta 分析合并估计值为 $0.76$（$95\%$ CI：$0.75$--$0.77$）。
+
+\compsub{}{利用新数据的评价：外部验证}
+
+外部验证是在不同于模型开发所用数据（及数据源）的新数据集中评价既有模型性能的过程，是预测模型研发链条中的关键环节，用于证实模型超出开发数据与原总体之外（如在不同医院或不同国家）的可推广性与可迁移性（Futoma 等，2020）。例如，Collins 与 Altman（2012）对 QRISK2 与 Framingham 风险评分（当时为英国国家卫生与临床优化研究所所推荐）开展了独立外部验证，揭示 Framingham 评分存在系统性校准不良，在当时的治疗阈值下并无净获益，亟需调整治疗阈值。
+
+部分期刊拒绝发表未附带外部验证的模型开发研究（Nevin 与 PLOS Medicine Editors，2018）；这一立场既过时又具误导性，反而可能诱使研究者开展毫无意义甚至具误导性的外部验证（例如采用无代表性的方便样本、样本量严重不足，甚至把数据拆分冒充外部验证）。事实上，若模型开发数据集规模足够大、对目标总体（包括结局与预测因子测量方式）具良好代表性，且内部验证实施得当，则未必需要立即做外部验证（Sperrin 等，2022）。但在多数情形下，开发数据未必能反映拟应用的目标总体；测量缺乏标准化（含测量误差）、统计方法欠佳、样本量不足、缺失数据处理不当（含遗漏重要预测因子）以及医疗实践变迁，均会在模型应用于代表性目标总体时影响其性能（Collins 等，2014）。因此，绝大多数预测模型仍需在新数据中接受评价，以明确其适宜与不适宜部署的范围，或判断是否值得开展进一步的临床影响评价（如随机临床试验；Moons 等，2009）。
+
+之所以需要外部验证，是因为医疗供给模式、患者人口学特征及局部差异（如结局定义差异）天然会左右特定模型的性能。方法学界已提出相应框架，通过考察外部验证数据与开发数据之间的关联程度（如病例构成相似程度），沿着连续谱解读外部验证究竟是在检验可重复性（验证集与开发集相似）还是可迁移性（验证集与开发集不同）（Debray 等，2015；Cabitza 等，2021）。外部验证数据既可以来自模型开发后的同一总体但在更近时期收集的数据（Altman 等，2009）——在目标总体中持续或定期评价对于发现并应对人口或医疗变迁引发的模型退化（如校准漂移；Davis 等，2017）尤为关键；也可以来自模型拟推广的全新总体（如不同中心或国家）、不同医疗场景（如初级与二级医疗、成人与儿童），乃至采用不同预测因子或结局定义（如不同预测时限）的数据。
+
+外部验证有时被一并纳入模型开发研究中。但如前所述，开发阶段通常应把全部可用数据用于建模，并辅以恰当的内部验证或 IECV；这意味着外部验证在多数情况下应作为后续独立研究开展，每项研究面向明确的目标总体与场景（Sperrin 等，2022）。在越多不同外部验证中表现出良好（或可接受）性能，模型在其他未测试场景中同样有用的可能性就越大，尽管这从无绝对保证。
+
+尽管外部验证十分重要，已发表文献中此类研究仍相对稀缺（Wessler 等，2021），且发表偏倚堪忧——往往只有结果有利的外部验证才得以发表。尽管学界不断呼吁重复与验证，期刊（或许出于引用率考量）普遍更青睐新模型开发研究，对外部验证兴趣寥寥。模型开发者本人不太可能积极发表显示自家模型表现不佳的验证结果；独立研究者开展外部验证——尤其在结果不够亮眼时——亦缺乏发表激励。此外，由于报告不全或商业专有原因，不少研究未能公开模型细节（Van Calster 等，2019），进一步阻碍了独立外部评价。
+
+\compsub{}{亚组评价：超越总体性能以检验公平性}
+
+模型性能评价通常聚焦于数据集层面的单一汇总指标（如一个整体 $c$ 统计量、一张整体校准图），以此代表拟应用的目标总体。这类总体指标固然必不可少，但研究者还应深入探查潜在异质性，不仅展示模型表现优异之处，更要主动排查并报告性能较差的场景与人群——若在此类人群中使用该模型，可能波及临床决策与诊疗质量，甚至伤害患者。除考察不同中心或群之间的异质性外，研究者应在关键亚组（如性别、种族／族群）中评价模型性能，作为检验算法公平性的重要组成部分（Park 等，2021），尤其是当样本量充足且数据采集妥当、能够代表拟服务多元人群时（Ganapathi 等，2022）。例如，Collins 与 Altman（2012）在外部验证中发现，Framingham 风险评分在所有年龄段男性中均系统高估风险，而 QRISK2 在高龄人群中也存在轻度校准不良。
+
+随着人工智能与机器学习投入激增，越来越多预测模型将被引入临床诊疗。任何新技术的引入理想上应有助于缩小、至少绝不应制造或加剧医疗服务供给或后续健康结局上的不平等（Vyas 等，2020；Paulus 与 Kent，2020；Johnson-Mann 等，2021）。因此，在研究设计（含数据采集）、统计分析、结果报告与解读的全过程中，均须充分考量关键亚组。
+
+\compsub{}{结语}
+
+评价预测模型的性能至关重要，验证研究不可或缺。在模型开发阶段，通常应避免拆分数据，以免丢弃样本信息、得到更不可靠的模型；而应充分利用全部可用数据构建最优模型，合理运用重抽样方法开展内部验证，并在聚集数据中采用内部--外部交叉验证评估跨群性能与可推广性。外部验证则宜在后续研究中开展，最好由独立研究者采用具目标总体代表性的数据实施。下一篇将系统阐述如何规范开展此类外部验证研究（Riley 等，2024a）。
+
+\compsub{}{参考文献}
+\begin{comprefs}
+  \item Altman DG, Vergouwe Y, Royston P, Moons KGM. Prognosis and prognostic research: validating a prognostic model. \emph{BMJ} 2009;338:b605. \nolinkurl{doi:10.1136/bmj.b605}
+  \item Archer L, Snell KIE, Ensor J, Hudda MT, Collins GS, Riley RD. Minimum sample size for external validation of a clinical prediction model with a continuous outcome. \emph{Stat Med} 2021;40:133--46. \nolinkurl{doi:10.1002/sim.8766}
+  \item Austin PC, van Klaveren D, Vergouwe Y, Nieboer D, Lee DS, Steyerberg EW. Geographic and temporal validity of prediction models: different approaches were useful to examine model performance. \emph{J Clin Epidemiol} 2016;79:76--85. \nolinkurl{doi:10.1016/j.jclinepi.2016.05.007}
+  \item Bellou V, Belbasis L, Konstantinidis AK, Tzoulaki I, Evangelou E. Prognostic models for outcome prediction in patients with chronic obstructive pulmonary disease: systematic review and critical appraisal. \emph{BMJ} 2019;367:l5358. \nolinkurl{doi:10.1136/bmj.l5358}
+  \item Booth S, Riley RD, Ensor J, Lambert PC, Rutherford MJ. Temporal recalibration for improving prognostic model development and risk predictions in settings where survival is improving over time. \emph{Int J Epidemiol} 2020;49:1316--25. \nolinkurl{doi:10.1093/ije/dyaa030}
+  \item Cabitza F, Campagner A, Soares F, et al. The importance of being external: methodological insights for the external validation of machine learning models in medicine. \emph{Comput Methods Programs Biomed} 2021;208:106288. \nolinkurl{doi:10.1016/j.cmpb.2021.106288}
+  \item Christodoulou E, Ma J, Collins GS, Steyerberg EW, Verbakel JY, Van Calster B. A systematic review shows no performance benefit of machine learning over logistic regression for clinical prediction models. \emph{J Clin Epidemiol} 2019;110:12--22. \nolinkurl{doi:10.1016/j.jclinepi.2019.02.004}
+  \item Collins GS, Altman DG. Predicting the 10 year risk of cardiovascular disease in the United Kingdom: independent and external validation of an updated version of QRISK2. \emph{BMJ} 2012;344:e4181. \nolinkurl{doi:10.1136/bmj.e4181}
+  \item Collins GS, de Groot JA, Dutton S, et al. External validation of multivariable prediction models: a systematic review of methodological conduct and reporting. \emph{BMC Med Res Methodol} 2014;14:40. \nolinkurl{doi:10.1186/1471-2288-14-40}
+  \item Collins GS, Reitsma JB, Altman DG, Moons KGM. Transparent reporting of a multivariable prediction model for individual prognosis or diagnosis (TRIPOD): the TRIPOD statement. \emph{BMJ} 2015;350:g7594. \nolinkurl{doi:10.1136/bmj.g7594}
+  \item Damen JAAG, Hooft L, Schuit E, et al. Prediction models for cardiovascular disease risk in the general population: systematic review. \emph{BMJ} 2016;353:i2416. \nolinkurl{doi:10.1136/bmj.i2416}
+  \item Davis SE, Lasko TA, Chen G, Siew ED, Matheny ME. Calibration drift in regression and machine learning models for acute kidney injury. \emph{J Am Med Inform Assoc} 2017;24:1052--61. \nolinkurl{doi:10.1093/jamia/ocx030}
+  \item Debray TP, Moons KG, Ahmed I, Koffijberg H, Riley RD. A framework for developing, implementing, and evaluating clinical prediction models in an individual participant data meta-analysis. \emph{Stat Med} 2013;32:3158--80. \nolinkurl{doi:10.1002/sim.5732}
+  \item Debray TPA, Vergouwe Y, Koffijberg H, Nieboer D, Steyerberg EW, Moons KGM. A new framework to enhance the interpretation of external validation studies of clinical prediction models. \emph{J Clin Epidemiol} 2015;68:279--89. \nolinkurl{doi:10.1016/j.jclinepi.2014.06.018}
+  \item Debray TPA, Collins GS, Riley RD, et al. Transparent reporting of multivariable prediction models developed or validated using clustered data: TRIPOD-Cluster checklist. \emph{BMJ} 2023a;380:e071018. \nolinkurl{doi:10.1136/bmj-2022-071018}
+  \item Debray TPA, Collins GS, Riley RD, et al. Transparent reporting of multivariable prediction models developed or validated using clustered data (TRIPOD-Cluster): explanation and elaboration. \emph{BMJ} 2023b;380:e071058. \nolinkurl{doi:10.1136/bmj-2022-071058}
+  \item Futoma J, Simons M, Panch T, Doshi-Velez F, Celi LA. The myth of generalisability in clinical research and machine learning in health care. \emph{Lancet Digit Health} 2020;2:e489--92. \nolinkurl{doi:10.1016/S2589-7500(20)30186-2}
+  \item Ganapathi S, Palmer J, Alderman JE, et al. Tackling bias in AI health datasets through the STANDING Together initiative. \emph{Nat Med} 2022;28:2232--3. \nolinkurl{doi:10.1038/s41591-022-01987-w}
+  \item Gupta RK, Harrison EM, Ho A, et al.; ISARIC4C Investigators. Development and validation of the ISARIC 4C Deterioration model for adults hospitalised with COVID-19: a prospective cohort study. \emph{Lancet Respir Med} 2021;9:349--59. \nolinkurl{doi:10.1016/S2213-2600(20)30559-2}
+  \item Harrell FE Jr. \emph{Regression Modeling Strategies: With Applications to Linear Models, Logistic and Ordinal Regression, and Survival Analysis}. 2nd ed. Springer, 2015. \nolinkurl{doi:10.1007/978-3-319-19425-7}
+  \item Harrell FE Jr, Lee KL, Mark DB. Multivariable prognostic models: issues in developing models, evaluating assumptions and adequacy, and measuring and reducing errors. \emph{Stat Med} 1996;15:361--87. \nolinkurl{doi:10.1002/(SICI)1097-0258(19960229)15:4<361::AID-SIM168>3.0.CO;2-4}
+  \item Hickey GL, Grant SW, Murphy GJ, et al. Dynamic trends in cardiac surgery: why the logistic EuroSCORE is no longer suitable for contemporary cardiac surgery and implications for future risk models. \emph{Eur J Cardiothorac Surg} 2013;43:1146--52. \nolinkurl{doi:10.1093/ejcts/ezs584}
+  \item Hippisley-Cox J, Coupland C, Vinogradova Y, et al. Predicting cardiovascular risk in England and Wales: prospective derivation and validation of QRISK2. \emph{BMJ} 2008;336:1475--82. \nolinkurl{doi:10.1136/bmj.39609.449676.25}
+  \item Hudda MT, Fewtrell MS, Haroun D, et al. Development and validation of a prediction model for fat mass in children and adolescents: meta-analysis using individual participant data. \emph{BMJ} 2019;366:l4293. \nolinkurl{doi:10.1136/bmj.l4293}
+  \item Jenkins DA, Martin GP, Sperrin M, et al. Continual updating and monitoring of clinical prediction models: time for dynamic prediction systems? \emph{Diagn Progn Res} 2021;5:1. \nolinkurl{doi:10.1186/s41512-020-00090-3}
+  \item Johnson-Mann CN, Loftus TJ, Bihorac A. Equity and artificial intelligence in surgical care. \emph{JAMA Surg} 2021;156:509--10. \nolinkurl{doi:10.1001/jamasurg.2020.7208}
+  \item Justice AC, Covinsky KE, Berlin JA. Assessing the generalizability of prognostic information. \emph{Ann Intern Med} 1999;130:515--24. \nolinkurl{doi:10.7326/0003-4819-130-6-199903160-00016}
+  \item Kim DW, Jang HY, Ko Y, et al. Inconsistency in the use of the term ``validation'' in studies reporting the performance of deep learning algorithms in providing diagnosis from medical imaging. \emph{PLoS One} 2020;15:e0238908. \nolinkurl{doi:10.1371/journal.pone.0238908}
+  \item Martin GP, Riley RD, Collins GS, Sperrin M. Developing clinical prediction models when adhering to minimum sample size recommendations: the importance of quantifying bootstrap variability in tuning parameters and predictive performance. \emph{Stat Methods Med Res} 2021;30:2545--61. \nolinkurl{doi:10.1177/09622802211046388}
+  \item Moons KGM, Altman DG, Vergouwe Y, Royston P. Prognosis and prognostic research: application and impact of prognostic models in clinical practice. \emph{BMJ} 2009;338:b606. \nolinkurl{doi:10.1136/bmj.b606}
+  \item Moons KGM, Altman DG, Reitsma JB, et al. Transparent Reporting of a multivariable prediction model for Individual Prognosis or Diagnosis (TRIPOD): explanation and elaboration. \emph{Ann Intern Med} 2015;162:W1--73. \nolinkurl{doi:10.7326/M14-0698}
+  \item Nevin L; PLOS Medicine Editors. Advancing the beneficial use of machine learning in health care and medicine: toward a community understanding. \emph{PLoS Med} 2018;15:e1002708. \nolinkurl{doi:10.1371/journal.pmed.1002708}
+  \item Park Y, Hu J, Singh M, et al. Comparison of methods to reduce bias from clinical prediction models of postpartum depression. \emph{JAMA Netw Open} 2021;4:e213909. \nolinkurl{doi:10.1001/jamanetworkopen.2021.3909}
+  \item Paulus JK, Kent DM. Predictably unequal: understanding and addressing concerns that algorithmic clinical prediction may increase health disparities. \emph{NPJ Digit Med} 2020;3:99. \nolinkurl{doi:10.1038/s41746-020-0304-9}
+  \item Riley RD, Ensor J, Snell KIE, et al. External validation of clinical prediction models using big datasets from e-health records or IPD meta-analysis: opportunities and challenges. \emph{BMJ} 2016;353:i3140. \nolinkurl{doi:10.1136/bmj.i3140}
+  \item Riley RD, Snell KI, Ensor J, et al. Minimum sample size for developing a multivariable prediction model: PART II -- binary and time-to-event outcomes. \emph{Stat Med} 2019;38:1276--96. \nolinkurl{doi:10.1002/sim.7992}
+  \item Riley RD, Ensor J, Snell KIE, et al. Calculating the sample size required for developing a clinical prediction model. \emph{BMJ} 2020;368:m441. \nolinkurl{doi:10.1136/bmj.m441}
+  \item Riley RD, Tierney JF, Stewart LA, eds. \emph{Individual Participant Data Meta-Analysis: A Handbook for Healthcare Research}. Wiley, 2021. \nolinkurl{doi:10.1002/9781119333784}
+  \item Riley RD, Collins GS. Stability of clinical prediction models developed using statistical or machine learning methods. \emph{Biom J} 2023;65:2200302. \nolinkurl{doi:10.1002/bimj.202200302}
+  \item Riley RD, Collins GS, Ensor J, et al. Minimum sample size calculations for external validation of a clinical prediction model with a time-to-event outcome. \emph{Stat Med} 2022;41:1280--95. \nolinkurl{doi:10.1002/sim.9275}
+  \item Riley RD, Archer L, Snell KIE, et al. Evaluation of clinical prediction models (part 2): how to undertake an external validation study. \emph{BMJ} 2024a;384:e074820. \nolinkurl{doi:10.1136/bmj-2023-074820}
+  \item Riley RD, Snell KIE, Archer L, et al. Evaluation of clinical prediction models (part 3): calculating the sample size required for an external validation study. \emph{BMJ} 2024b;384:e074821. \nolinkurl{doi:10.1136/bmj-2023-074821}
+  \item Royston P, Parmar MKB, Sylvester R. Construction and validation of a prognostic model across several studies, with an application in superficial bladder cancer. \emph{Stat Med} 2004;23:907--26. \nolinkurl{doi:10.1002/sim.1691}
+  \item Shakur H, Roberts I, Bautista R, et al.; CRASH-2 trial collaborators. Effects of tranexamic acid on death, vascular occlusive events, and blood transfusion in trauma patients with significant haemorrhage (CRASH-2): a randomised, placebo-controlled trial. \emph{Lancet} 2010;376:23--32. \nolinkurl{doi:10.1016/S0140-6736(10)60835-5}
+  \item Snell KIE, Archer L, Ensor J, et al. External validation of clinical prediction models: simulation-based sample size calculations were more reliable than rules-of-thumb. \emph{J Clin Epidemiol} 2021;135:79--89. \nolinkurl{doi:10.1016/j.jclinepi.2021.02.011}
+  \item Sperrin M, Riley RD, Collins GS, Martin GP. Targeted validation: validating clinical prediction models in their intended population and setting. \emph{Diagn Progn Res} 2022;6:24. \nolinkurl{doi:10.1186/s41512-022-00136-8}
+  \item Steyerberg EW. Validation in prediction research: the waste by data splitting. \emph{J Clin Epidemiol} 2018;103:131--3. \nolinkurl{doi:10.1016/j.jclinepi.2018.07.010}
+  \item Steyerberg EW. \emph{Clinical Prediction Models: A Practical Approach to Development, Validation, and Updating}. 2nd ed. Springer, 2019. \nolinkurl{doi:10.1007/978-3-030-16399-0}
+  \item Steyerberg EW, Harrell FE Jr, Borsboom GJJM, Eijkemans MJC, Vergouwe Y, Habbema JDF. Internal validation of predictive models: efficiency of some procedures for logistic regression analysis. \emph{J Clin Epidemiol} 2001;54:774--81. \nolinkurl{doi:10.1016/S0895-4356(01)00341-9}
+  \item Steyerberg EW, Bleeker SE, Moll HA, Grobbee DE, Moons KGM. Internal and external validation of predictive models: a simulation study of bias and precision in small samples. \emph{J Clin Epidemiol} 2003;56:441--7. \nolinkurl{doi:10.1016/S0895-4356(03)00047-7}
+  \item Steyerberg EW, Harrell FE Jr. Prediction models need appropriate internal, internal-external, and external validation. \emph{J Clin Epidemiol} 2016;69:245--7. \nolinkurl{doi:10.1016/j.jclinepi.2015.04.005}
+  \item Takada T, Nijman S, Denaxas S, et al. Internal-external cross-validation helped to evaluate the generalizability of prediction models in large clustered datasets. \emph{J Clin Epidemiol} 2021;137:83--91. \nolinkurl{doi:10.1016/j.jclinepi.2021.03.025}
+  \item Toll DB, Janssen KJ, Vergouwe Y, Moons KG. Validation, updating and impact of clinical prediction rules: a review. \emph{J Clin Epidemiol} 2008;61:1085--94. \nolinkurl{doi:10.1016/j.jclinepi.2008.04.008}
+  \item Van Calster B, Wynants L, Timmerman D, Steyerberg EW, Collins GS. Predictive analytics in health care: how can we know it works? \emph{J Am Med Inform Assoc} 2019;26:1651--4. \nolinkurl{doi:10.1093/jamia/ocz130}
+  \item Van Calster B, Steyerberg EW, Wynants L, van Smeden M. There is no such thing as a validated prediction model. \emph{BMC Med} 2023;21:70. \nolinkurl{doi:10.1186/s12916-023-02779-w}
+  \item van Smeden M, de Groot JA, Moons KG, et al. No rationale for 1 variable per 10 events criterion for binary logistic regression analysis. \emph{BMC Med Res Methodol} 2016;16:163. \nolinkurl{doi:10.1186/s12874-016-0267-3}
+  \item van Smeden M, Moons KG, de Groot JA, et al. Sample size for binary logistic prediction models: beyond events per variable criteria. \emph{Stat Methods Med Res} 2019;28:2455--74. \nolinkurl{doi:10.1177/0962280218784726}
+  \item van Smeden M, Reitsma JB, Riley RD, Collins GS, Moons KG. Clinical prediction models: diagnosis versus prognosis. \emph{J Clin Epidemiol} 2021;132:142--5. \nolinkurl{doi:10.1016/j.jclinepi.2021.01.009}
+  \item Vyas DA, Eisenstein LG, Jones DS. Hidden in plain sight -- reconsidering the use of race correction in clinical algorithms. \emph{N Engl J Med} 2020;383:874--82. \nolinkurl{doi:10.1056/NEJMms2004740}
+  \item Wessler BS, Nelson J, Park JG, et al. External validations of cardiovascular clinical prediction models: a large-scale review of the literature. \emph{Circ Cardiovasc Qual Outcomes} 2021;14:e007858. \nolinkurl{doi:10.1161/CIRCOUTCOMES.121.007858}
+  \item Wishart GC, Azzato EM, Greenberg DC, et al. PREDICT: a new UK prognostic model that predicts survival following surgery for invasive breast cancer. \emph{Breast Cancer Res} 2010;12:R1. \nolinkurl{doi:10.1186/bcr2464}
+  \item Wynants L, Van Calster B, Collins GS, et al. Prediction models for diagnosis and prognosis of covid-19: systematic review and critical appraisal. \emph{BMJ} 2020;369:m1328. \nolinkurl{doi:10.1136/bmj.m1328}
+\end{comprefs}
+
+\compstart{Riley 等 2024}{临床预测模型的评价（二）：如何开展外部验证研究}{Evaluation of clinical prediction models (part 2): how to undertake an external validation study}
+
+\begin{supnote}[导读]
+这是同一系列的第 2 篇，把外部验证写成五个可以照做的步骤：取得合适的数据、计算预测值、量化预测性能、评价临床效用、透明报告。回归模型和机器学习模型都适用。
+\begin{itemize}
+  \item \textbf{对应主线}：17.3 节（外部验证）、第 15 章（性能指标与校准层次）、第 16 章（净获益与决策曲线）和 24.4 节（TRIPOD 与 PROBAST）。外部验证的样本量是系列第 3 篇的主题，见第 25 章。
+  \item \textbf{记号与术语}：$O/E$ 为观测与预期事件数之比；生存结局中 $F_i(t)=1-S_i(t)$ 是个体 $i$ 在时间 $t$ 之前发生事件的概率。“临床效用”对应原文的 clinical utility 与 clinical usefulness。
+  \item \textbf{阅读顺序}：先通读五个步骤的框架，再结合急性心肌梗死与乳腺癌两个实例（原文表 1、图 4、图 5）理解第 3 步为何要同时报告平滑校准曲线、校准斜率、$O/E$ 和区分度。
+\end{itemize}
+\end{supnote}
+
+临床预测模型依据个体特征计算预测值，既可以是连续值（如血压、脂肪量），也可以是特定事件（常针对某一时间点，如未来 12 个月疾病复发）发生的概率。这类模型传统上基于回归方程，但如今越来越多地由随机森林、神经网络等人工智能或机器学习方法构建。无论建模算法如何，本系列第一篇已强调模型评价的重要性以及外部验证在量化一个或多个拟部署目标总体中预测性能时的作用（Collins 等，2024）。本文重点阐明如何开展外部验证研究，围绕所需统计方法与指标给出逐步指引，构成评价任何临床预测模型（含人工智能、机器学习与回归模型）外部性能的最低要求。
+
+\compsub{}{什么是外部验证}
+
+外部验证是在一份不同于开发集（且未参与建模过程）、但与之相关的数据集中评价既有模型预测性能的过程（Collins 等，2024；Debray 等，2015；Altman 等，2009；Royston 与 Altman，2013）。外部验证\emph{并非}重新拟合模型以比较新旧模型方程（或性能）的变化，而是严格按照原模型设定直接应用，再量化所得预测值的准确度。开展外部验证包含五个关键步骤：获取合适的数据集、生成结局预测值、评价预测性能、评估临床效用以及清晰报告结果。下文结合两个真实案例逐一说明。
+
+\begin{supfig}{外部验证的五个步骤}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\scriptsize,>={Stealth[length=2mm,width=1.5mm]},
+  st/.style={draw={rgb,255:red,0;green,114;blue,178},fill={rgb,255:red,235;green,244;blue,250},rounded corners=2.5pt,align=center,semithick,inner sep=3pt,text width=3.0cm,minimum height=1.15cm},
+  ct/.style={draw=black!35,fill=white,rounded corners=2pt,align=left,inner sep=4pt,text width=6.0cm,minimum height=1.15cm},
+  er/.style={draw={rgb,255:red,213;green,94;blue,0},fill={rgb,255:red,253;green,242;blue,234},rounded corners=2pt,align=left,inner sep=4pt,text width=3.75cm,minimum height=1.15cm}]
+\node[font=\sffamily\scriptsize\bfseries] at (1.6,7.2) {步骤}; \node[font=\sffamily\scriptsize\bfseries] at (6.75,7.2) {要做的事}; \node[font=\sffamily\scriptsize\bfseries] at (12.35,7.2) {常见问题};
+\foreach \y/\i/\t/\c/\e in {
+ 6.35/1/取得合适的数据/{目标人群、场景与时间相符；预测因子、结局的定义和时间窗与原模型一致；样本量足够}/{数据现成但与用途不符；\\剔除有缺失值的患者},
+ 5.05/2/计算预测值/{把原模型的截距（或基线生存）与系数直接用于新数据，得到每个人的预测风险}/{在新数据中重新拟合模型；\\原文没有报告截距},
+ 3.75/3/量化预测性能/{平滑校准曲线、$O/E$、校准斜率；$c$ 统计量；总体性能；都给出置信区间}/{只报告区分度；\\用分组检验代替校准曲线},
+ 2.45/4/评价临床效用/{在合理的阈值范围内比较净获益：使用模型、全部干预、全部不干预}/{阈值事后挑选；\\没有与默认策略比较},
+ 1.15/5/透明报告/{按 TRIPOD（TRIPOD+AI）报告；分亚组、分中心列出性能}/{用“已验证”一词概括结果}}{
+ \node[st] (S\i) at (1.6,\y) {\textbf{第 \i\ 步}\\\t};
+ \node[ct] (C\i) at (6.75,\y) {\c};
+ \node[er] (E\i) at (12.35,\y) {\e};
+ \draw[black!35] (S\i) -- (C\i); \draw[black!35] (C\i) -- (E\i);}
+\foreach \a/\b in {1/2,2/3,3/4,4/5}{\draw[->] (S\a) -- (S\b);}
+\end{tikzpicture}
+\end{center}
+右栏是综述中反复出现的问题，对应 PROBAST 的信号问题（第 33 章）。第 2 步容易被忽视：外部验证检验的是\textbf{原来的模型}，在新数据中重新估计系数，验证的就不再是它了。
+\end{supfig}
+
+\compsub{}{第 1 步：获取合适的外部验证数据集}
+
+外部验证的第一步是获得一份适切、高质量的数据集。
+
+\paragraph{外部验证数据集应考量哪些质量问题}
+专门发起前瞻性研究收集外部验证数据更容易保证数据质量，但往往耗时费力、成本高昂。利用已有数据集（如电子健康记录）虽便捷且成本较低，但若数据质量欠佳——例如缺少关键预测因子、预测因子或结局的测量方式与实际临床不符、未记录事件发生时间——其价值便十分有限。此外，部分既有数据集因特定入组标准导致病例构成窄于广泛目标总体：例如英国生物银行（UK Biobank）是高度选择性队列，仅纳入 40--69 岁人群，用其开展外部验证无法说明模型在更广泛人群（含 40 岁以下或 69 岁以上者）中的效度。
+
+为判断已有数据集是否适用于外部验证，建议逐条核查 PROBAST 偏倚风险评价工具前三个领域（研究对象选择、预测因子与结局）的信号问题（Wolff 等，2019；Moons 等，2019）：
+\begin{itemize}
+  \item \textbf{领域 1（研究对象选择）}：（1）是否采用了恰当的数据来源（例如预后预测模型采用队列研究或随机试验，诊断预测模型采用横断面研究）？（2）研究对象的纳入与排除标准是否恰当？
+  \item \textbf{领域 2（预测因子）}：（3）所有研究对象的预测因子定义与评估方式是否一致？（4）预测因子评估是否在不知晓结局数据的情况下完成？（5）在拟应用模型的临床时刻，全部预测因子是否均可获取？
+  \item \textbf{领域 3（结局）}：（6）结局的判定是否恰当？（7）是否采用了预先设定或标准的结局定义？（8）结局定义中是否排除了预测因子？（9）所有研究对象的结局定义与判定方式是否一致？（10）结局判定是否在不知晓预测因子信息的情况下完成？（11）预测因子评估与结局判定之间的时间间隔是否恰当？
+\end{itemize}
+
+归根结底，外部验证数据集必须切合用途，能代表模型拟部署的目标总体、临床场景与实际应用方式：纳入排除标准与目标人群及场景一致（例如在英国，拟用于初级医疗的预测模型可考虑 QResearch、CPRD、SAIL、THIN 等数据库）；预测因子在拟作预测的起始时点或之前测得；预测因子与结局的测量方式贴合临床实践；随访信息覆盖所关注的预测时点。同时，数据集还须具备充足样本量以保证性能估计的精密度（Riley 等，2024），且缺失数据比例理想上应较小。
+
+\paragraph{外部验证应选用何种总体与场景}
+研究者应聚焦于评价模型的\term{目标效度}{target validity}（Collins 等，2024；Sperrin 等，2022），使验证研究真实代表模型拟部署的目标总体与临床场景，否则验证便缺乏实用价值。验证既可在与开发集相同的总体与场景中实施，也可刻意在不同于开发集的国家或医疗层级（如二级医疗）中开展。正因如此，同一模型往往需要多项外部验证以检验其在不同总体与场景下的表现（例如 Nottingham 预后指数历经大量外部验证；Altman，2009）；在不同总体与场景下证实性能良好的外部验证越多，模型在尚未测试人群中有用的可能性越大。
+
+现实中多数外部验证依赖手头方便数据（如既有研究数据）或本地易收集数据，因而仅能反映模型在某一特定场景或亚总体中的表现。为明晰外部验证的适用边界，Debray 等（2015）建议量化开发集与验证集之间的关联程度，并明确指出验证的重点是可重复性还是可迁移性：当外部验证数据来自与开发集相似的总体与场景时，考察的是可重复性（开发阶段的交叉验证与自助法等内部验证同样检验可重复性；Collins 等，2024）；当外部验证刻意面向不同总体或场景时（如从初级医疗转向二级医疗），考察的是可迁移性，此时由于预测因子效应或病例构成可能发生变化，预期模型性能会随之波动。
+
+\paragraph{外部验证数据集须记录哪些信息}
+外部验证数据集至少必须包含应用模型生成预测值并与观测结局作比较所需的全部信息，即每名研究对象的目标结局以及模型纳入的全部预测因子取值；对于事件发生时间结局，还须记录删失时间（随访截止时间）与事件发生时间。结局须可靠测量，预测因子的记录方式必须忠实反映模型在临床部署时的方式与时点：例如，用于术前预测术后 28 天死亡率的模型，只能纳入术前可获取的预测因子，不得混入围术期或术后变量。
+
+\compsub{}{第 2 步：利用模型生成预测值}
+
+验证数据集准备就绪后，下一步是将既有预测模型应用于每名研究对象以计算预测值。此步骤切忌手工计算，应编写规范统计代码批量运算。对于某些黑箱人工智能或机器学习模型，往往只能依托开发者提供的软件对象或专用系统与服务器生成预测值。
+
+对于以回归方程形式给出的既有预测模型，设模型含截距 $\beta_0$ 与 3 个预测因子 $(X_1, X_2, X_3)$ 及其效应 $(\beta_1, \beta_2, \beta_3)$，则第 $i$ 名研究对象的预测值计算方式因结局类型而异：
+\begin{itemize}
+  \item \textbf{连续结局}（线性回归模型）：直接按线性组合计算结局预测值
+  \[
+    Y_i = \beta_0 + \beta_1 X_{1i} + \beta_2 X_{2i} + \beta_3 X_{3i}.
+  \]
+  \item \textbf{二分类结局}（logistic 回归模型）：计算个体发生结局事件的估计概率（风险）
+  \[
+    p_i = \frac{\exp(\beta_0 + \beta_1 X_{1i} + \beta_2 X_{2i} + \beta_3 X_{3i})}{1 + \exp(\beta_0 + \beta_1 X_{1i} + \beta_2 X_{2i} + \beta_3 X_{3i})}.
+  \]
+  \item \textbf{事件发生时间结局}（Cox 比例风险回归模型）：须结合选定时点 $t$ 的基线生存（无事件）概率 $S_0(t)$（“基线”通常对应所有预测因子取值均为零的个体），由此计算个体在时点 $t$ 前发生结局事件的估计概率 $F_i(t)$：
+  \[
+    F_i(t) = 1 - S_i(t) = 1 - S_0(t)^{\exp(\beta_1 X_{1i} + \beta_2 X_{2i} + \beta_3 X_{3i})},
+  \]
+  其中 $S_i(t)$ 为个体在时点 $t$ 的估计无事件生存概率。若原开发论文未提供 $S_0(t)$，则无法计算个体事件概率，既有模型也就无法直接用于风险估计。
+\end{itemize}
+
+下文以两项实证研究贯穿示范外部验证全流程：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{二分类结局案例（急性心肌梗死后 30 天死亡率）}：采用 GUSTO-I 试验美国西部子集（$2188$ 例，$135$ 例事件；GUSTO investigators，1993）开发 logistic 回归模型，纳入 8 个预测因子（10 个预测因子参数，因 4 分类 Killip 分级额外占 2 个参数）：高血压（\code{HTN}）、性别（\code{SEX}）、年龄三次项（中心化）、Killip 分级（2/3/4）、低血压（\code{HYP}）、心动过速（\code{HRT}）、心肌梗死病史（\code{PMI}）及心电图 ST 段抬高导联数（\code{STE}，中心化）。用 GUSTO-I 其余 $38\,642$ 例患者（30 天内死亡 $2716$ 例，死亡率 $7.0\%$）作外部验证。
+  \item \textbf{事件发生时间结局案例（原发性乳腺癌确诊后 5 年复发概率）}：采用 Rotterdam 乳腺癌研究 $1546$ 例淋巴结阳性患者（$974$ 例事件；Foekens 等，2000；Royston 与 Altman，2013）开发 Cox 模型，纳入 8 个预测因子（10 个参数：手术年龄的两项分数多项式、绝经状态、肿瘤大小（3 分类，占 2 个参数）、分化 3 级、阳性淋巴结数对数项、雌激素受体水平、内分泌治疗与化疗），5 年基线生存概率 $S_0(5) = 0.507$。用德国乳腺癌研究组（GBSG）$686$ 例淋巴结阳性患者（$299$ 例事件，最长随访 5 年，5 年累积复发率 $51\%$；Schumacher 等，1994）作外部验证。
+\end{enumerate}
+
+计算出全部个体的预测值后，良好的习惯是对预测值（或线性预测子）的观测分布作汇总描述，例如绘制直方图并报告均值、标准差、中位数与四分位距，且分别按发生事件组与未发生事件组呈现。在前述外部验证集中，二分类案例的线性预测子总体均值为 $-3.52$（标准差 $1.48$），其中 30 天未死亡组均值为 $-3.65$（标准差 $1.36$），死亡组均值为 $-1.74$（标准差 $1.79$）；生存案例的线性预测子总体均值为 $-0.34$（标准差 $0.52$），其中 5 年无复发组均值为 $-0.48$（标准差 $0.48$），复发组均值为 $-0.17$（标准差 $0.52$）。
+
+\compsub{}{第 3 步：量化模型的预测性能}
+
+第三步是从整体拟合、校准与区分度三个维度量化模型预测性能。此步骤需借助恰当统计软件（如 R 包 \code{rms}、\code{riskRegression}、\code{pec} 或 Stata 模块 \code{PMCALPLOT}；Ensor 等，2020；Gerds 等，2014），示例代码见 \url{http://www.prognosisresearch.com/software}。
+
+\paragraph{整体拟合}
+连续结局预测模型的整体性能以 $R^2$（模型解释的结局总方差比例，越接近 1 越好，常乘以 100 表示百分比）衡量。针对二分类或事件发生时间结局，学界提出了多种广义 $R^2$，包括 Cox--Snell $R^2$（上限低于 1；Cox 与 Snell，1989）、Nagelkerke $R^2$（将 Cox--Snell $R^2$ 尺度化至上限 1；Nagelkerke，1991）、O'Quigley $R^2$（O'Quigley 等，2005）、Royston $R^2$（Royston，2006）以及 Royston 与 Sauerbrei $R^2_D$（Royston 与 Sauerbrei，2004）。本文特别建议报告 Cox--Snell $R^2$，因为后续新模型开发研究的样本量计算需要该指标（Riley 等，2020）。
+
+另一项整体拟合指标是预测的均方误差：连续结局下即观测值与预测值之差的平方均值；其向二分类与事件发生时间结局的推广为 Brier 分数，用于比较观测结局与估计概率（Brier，1950；Gerds 与 Schumacher，2006）。两个示例模型在外部验证中的全部性能估计见原文表 1。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{\textbf{原文表 1}\quad 两个示例模型在外部验证总体中的预测性能（估计值及 95\% 置信区间）}
+  \small
+  \begin{tabular}{p{0.26\linewidth}p{0.33\linewidth}p{0.33\linewidth}}
+    \toprule
+    性能指标 & 二分类结局模型：急性心梗后 30 天死亡概率 & 事件发生时间模型：原发性乳腺癌 5 年复发概率 \\
+    \midrule
+    \multicolumn{3}{l}{\textbf{整体拟合}} \\
+    Nagelkerke $R^2$ & 0.19 (0.18--0.21) & --- \\
+    Cox--Snell $R^2$ & 0.077 (0.070--0.085) & --- \\
+    Royston $R^2_D$ & --- & 0.17 (0.12--0.23) \\
+    Brier 分数 & 0.059 (0.057--0.061) & 0.22 (0.19--0.24) \\
+    \addlinespace[4pt]
+    \multicolumn{3}{l}{\textbf{校准}} \\
+    整体校准 & 0.019 ($-0.026$--0.064) & --- \\
+    观测-期望比（$O/E$） & 1.01 (1.01--1.02) & 1.27 (1.22--1.32) \\
+    校准斜率 & 0.72 (0.70--0.75) & 1.10 (0.88--1.33) \\
+    积分校准指数（ICI） & 0.017 (0.017--0.018) & 0.109 (0.107--0.112) \\
+    \addlinespace[4pt]
+    \multicolumn{3}{l}{\textbf{区分度}} \\
+    $c$ 统计量（AUROC） & 0.81 (0.80--0.82) & --- \\
+    Harrell $c$ 指数 & --- & 0.67 (0.64--0.70) \\
+    5 年时间依赖 AUROC & --- & 0.71 (0.65--0.76) \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip
+  {\footnotesize\raggedright 注：AUROC = ROC 曲线下面积。译注：原文把 Nagelkerke $R^2$ 与 Cox--Snell $R^2$ 两行的数值印反，已互换；二分类模型 $O/E$ 的置信区间不含 1，与整体校准的区间含 0 矛盾，照录。\par}
+\end{table}
+
+\paragraph{校准图}
+校准评价观测值与预测值是否一致（Van Calster 等，2019），例如观测事件概率是否与模型估计的事件概率（风险）相吻合。尽管单个个体的真实事件概率不可观测（我们仅知其是否发生事件），仍可利用全部个体的观测结局与模型估计概率拟合平滑校准曲线加以检验（原文图 4 与原文图 5）。外部验证中应预期存在一定程度的校准不良：验证集与开发集在病例构成、结局事件比例、预测因子测量时机与方法以及结局定义上差异越大，校准不良的潜力就越大；同样，开发阶段方法欠佳（如样本量过小、样本无代表性、采用非惩罚而非惩罚回归）的模型在外部验证中也更易出现校准不良。
+
+校准必须在预测值的整个取值范围（如 $0$--$1$ 的概率区间）以及每个相关预测时点上加以检验。Van Calster 等（2016）提出了从整体均值直至特定预测因子模式亚组的校准层次。最基本的是用校准图直观比较验证集中的观测值与预测值，图中必须包含基于个体数据以平滑器或样条拟合的平滑灵活校准曲线及其置信区间（Van Calster 等，2016；Altman 等，2009）。
+
+然而，许多研究既未报告校准图（Collins 等，2016），即便绘制也往往只画出分组散点而缺少贯穿全范围的校准曲线。分组容易受到操纵（如改变组数），仅能反映粗略分组本身的校准状况，并将评估范围截断在最低组与最高组的平均预测值之间，因而可能掩盖特定预测区间内的校准不良。校准曲线则能给出完整图景。对于连续结局，可在校准图与平滑曲线基础上叠加所有个体的观测值（纵轴）对预测值（横轴）散点；对于二分类或事件发生时间结局，则可按预测值的十分位数或二十分位数添加分组观测概率对估计概率的散点，但仅作为平滑校准曲线的补充，而绝不能替代曲线（Altman 等，2009）。
+
+校准图应采用正方形画幅，不可扭曲坐标轴（如改变单轴尺度或采用不等间距刻度），以免遮掩局部校准不良。同时应在图底部添加预测值的分布（甚至按事件组与非事件组分别绘出），以展示验证集中预测风险的离散范围。
+
+若事件发生时间结局的验证集中有部分个体在关注时点前发生删失，其该时点的真实结局状态未知，无法直接绘制校准图。常见做法是按模型估计概率划为 10 组（十分组），将各组平均估计概率对观测事件概率（$1 - \text{Kaplan--Meier}$ 生存概率）作图。但这种做法并不令人满意，因为组数与切点均具主观任意性，无法给出具体预测值或区间上的精细校准信息。为此，应绘制覆盖全预测范围的特定时点平滑校准曲线，具体可通过伪观测（或伪值；Perme 与 Andersen，2008；Andersen 与 Perme，2010；Parner 与 Andersen，2010；Royston，2014），或采用灵活自适应危险率回归及带限制性立方样条的 Cox 模型实现（Austin 等，2020）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{C17-orig-2.png}
+  \caption*{\textbf{原文图 4}\quad 二分类结局预测模型（急性心肌梗死后 30 天死亡概率）外部验证校准图。虚线下方区域表示模型风险估计偏高，虚线上方区域表示风险估计偏低；10 个圆点对应按估计风险十分位数划分的 10 个分组；底部直方图分别展示两组结局的估计风险分布。}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{C17-orig-3.png}
+  \caption*{\textbf{原文图 5}\quad 事件发生时间预测模型（原发性乳腺癌确诊后 5 年复发概率）外部验证校准图。虚线下方区域表示模型风险估计偏高，虚线上方区域表示风险估计偏低；10 个圆点对应按估计风险十分位数划分的 10 个分组；底部直方图分别展示两组结局的估计风险分布。}
+\end{figure}
+
+原文图 4 展示了二分类结局示例的校准图：模型在估计概率 $0$--$0.15$ 区间校准良好，但超过 $0.2$ 后，平滑校准曲线明显位于对角线下方，表明模型高估了死亡概率。若只画十分组散点（图中 10 个圆点）而不画平滑曲线，$> 0.2$ 区间的校准不良就会被掩盖——由于多数患者估计概率低于 $0.2$，10 组中有 9 组都挤在 $0.2$ 以下，最高一组平均估计概率也仅约 $0.4$，超过 $0.4$ 且校准不良最严重的区间信息完全丢失。这一案例印证了分组会损失并掩盖信息，全范围平滑校准曲线（直至接近 $1$）不可或缺。
+
+虽然校准完美最为理想，但存在校准不良的模型仍可能具有临床效用。例如在原文图 4 中，严重高估主要出现在估计死亡风险很高的区域（如 $> 0.3$，实际观测风险约低 $0.05$--$0.3$）；然而在该临床场景下，患者被判定为“高危”还是“极高危”往往并不改变临床决策。相反，在临床决策阈值最为关键的低风险区间（如 $0.05$--$0.1$），模型校准非常好，因此尽管高风险段存在校准不良，该模型在临床实践中仍可能有用（详见第 4 步）。
+
+原文图 5 的事件发生时间校准图则显示，平滑曲线大部落于对角线上方，说明模型在 $0.1$--$0.8$ 预测区间内系统性低估了乳腺癌 5 年复发概率。校准曲线周围的置信区间同样重要，既反映校准评估的精密度，也刻画特定预测风险对应人群真实风险的不确定性：例如在原文图 5 中，对估计风险为 $0.8$ 的人群，曲线的 $95\%$ 置信区间提示其真实风险可能介于 $0.78$--$1$。
+
+\paragraph{量化校准性能}
+校准图与校准曲线应辅以定量统计指标加以汇总（Moons 等，2015）。不应采用 Hosmer--Lemeshow 检验或类似的 Nam--D'Agostino 检验、Grønnesby--Borgan 检验来评估校准，因为这些检验依赖人为分组，其 $P$ 值易受分组方式与样本量影响，且无法量化校准不良的实际幅度与方向。相反，校准应以校准斜率（理想值 $1$）、整体校准（理想值 $0$），以及二分类或事件发生时间结局的观测-期望比（$O/E$ 比，理想值 $1$，或反之为 $E/O$ 比）共同量化。所有指标均应连同置信区间一并报告，除全数据集外，理想上也应在关键亚组（如不同族群、地区）中给出。若需基于校准曲线汇总整体校准不良程度，可使用估计校准指数（ECI）或积分校准指数（ICI），分别度量估计校准曲线与 $45^\circ$ 理想校准对角线之间差值的平方均值或绝对值均值（Van Hoorde 等，2015；Austin 与 Steyerberg，2019）。
+
+原文表 1 的定量结果印证了校准图的直观发现：二分类模型校准斜率为 $0.72$（$95\%$ CI：$0.70$--$0.75$），表明预测过于极端，根源在于对估计概率超过 $0.2$ 的人群存在高估（原文图 4）；生存模型 $O/E$ 比为 $1.27$（$1.22$--$1.32$），表明观测复发概率系统高于模型估计值，与曲线整体位于对角线上方相符（原文图 5），此类情形可为模型更新（如再校准）提供依据（Binuya 等，2022）。这两个例子也清楚表明，任何单一校准指标均不足以反映全貌：生存模型校准斜率接近 $1$（$1.10$，$95\%$ CI：$0.88$--$1.33$），却因 $O/E = 1.27$ 而存在明显系统低估；二分类模型 $O/E = 1.01$（$1.01$--$1.02$）看似整体一致，但斜率仅为 $0.72$，暴露出高风险高估。因此，各项校准指标必须联合报告，且务必配以带平滑曲线的校准图。
+
+\paragraph{量化区分度性能}
+区分度衡量模型预测值将发生（或将发生）结局者与未发生结局者分离开的能力，因而仅适用于二分类与事件发生时间结局模型，不适用于连续结局模型。
+
+区分度由一致性统计量（$c$ 统计量或 $c$ 指数）量化（Harrell 等，1996；Harrell，2015），取值为 $1$ 表示完美区分，$0.5$ 表示不优于随机猜测。二分类结局下，$c$ 统计量等价于 ROC 曲线下面积（AUROC），其含义为随机抽取一名发生结局者与一名未发生结局者时，模型赋予发生结局者更高预测概率的概率。何为“高”$c$ 统计量取决于具体领域与病例构成分布：在存在强预测因子的领域中 $0.8$ 才算较高，而在预测困难的领域中 $0.6$ 便可能颇高。在报告 $c$ 统计量（AUROC）之外另绘 ROC 曲线几乎不增加额外信息（Verbakel 等，2020；Van Calster 等，2020）。类似地，灵敏度与特异度等传统诊断试验准确度指标对预测模型并不贴切，因为预测模型关注的是连续风险估计的整体性能，而非强行划定切点将患者硬分为“高危”“低危”。若临床决策确实依赖特定风险阈值，则应在第 4 步中以净获益与决策曲线直接评估这些阈值下的临床效用。
+
+针对事件发生时间模型，学界提出了多种 $c$ 统计量推广形式，最常用的是 Harrell $c$ 指数，另有 Efron 估计量、Uno 估计量、Gonen--Heller 估计量以及病例构成校正估计量（Harrell 等，1996；Brentnall 与 Cuzick，2018）。Royston $D$ 统计量是另一项区分度指标（Royston 与 Sauerbrei，2004），可解释为将（假定服从正态分布的）原模型线性预测子按中位数分为人数相等的两组后，两组间的对数危险率比（《生存分析》讲义将 hazard ratio 译作“风险比”）；$D$ 值越大，区分度越强。Harrell $c$ 指数与 Royston $D$ 统计量衡量的是直至某时点（或随访结束）全时间段内的综合区分度；但外部验证通常聚焦于特定时点 $t$ 的风险预测，此时时间依赖区分度指标更具信息量，例如特定时点 $t$ 的删失逆概率加权（IPCW）时间依赖 AUROC（Blanche 等，2019）。
+
+如原文表 1 所示，两个示例模型均展现出一定区分能力：二分类模型正确识别了 $80.8\%$ 的一致对（$c$ 统计量 $0.81$，$95\%$ CI：$0.80$--$0.82$）；生存模型的 Harrell $c$ 指数为 $0.67$（$0.64$--$0.70$），5 年时间依赖 AUROC 为 $0.71$（$0.65$--$0.76$），提示模型在 5 年时点上的区分度略高于全随访期的平均区分度。
+
+\compsub{}{第 4 步：量化临床效用}
+
+当预测模型的目标是指导临床决策时，还应评估其对患者与医疗结局的整体益处，即\term{临床效用}{clinical utility}（Reilly 与 Evans，2006；Moons 等，2009；Localio 与 Goodman，2012）。例如，当模型估计患者事件概率高于某一阈值（如 $> 0.1$）时，医患双方可据此采取常规诊疗之外的临床措施（如启动特定治疗、监测策略或生活方式干预）。外部验证中，此类决策策略的临床效用可用净获益量化，该指标在指定概率（风险）阈值下权衡获益（如改善患者结局）与危害（如不良结局或额外成本；Vickers 与 Elkin，2006；Vickers 等，2008，2016）。概率阈值应在开展临床效用分析前由临床专家与患者群体共同商定；由于单一阈值很少为所有临床场景与个体所接受，通常应预先确定一个临床关注阈值区间。随后借助决策曲线，在该阈值区间内展示模型的净获益，并与“全部治疗”“全部不治疗”或其他竞争模型相比较。
+
+对前述两项案例在 $0$--$1$ 全概率范围内开展决策曲线分析以作示范（实际研究中应聚焦于事先商定的较窄临床阈值区间）：二分类结局模型（急性心肌梗死 30 天死亡率）在低于 $0.44$ 的所有阈值上净获益均为正值——该场景下实际的临床决策阈值很可能落在此区间内——且在全部阈值上均优于“全部治疗”策略；事件发生时间模型（乳腺癌 5 年复发概率）在直至 $0.79$ 的阈值上净获益为正，但如果关键临床阈值低于 $0.38$，使用该模型相比“全部治疗”策略并不能提供额外净获益。
+
+\compsub{}{第 5 步：清晰透明的报告}
+
+TRIPOD 声明为多变量预测模型验证研究的规范报告提供了系统指引（Collins 等，2015；Moons 等，2015），例如要求明确列出用于评价模型性能的全部指标，并至少同时以图形和定量指标报告校准、报告区分度，且全部附置信区间。随着预测模型开发与验证新样本量准则的提出（Riley 等，2019，2020，2021a，2021b，2022，2024；Archer 等，2021；Snell 等，2021），本文额外建议报告 Cox--Snell $R^2$ 或 Nagelkerke $R^2$，以及线性预测子的分布（如按有无结局事件分别绘制线性预测子直方图，并在校准图底部附估计风险分布直方图）。这些补充信息不仅完整呈现模型性能，也为其他研究者计算后续外部验证、模型更新或新模型开发的样本量提供关键输入参数。
+
+\compsub{}{专题讨论}
+
+\paragraph{缺失数据的处理}
+外部验证数据集中部分预测因子或结局可能存在缺失。常见处理方法包括完整病例分析、单一插补（如均值插补或回归插补）及多重插补。外部验证阶段的缺失数据处理目前仍是尚未定论的活跃研究议题（Sperrin 等，2020；van Smeden 等，2020；Tsvetanova 等，2021）。若原模型开发者明确规定了模型部署时遇到预测因子缺失的处理策略，外部验证应首先按该推荐策略评价；然而绝大多数既有模型并未考虑部署时的缺失问题，此时外部验证往往需要考察多种合理方案（如单一或多重插补）并比较结果。
+
+\paragraph{亚组检查与算法公平性}
+外部验证的重要环节之一是在关键群（如国家、地区）和亚组（如性别、族群）中检验模型预测性能，以作为算法公平性审查的组成部分（详见本系列第一篇；Collins 等，2024）。
+
+\paragraph{多项外部验证研究与个体参与者数据 meta 分析}
+当研究关注模型向多个总体与场景的可迁移性时，往往需要开展多项外部验证研究（Royston 等，2004；Vergouwe 等，2010；Pennells 等，2014；Debray 等，2015）。此时不仅要关注总体（平均）预测性能，更应考察不同场景与总体间的性能异质性。此类异质性可通过数据共享协作及个体参与者数据 meta 分析加以量化（Riley 等，2016，2021c）。
+
+\paragraph{竞争事件}
+有时会出现阻止主要关注事件发生的竞争事件，例如患者在接受二次髋关节置换术前死亡。在此情形下，若希望在真实世界语境（即竞争事件会降低主要事件实际发生概率）中评价模型预测值，则统计分析（例如绘制校准曲线）必须将竞争事件纳入考量（van Geloven 等，2022）。
+
+\compsub{}{结语}
+
+外部验证研究应获得研究界的高度重视。任何预测模型都不可能被“彻底验证”（Sperrin 等，2022；Van Calster 等，2023），因为其预测性能会随目标场景、总体和亚组而变，也会随诊疗水平进步而随时间退化（即校准漂移）。因此，外部验证应被视为评价模型性能的必要且持续的过程。本系列第三篇将进一步介绍如何计算外部验证研究所需的样本量（Riley 等，2024）。
+
+\compsub{}{参考文献}
+\begin{comprefs}
+  \item Altman DG. Prognostic models: a methodological framework and review of models for breast cancer. \emph{Cancer Invest} 2009;27:235--43. \nolinkurl{doi:10.1080/07357900802572110}
+  \item Altman DG, Vergouwe Y, Royston P, Moons KGM. Prognosis and prognostic research: validating a prognostic model. \emph{BMJ} 2009;338:b605. \nolinkurl{doi:10.1136/bmj.b605}
+  \item Andersen PK, Perme MP. Pseudo-observations in survival analysis. \emph{Stat Methods Med Res} 2010;19:71--99. \nolinkurl{doi:10.1177/0962280209105020}
+  \item Archer L, Snell KIE, Ensor J, Hudda MT, Collins GS, Riley RD. Minimum sample size for external validation of a clinical prediction model with a continuous outcome. \emph{Stat Med} 2021;40:133--46. \nolinkurl{doi:10.1002/sim.8766}
+  \item Austin PC, Steyerberg EW. The Integrated Calibration Index (ICI) and related metrics for quantifying the calibration of logistic regression models. \emph{Stat Med} 2019;38:4051--65. \nolinkurl{doi:10.1002/sim.8281}
+  \item Austin PC, Harrell FE Jr, van Klaveren D. Graphical calibration curves and the integrated calibration index (ICI) for survival models. \emph{Stat Med} 2020;39:2714--42. \nolinkurl{doi:10.1002/sim.8570}
+  \item Binuya MAE, Engelhardt EG, Schats W, Schmidt MK, Steyerberg EW. Methodological guidance for the evaluation and updating of clinical prediction models: a systematic review. \emph{BMC Med Res Methodol} 2022;22:316. \nolinkurl{doi:10.1186/s12874-022-01801-8}
+  \item Blanche P, Kattan MW, Gerds TA. The c-index is not proper for the evaluation of $t$-year predicted risks. \emph{Biostatistics} 2019;20:347--57. \nolinkurl{doi:10.1093/biostatistics/kxy006}
+  \item Brentnall AR, Cuzick J. Use of the concordance index for predictors of censored survival data. \emph{Stat Methods Med Res} 2018;27:2359--73. \nolinkurl{doi:10.1177/0962280216680245}
+  \item Brier GW. Verification of forecasts expressed in terms of probability. \emph{Mon Weather Rev} 1950;78:1--3. \nolinkurl{doi:10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2}
+  \item Collins GS, Reitsma JB, Altman DG, Moons KGM. Transparent Reporting of a multivariable prediction model for Individual Prognosis or Diagnosis (TRIPOD): the TRIPOD statement. \emph{Ann Intern Med} 2015;162:55--63. \nolinkurl{doi:10.7326/M14-0697}
+  \item Collins GS, Ogundimu EO, Altman DG. Sample size considerations for the external validation of a multivariable prognostic model: a resampling study. \emph{Stat Med} 2016;35:214--26. \nolinkurl{doi:10.1002/sim.6787}
+  \item Collins GS, Dhiman P, Ma J, et al. Evaluation of clinical prediction models (part 1): from development to external validation. \emph{BMJ} 2024;384:e074819. \nolinkurl{doi:10.1136/bmj-2023-074819}
+  \item Cox DR, Snell EJ. \emph{The Analysis of Binary Data}. 2nd ed. Chapman and Hall, 1989.
+  \item Debray TPA, Vergouwe Y, Koffijberg H, Nieboer D, Steyerberg EW, Moons KGM. A new framework to enhance the interpretation of external validation studies of clinical prediction models. \emph{J Clin Epidemiol} 2015;68:279--89. \nolinkurl{doi:10.1016/j.jclinepi.2014.06.018}
+  \item Ensor J, Snell KIE, Martin EC. PMCALPLOT: Stata module to produce calibration plot of prediction model performance. Statistical Software Components S458486. Boston College Department of Economics, 2020.
+  \item Foekens JA, Peters HA, Look MP, et al. The urokinase system of plasminogen activation and prognosis in 2780 breast cancer patients. \emph{Cancer Res} 2000;60:636--43.
+  \item Gerds TA, Schumacher M. Consistent estimation of the expected Brier score in general survival models with right-censored event times. \emph{Biom J} 2006;48:1029--40. \nolinkurl{doi:10.1002/bimj.200610301}
+  \item Gerds TA, Andersen PK, Kattan MW. Calibration plots for risk prediction models in the presence of competing risks. \emph{Stat Med} 2014;33:3191--203. \nolinkurl{doi:10.1002/sim.6152}
+  \item GUSTO investigators. An international randomized trial comparing four thrombolytic strategies for acute myocardial infarction. \emph{N Engl J Med} 1993;329:673--82. \nolinkurl{doi:10.1056/NEJM199309023291001}
+  \item Harrell FE Jr. \emph{Regression Modeling Strategies: With Applications to Linear Models, Logistic and Ordinal Regression, and Survival Analysis}. 2nd ed. Springer, 2015. \nolinkurl{doi:10.1007/978-3-319-19425-7}
+  \item Harrell FE Jr, Lee KL, Mark DB. Multivariable prognostic models: issues in developing models, evaluating assumptions and adequacy, and measuring and reducing errors. \emph{Stat Med} 1996;15:361--87. \nolinkurl{doi:10.1002/(SICI)1097-0258(19960229)15:4<361::AID-SIM168>3.0.CO;2-4}
+  \item Localio AR, Goodman S. Beyond the usual prediction accuracy metrics: reporting results for clinical decision making. \emph{Ann Intern Med} 2012;157:294--5. \nolinkurl{doi:10.7326/0003-4819-157-4-201208210-00014}
+  \item Moons KGM, Altman DG, Vergouwe Y, Royston P. Prognosis and prognostic research: application and impact of prognostic models in clinical practice. \emph{BMJ} 2009;338:b606. \nolinkurl{doi:10.1136/bmj.b606}
+  \item Moons KGM, Altman DG, Reitsma JB, et al. Transparent Reporting of a multivariable prediction model for Individual Prognosis or Diagnosis (TRIPOD): explanation and elaboration. \emph{Ann Intern Med} 2015;162:W1--73. \nolinkurl{doi:10.7326/M14-0698}
+  \item Moons KGM, Wolff RF, Riley RD, et al. PROBAST: a tool to assess risk of bias and applicability of prediction model studies: explanation and elaboration. \emph{Ann Intern Med} 2019;170:W1--33. \nolinkurl{doi:10.7326/M18-1377}
+  \item Nagelkerke NJD. A note on a general definition of the coefficient of determination. \emph{Biometrika} 1991;78:691--2. \nolinkurl{doi:10.1093/biomet/78.3.691}
+  \item O'Quigley J, Xu R, Stare J. Explained randomness in proportional hazards models. \emph{Stat Med} 2005;24:479--89. \nolinkurl{doi:10.1002/sim.1946}
+  \item Parner ET, Andersen PK. Regression analysis of censored data using pseudo-observations. \emph{Stata J} 2010;10:408--22. \nolinkurl{doi:10.1177/1536867X1001000308}
+  \item Pennells L, Kaptoge S, White IR, Thompson SG, Wood AM; Emerging Risk Factors Collaboration. Assessing risk prediction models using individual participant data from multiple studies. \emph{Am J Epidemiol} 2014;179:621--32. \nolinkurl{doi:10.1093/aje/kwt298}
+  \item Perme MP, Andersen PK. Checking hazard regression models using pseudo-observations. \emph{Stat Med} 2008;27:5309--28. \nolinkurl{doi:10.1002/sim.3401}
+  \item Reilly BM, Evans AT. Translating clinical research into clinical practice: impact of using prediction rules to make decisions. \emph{Ann Intern Med} 2006;144:201--9. \nolinkurl{doi:10.7326/0003-4819-144-3-200602070-00009}
+  \item Riley RD, Ensor J, Snell KIE, et al. External validation of clinical prediction models using big datasets from e-health records or IPD meta-analysis: opportunities and challenges. \emph{BMJ} 2016;353:i3140. \nolinkurl{doi:10.1136/bmj.i3140}
+  \item Riley RD, Snell KI, Ensor J, et al. Minimum sample size for developing a multivariable prediction model: PART II -- binary and time-to-event outcomes. \emph{Stat Med} 2019;38:1276--96. \nolinkurl{doi:10.1002/sim.7992}
+  \item Riley RD, Ensor J, Snell KIE, et al. Calculating the sample size required for developing a clinical prediction model. \emph{BMJ} 2020;368:m441. \nolinkurl{doi:10.1136/bmj.m441}
+  \item Riley RD, Debray TPA, Collins GS, et al. Minimum sample size for external validation of a clinical prediction model with a binary outcome. \emph{Stat Med} 2021a;40:4230--51. \nolinkurl{doi:10.1002/sim.9025}
+  \item Riley RD, Van Calster B, Collins GS. A note on estimating the Cox-Snell $R^2$ from a reported C statistic (AUROC) to inform sample size calculations for developing a prediction model with a binary outcome. \emph{Stat Med} 2021b;40:859--64. \nolinkurl{doi:10.1002/sim.8806}
+  \item Riley RD, Tierney JF, Stewart LA, eds. \emph{Individual Participant Data Meta-Analysis: A Handbook for Healthcare Research}. Wiley, 2021c. \nolinkurl{doi:10.1002/9781119333784}
+  \item Riley RD, Collins GS, Ensor J, et al. Minimum sample size calculations for external validation of a clinical prediction model with a time-to-event outcome. \emph{Stat Med} 2022;41:1280--95. \nolinkurl{doi:10.1002/sim.9275}
+  \item Riley RD, Snell KIE, Archer L, et al. Evaluation of clinical prediction models (part 3): calculating the sample size required for an external validation study. \emph{BMJ} 2024;384:e074821. \nolinkurl{doi:10.1136/bmj-2023-074821}
+  \item Royston P. Explained variation for survival models. \emph{Stata J} 2006;6:83--96. \nolinkurl{doi:10.1177/1536867X0600600105}
+  \item Royston P. Tools for checking calibration of a Cox model in external validation: approach based on individual event probabilities. \emph{Stata J} 2014;14:738--55. \nolinkurl{doi:10.1177/1536867X1401400403}
+  \item Royston P, Altman DG. External validation of a Cox prognostic model: principles and methods. \emph{BMC Med Res Methodol} 2013;13:33. \nolinkurl{doi:10.1186/1471-2288-13-33}
+  \item Royston P, Parmar MKB, Sylvester R. Construction and validation of a prognostic model across several studies, with an application in superficial bladder cancer. \emph{Stat Med} 2004;23:907--26. \nolinkurl{doi:10.1002/sim.1691}
+  \item Royston P, Sauerbrei W. A new measure of prognostic separation in survival data. \emph{Stat Med} 2004;23:723--48. \nolinkurl{doi:10.1002/sim.1621}
+  \item Schumacher M, Bastert G, Bojar H, et al.; German Breast Cancer Study Group. Randomized $2 \times 2$ trial evaluating hormonal treatment and the duration of chemotherapy in node-positive breast cancer patients. \emph{J Clin Oncol} 1994;12:2086--93. \nolinkurl{doi:10.1200/JCO.1994.12.10.2086}
+  \item Snell KIE, Archer L, Ensor J, et al. External validation of clinical prediction models: simulation-based sample size calculations were more reliable than rules-of-thumb. \emph{J Clin Epidemiol} 2021;135:79--89. \nolinkurl{doi:10.1016/j.jclinepi.2021.02.011}
+  \item Sperrin M, Martin GP, Sisk R, Peek N. Missing data should be handled differently for prediction than for description or causal explanation. \emph{J Clin Epidemiol} 2020;125:183--7. \nolinkurl{doi:10.1016/j.jclinepi.2020.03.028}
+  \item Sperrin M, Riley RD, Collins GS, Martin GP. Targeted validation: validating clinical prediction models in their intended population and setting. \emph{Diagn Progn Res} 2022;6:24. \nolinkurl{doi:10.1186/s41512-022-00136-8}
+  \item Tsvetanova A, Sperrin M, Peek N, Buchan I, Hyland S, Martin GP. Missing data was handled inconsistently in UK prediction models: a review of method used. \emph{J Clin Epidemiol} 2021;140:149--58. \nolinkurl{doi:10.1016/j.jclinepi.2021.09.008}
+  \item Van Calster B, Nieboer D, Vergouwe Y, De Cock B, Pencina MJ, Steyerberg EW. A calibration hierarchy for risk models was defined: from utopia to empirical data. \emph{J Clin Epidemiol} 2016;74:167--76. \nolinkurl{doi:10.1016/j.jclinepi.2015.12.005}
+  \item Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW; Topic Group `Evaluating diagnostic tests and prediction models' of the STRATOS initiative. Calibration: the Achilles heel of predictive analytics. \emph{BMC Med} 2019;17:230. \nolinkurl{doi:10.1186/s12916-019-1466-7}
+  \item Van Calster B, Wynants L, Collins GS, Verbakel JY, Steyerberg EW. ROC curves for clinical prediction models part 3. The ROC plot: a picture that needs a 1000 words. \emph{J Clin Epidemiol} 2020;126:220--3. \nolinkurl{doi:10.1016/j.jclinepi.2020.05.037}
+  \item Van Calster B, Steyerberg EW, Wynants L, van Smeden M. There is no such thing as a validated prediction model. \emph{BMC Med} 2023;21:70. \nolinkurl{doi:10.1186/s12916-023-02779-w}
+  \item van Geloven N, Giardiello D, Bonneville EF, et al.; STRATOS initiative. Validation of prediction models in the presence of competing risks: a guide through modern methods. \emph{BMJ} 2022;377:e069249. \nolinkurl{doi:10.1136/bmj-2021-069249}
+  \item Van Hoorde K, Van Huffel S, Timmerman D, Bourne T, Van Calster B. A spline-based tool to assess and visualize the calibration of multiclass risk predictions. \emph{J Biomed Inform} 2015;54:283--93. \nolinkurl{doi:10.1016/j.jbi.2014.12.016}
+  \item van Smeden M, Groenwold RHH, Moons KG. A cautionary note on the use of the missing indicator method for handling missing data in prediction research. \emph{J Clin Epidemiol} 2020;125:188--90. \nolinkurl{doi:10.1016/j.jclinepi.2020.06.007}
+  \item Verbakel JY, Steyerberg EW, Uno H, et al. ROC curves for clinical prediction models part 1. ROC plots showed no added value above the AUC when evaluating the performance of clinical prediction models. \emph{J Clin Epidemiol} 2020;126:207--16. \nolinkurl{doi:10.1016/j.jclinepi.2020.01.028}
+  \item Vergouwe Y, Moons KG, Steyerberg EW. External validity of risk models: use of benchmark values to disentangle a case-mix effect from incorrect coefficients. \emph{Am J Epidemiol} 2010;172:971--80. \nolinkurl{doi:10.1093/aje/kwq223}
+  \item Vickers AJ, Elkin EB. Decision curve analysis: a novel method for evaluating prediction models. \emph{Med Decis Making} 2006;26:565--74. \nolinkurl{doi:10.1177/0272989X06295361}
+  \item Vickers AJ, Cronin AM, Elkin EB, Gonen M. Extensions to decision curve analysis, a novel method for evaluating diagnostic tests, prediction models and molecular markers. \emph{BMC Med Inform Decis Mak} 2008;8:53. \nolinkurl{doi:10.1186/1472-6947-8-53}
+  \item Vickers AJ, Van Calster B, Steyerberg EW. Net benefit approaches to the evaluation of prediction models, molecular markers, and diagnostic tests. \emph{BMJ} 2016;352:i6. \nolinkurl{doi:10.1136/bmj.i6}
+  \item Wolff RF, Moons KGM, Riley RD, et al.; PROBAST Group. PROBAST: a tool to assess the risk of bias and applicability of prediction model studies. \emph{Ann Intern Med} 2019;170:51--8. \nolinkurl{doi:10.7326/M18-1376}
+\end{comprefs}

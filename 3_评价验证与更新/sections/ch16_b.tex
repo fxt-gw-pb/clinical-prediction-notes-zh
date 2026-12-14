@@ -1,0 +1,152 @@
+\subsubsection{睾丸癌示例的决策曲线}
+
+此前在决定是否手术切除睾丸癌患者的残余肿块时，我们假定效用函数恒定，即坏死与肿瘤的权重比为 3:7。由此对应的 30\% 肿瘤概率阈值仅为平均水平，具体到个体患者，它可能随个人对手术风险与长期生存机会提高的权衡而异 [648]。针对睾丸癌预测模型，与其只采用单一的相对权重，不如在决策曲线中考察一系列权重（图 16.3）。该曲线表明，在开发样本中，当肿瘤风险阈值高于 20\%（即危害/获益比高于 1:4，等价于坏死概率阈值低于 80\%）时，模型具有临床效用。在验证样本中，模型仅在肿瘤概率为 55\%--95\% 的区间内有用，这印证了当决策阈值设定为 30\% 时，该模型在验证场景下并无临床效用 [567]。“全部切除”与“全部不切除”两条线相交于肿瘤组织学的患病率处（分别为 55\% 和 72\%）。在这些交点处，模型带来的净获益增益最大。如有需要，可通过自助法（bootstrap）给出 95\% 置信区间以标示不确定性 [302]。
+
+% book: Figure 16.3
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig16-3.png}
+  \caption{开发样本（$n = 544$）与验证样本（$n = 273$）中睾丸癌患者肿瘤预测的决策曲线。我们注意到，在开发样本中向 5 预测因子模型加入肿瘤标志物 LDH 可使模型略有改善。在验证场景中，5 预测因子模型在相关的 30\% 风险阈值附近不具有临床效用。“全部切除”与“全部不切除”两条线相交于肿瘤频率处（分别为 55\% 和 72\%）。验证样本中的 95\% 置信区间基于自助抽样计算。}
+\end{figure}
+
+% book: Figure 16.4
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig16-4.png}
+  \caption{开发样本（$n = 544$）中睾丸癌患者的决策曲线。\textbf{a} 10 折交叉验证；\textbf{b} 以避免不必要坏死切除衡量的净获益，“全部不治疗”线在坏死概率 45\% 处相交；面板 \textbf{c} 和 \textbf{d} 展示标准化净获益（即 NB 除以事件率）的结果。（译注：原图 b、d 的横轴虽标作“坏死高风险阈值”，刻度实为肿瘤概率阈值：黑线（“全部不治疗”，即一律不切除）在 0.55 处过零，对应坏死概率 45\%，在 1.0 处等于坏死比例 0.45。b、d 下方的辅助轴按 16.1.9 节代码应为获益/危害比。）}
+\end{figure}
+
+我们可通过交叉验证校正净获益估计值中的统计乐观度（图 16.4）。也可以以净减少的不必要切除为单位绘制净获益曲线，此时关注的是不对良性残余肿块（即坏死组织）患者实施切除（图 16.4）。最后，部分研究者可能更倾向于按事件率尺度化来评估净获益（标准化净获益，图 16.4）[302]。
+
+\subsubsection{证实偏倚与临床效用}
+
+一般策略是只要 CT 扫描发现残余肿块即行切除。也就是说，只要放射科医师判定淋巴结肿大（即 $> 10\ \mathrm{mm}$），就会实施切除。肿块 $\le 10\ \mathrm{mm}$ 的患者通常不作为切除的候选对象，因此未纳入我们的临床效用评价 [644]。这种证实偏倚既会影响灵敏度、特异度等性能指标，也会影响临床效用指标。图 16.3 的结论是该预测模型的临床效用有限甚至为零，因此在现行策略下已接受切除的患者中，我们难以轻易减少切除手术。然而，还有一大批患者目前根本未纳入切除考量。在残余肿块较小或“正常”的患者中，一部分体内仍潜藏着残余肿瘤细胞。这些患者很可能从切除中获益，但在大多数中心目前并未列入手术候选范围。对 MRC/EORTC 试验中 241 例患者的一项探索性分析提示，若采用 30\% 肿瘤风险的决策阈值，其中 84 例（31\%）\footnote{译注：$84/241 \approx 35\%$，与 31\% 不符，此处照原书译出。}可能适合切除 [645]。为了全面评价 NB，若能获取未接受切除患者的预测因子取值分布，可考虑对这些患者的结局作插补处理 [122]。
+
+\subsubsection{R 代码\hardmark}
+
+分类表可直接用 \code{table} 命令计算。Andrew Vickers 维护了一个适用于 R 和 Stata 的 \code{dca} 函数，可用于绘制决策曲线（\url{https://www.mskcc.org/departments/epidemiology-biostatistics/biostatistics/decision-curve-analysis}）。\code{rmda} 程序包提供了多种用于决策曲线分析的函数，支持按事件率标准化或不标准化（标准化后 NB 与相对效用相似 [37, 607]）。可选项包括计算置信区间和校正乐观度。决策曲线代码示例见 \url{www.clinicalpredictionmodels.org}。关键 R 代码如下：
+
+\begin{RCode}[原书代码]
+library(rmda) # “risk model decision analysis”
+# Model development
+baseline.model <- decision_curve(tum ~
+      ter+preafp+prehcg+sqpost+reduc10, #fitting a logistic model
+      data = n544, bootstraps = 500) # bootstrap for 95% CI
+set.seed(1)  # for reproducibility of cross-validation in models
+      baseline.model.cv   <- cv_decision_curve(tum ~
+      ter+preafp+prehcg+sqpost+reduc10, data=n544, folds=10) # CV, 10 folds
+LDH.model <- decision_curve(tum ~ ...+lnldhst, ...)
+set.seed(1)  # identical folds as above in CV
+LDH.model.cv <- cv_decision_curve(tum ~ ... +lnldhst, folds=10) # CV
+# Validation
+val$pred <- plogis(predict(full, val)) # predict with full model, 5
+predictors
+val.5pred <- decision_curve(tum ~ pred, data = val,
+      fitted.risk =T, bootstraps = 500) # validation with 95% CI based on B
+# Plot the curves
+par(mfrow=c(1,2), mar=c(4.2,4.2,3,.5), pty="m")
+plot_decision_curve(list(baseline.model,LDH.model), # Basic + LDH in Dev
+      curve.names=c("5 predictors","plus LDH"), standardize = F, # NB
+      confidence.intervals=F, xlab="Risk threshold", # Change labels
+      cost.benefit.xlab= "Harm:Benefit Ratio", ...)
+plot_decision_curve(val.5pred, curve.names=c("5 predictors"),
+      standardize = F, confidence.intervals=T, ...) # Basic in Val
+# End plot Figure 16.3 #
+
+# Show results with optimism correction in development setting
+plot_decision_curve(list(baseline.model.cv, LDH.model.cv),
+      curve.names = c("CV 5 predictors", "CV plus LDH"), ...) # Fig 16.4A
+# With opt-out rather than opt-in
+set.seed(1)
+full.cv.o   <- cv_decision_curve(tum ~ ..., ..., policy="opt-out")
+set.seed(1)
+LDH.model.cv.o <- cv_decision_curve(tum ~ ..., ..., policy="opt-out
+plot_decision_curve(list(full.cv.o, LDH.model.cv.o),
+      curve.names = c("CV 5 predictors", "CV plus LDH"),
+      cost.benefit.xlab = "Benefit:Harm Ratio") # Fig 16.4B
+# Standardized
+plot_decision_curve(list(...), standardize = T,...) # Fig 16.4C and D
+# End plot Figure 16.4 #
+summary(baseline.model, measure="NB") # Summary of analysis
+\end{RCode}
+{\small 译注：原书代码是截图，有两处排印问题：\code{predictors} 一行是上一行注释折下来的，缺少 \code{\#}；\code{based on B} 一行的注释和 \code{policy="opt-out} 一行右端被截断，后者应补全为 \code{policy="opt-out")}。\par}
+
+\subsection{区分度、校准与临床效用}
+
+从统计学视角来看，有人可能认为区分度是预测模型的首要标准，因为将模型应用于新场景时，校准不良相对容易校正。关于再校准的争论在评估增量价值时尤为激烈：若纯粹关注标志物本身的价值，再校准或许是可取的 [38]；但若着眼于实际临床决策，再校准就不合适，因为在实践中启用模型时，我们尚不知晓是否存在校准不良 [330, 331]。因此，模型在临床实践中的临床效用至少取决于区分度与校准的结合。显然，要具备任何临床效用，一定的区分能力都至关重要，这一点从图 16.1 的决策曲线中即可看出。有人将高于 0.7 的 $c$ 统计量称为“可接受”或“中等”，高于 0.8 称为“良好”，高于 0.9 称为“优秀”。然而，这种说法大有问题：我们无法给出一个能保证模型具有临床效用的 $c$ 统计量下限。除了未考虑校准之外，$c$ 统计量也未计入决策的后果。
+
+一旦根据危害/获益比确定了临床相关的阈值，预测值在该阈值附近的分布便成为临床效用的主要决定因素。预测校准良好的模型，在决策阈值与结局发生率相等（阈值 = 事件率）时，净获益达到最大 [429]\footnote{译注：同 16.1.4 节，这里达到最大的是模型相对较优默认策略的净获益增量，而非模型自身的净获益。}。此时大约一半的预测值高于阈值，另一半低于阈值。如果几乎所有预测值都高于或都低于阈值，模型就不可能具有临床效用。
+
+\begin{supfig}{预测风险分布与阈值位置对净获益增量的决定作用}
+\supgraphic[0.92]{S16-dist-nb.pdf}
+模拟 $N = 120\,000$ 例队列（事件率 $20.0\%$），构建一个校准良好且区分度较高的模型（$c = 0.800$）。左图展示该模型的预测风险分布及三处决策阈值：在低阈值 $p_t = 5\%$ 处，$79.8\%$ 的患者高于阈值；在 $p_t = 20\%$（等于事件率）处，$37.2\%$ 的患者高于阈值，阈值两侧均有大量患者；在高阈值 $p_t = 55\%$ 处，仅 $6.6\%$ 的患者高于阈值。右图绘出模型净获益（蓝线）与更优默认策略（灰虚线：低阈值段为“全部治疗”，高阈值段为“全部不治疗”），两者间的蓝色阴影即净获益增量 $\Delta\mathrm{NB}$。$\Delta\mathrm{NB}$ 在 $p_t = 20.0\%$ 处达到峰值 $0.089$，而在 $p_t = 5\%$ 与 $p_t = 55\%$ 处分别仅为 $0.005$ 与 $0.019$。即使区分度高且校准良好，若决策阈值落在预测风险分布的极端尾部，模型相对默认策略的临床效用依然有限。
+\end{supfig}
+
+\subsubsection{睾丸癌案例研究中的区分度、校准与净获益}
+
+举例来说，我们按多项标准回顾睾丸癌预测模型的性能（表 16.5）。我们注意到，尽管外部验证中的预测效应略弱于预期（校准斜率为 0.74），但整体性能、区分度和校准均相当理想。外部验证数据集规模较小，因而校准不良检验的效能有限。临床效用指标则呈现不太理想的结果：灵敏度很高，特异度却很低，只能让少数坏死患者免于切除。事实上，在外部数据集中，以 30\% 为切点时该模型毫无临床效用。因此，合理的校准与区分度是临床效用的必要条件，而非充分条件；阈值处于风险分布的何处至关重要。若阈值更接近事件率，临床效用就会更高。我们可用一款网页应用展示不同水平的区分度与校准（由差至优）对净获益的影响（图 16.5）。
+
+\begin{table}[htbp]
+\centering
+\caption{睾丸癌案例研究中预测模型的性能指标汇总（译注：开发样本列的 $R^2 = 38\%$ 与表 15.1 的表观值 38.9\%、内部验证值 37.4\% 都不一致；尺度化 Brier 分数 28\%、$c$ 统计量 0.81 与区分斜率 0.29 等于第 15 章的自助法内部验证值，原书未标 *1）} % book: Table 16.5
+{\small
+\begin{tabular}{lllll}
+\toprule
+维度 & \multicolumn{2}{c}{指标} & 开发样本 & 验证样本 \\
+\midrule
+\multirow{2}{*}{整体性能} & \multicolumn{2}{c}{$R^2$} & 38\% & 27\% \\
+ & \multicolumn{2}{c}{尺度化 Brier 分数} & 28\% & 20\% \\
+\multirow{4}{*}{区分度} & \multicolumn{2}{c}{$c$ 统计量} & 0.81 & 0.79 \\
+ & \multicolumn{2}{c}{区分斜率} & 0.29 & 0.24 \\
+ & \multirow{2}{*}{Lorenz 曲线} & p25 & 9\% & 13\% \\
+ &  & p75 & 58\% & 65\% \\
+\multirow{3}{*}{校准} & \multicolumn{2}{c}{整体校准} & -- & $-0.03$ \\
+ & \multicolumn{2}{c}{校准斜率} & 0.97\textsuperscript{*1} & 0.74 \\
+ & \multicolumn{2}{c}{校准不良检验} & $P = 1$ & $P = 0.13$ \\
+\multirow{4}{*}{阈值 $p(\text{肿瘤}) = 30\%$ 时的临床效用} & \multicolumn{2}{c}{灵敏度} & 92\% & 96\% \\
+ & \multicolumn{2}{c}{特异度} & 42\% & 21\% \\
+ & \multicolumn{2}{c}{准确率} & 69\% & 75\% \\
+ & \multicolumn{2}{c}{净获益 $-$ 全部切除} & $0.39 - 0.36 = 0.03$\textsuperscript{*2} & $0.60 - 0.60 = 0$ \\
+\bottomrule
+\end{tabular}}
+\par\vspace{4pt}
+{\small\raggedright 注：\textsuperscript{*}经自助法\textsuperscript{1}与交叉验证\textsuperscript{2}内部验证的指标。\par}
+\end{table}
+
+% book: Figure 16.5
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[height=0.42\textheight]{figures/orig/fig16-5.png}
+  \caption{Daan Nieboer 的 ShinyApp 网页截图，交互式展示了校准、区分度与临床效用之间引人入胜的关系（\url{https://dcacalibration.shinyapps.io/dcacalibration/}）。}
+\end{figure}
+
+\begin{supfig}{相同区分度、不同校准下的 ROC 曲线、校准曲线与决策曲线}
+\supgraphic[0.92]{S16-calib-dca.pdf}
+模拟 $N = 120\,000$ 例队列（事件率 $19.8\%$），先拟合校准良好的基准模型（蓝：整体校准 $0.00$，校准斜率 $1.00$），再对其线性预测子作三种严格单调变换：整体高估（橙：线性预测子加 $1.10$，平均预测风险 $38.3\%$）、整体低估（绿：减 $1.10$，均值 $8.5\%$）以及过拟合（紫虚线：校准斜率 $0.45$，均值保持 $19.8\%$）。左图显示四个模型的 ROC 曲线完全重合，$c$ 统计量均为 $0.750$；中图显示四条校准曲线显著分离；右图显示三类校准不良模型均在部分阈值区间跌破默认策略——整体高估在 $27\%$--$55\%$ 区间 $\mathrm{NB} < 0$（劣于全部不治疗），整体低估在 $2\%$--$14\%$ 区间劣于全部治疗，过拟合则在低阈值（$1\%$--$8\%$）劣于全部治疗、高阈值（$48\%$--$55\%$）劣于全部不治疗，唯独校准良好模型始终不劣于默认策略。区分度无法识别校准不良，而校准不良可使依据模型决策劣于完全不用模型。
+\end{supfig}
+
+\subsubsection{预测模型的目标与性能指标}
+
+对应于预测模型的不同目标，各项性能指标的重要程度各不相同（亦见第 2 章）。如上所述，评价临床效用必须考虑决策阈值，而决策阈值由检查策略或治疗方案的危害与获益相对权重决定。在此基础上，临床效用取决于校准、区分度以及预测值在决策阈值附近分布的共同作用。
+
+\begin{itemize}
+  \item 模型的一种应用是将预防措施定向投放给特定“高风险”人群，以高效利用稀缺资源。此时区分度是首要要求，核心问题在于按风险对研究对象合理排序。若资源并不稀缺，定向投放则应基于危害与获益的权衡，此时临床效用成为最关键的性能维度。
+  \item 如果目标是在临床实践中提供信息或制定决策，校准则不可或缺。校准不良意味着我们提供了有偏的信息，可能导致决策比忽略模型预测的默认策略更差（即净获益受损）。当然，区分能力同样必要，但区分度有限只会导致净获益有限，绝不会使其变为负值；而校准不良则可能导致决策不如不用预测模型 [606]。第 19 章将对此作进一步探讨。
+  \item 此外，预测模型在研究中也可发挥多种作用。在 RCT 中，可依据模型制定纳入标准，例如筛选高风险人群以考察一种新疗法。在这类应用中，校准与区分度缺一不可。Vickers 等介绍了一种基于净获益考量确定 RCT 入组资格的方法，其中同时计入了治疗的预期效应 [649]。
+  \item 预测模型的另一项用途是在 RCT 中作协变量校正。此时区分度最为重要。若不存在已知的强预测因子，在 RCT 中作协变量校正相比未校正分析并无优势。当把协变量效应纳入模型以估计校正后的治疗效应时，校准并不是问题。
+  \item 将预测模型用于混杂校正或病例构成校正时，校准同样会自动得到修正。混杂校正可通过多种方法实现，例如同时纳入暴露与混杂因素的传统回归分析，以及倾向评分校正。含混杂因素模型的区分度可高可低，但这并不会提高或降低校正的有效性。若区分度极高，我们甚至可能怀疑所校正的预测因子与待分析的结局过于接近；因此，极高的区分度反而值得警惕。同理，倾向评分的 $c$ 统计量高并不代表校正有效，它仅说明我们能够预测谁接受治疗、谁未接受治疗。最关键的是校正中纳入了所有相关混杂因素，即同时与治疗决策和结局相关的协变量。这一点需要依靠专业知识，而非统计学标准。
+  \item 另一项研究目标可能是评估新标志物或新检查的临床效用 [651]。第 15 章讨论了净重分类改善（NRI），它作为汇总指标衡量标志物对事件发生者（期望预测风险更高）与非事件者（期望预测风险更低）的重分类效果。NRI 也可用于风险分类。在二分类情形下，事件组的 NRI 即为灵敏度的变化量，非事件组的 NRI 即为特异度的变化量。两者之和即 Youden 指数的变化量，它隐含地按事件率对事件与非事件赋予权重 [426, 564]，因而不足以作为衡量临床效用的指标。文献已提出 NRI 的加权变体（wNRI），它与净获益的增量相一致 [427]。决策曲线正日益成为展示一系列临床合理阈值下增量临床效用的公认重要工具 [608, 651]。
+\end{itemize}
+
+\begin{supnote}[二分类 NRI 的隐含权重与倾向评分高 $c$ 统计量的警示]
+在二分类决策下，净重分类改善 $\mathrm{NRI} = \Delta\mathrm{Se} + \Delta\mathrm{Sp}$（即 Youden 指数变化），而净获益变化为 $\Delta\mathrm{NB} = \pi\,\Delta\mathrm{Se} + (1 - \pi)w\,\Delta\mathrm{Sp}$。仅当 $w = \pi / (1 - \pi)$（即恰好令决策阈值等于事件发生率 $p_t = \pi$）时，两者权重才成比例。例如设事件率 $\pi = 5\%$，临床决策阈值 $p_t = 20\%$（$w = 1/4$，即漏治 $1$ 例的损失相当于过度治疗 $4$ 例）。若新标志物使灵敏度提高 $0.04$、特异度降低 $0.02$，二分类 $\mathrm{NRI} = +0.04 - 0.02 = +0.02 > 0$，看似有益；但每 $100$ 名患者仅多检出 $0.2$ 例真阳性，却新增 $0.95 \times 2 = 1.9$ 例假阳性，实际 $\Delta\mathrm{NB} = 0.05 \times 0.04 - 0.95 \times (1/4) \times 0.02 = -0.00275 < 0$，反而损害临床决策。评价新标志物的临床效用须按实际危害/获益权重计算净获益或加权 NRI（wNRI）。
+
+另须注意，观察性研究中倾向评分的目标是平衡处理组与对照组的混杂因素分布，而非追求高分类精度。若纳入强烈预测用药但与结局无关的变量（工具变量），会推高倾向评分的 $c$ 统计量，却破坏两组重叠度并放大残余混杂偏倚；相关原理见《因果推断》讲义卷一 3.3 节（PDF 第 87 页）、卷二 15.2 与 15.5 节（PDF 第 66、73 页）及 18.2 节（PDF 第 169 页）。
+\end{supnote}
+
+\subsubsection{要点小结}
+
+\begin{itemize}
+  \item 若使用模型识别高风险人群，或在随机对照试验中作协变量校正，区分能力是首要要求。
+  \item 若用于向患者提供信息及指导医学决策，校准则为首要要求；校准与区分度以及预测值在决策阈值附近的分布共同决定临床效用。
+\end{itemize}

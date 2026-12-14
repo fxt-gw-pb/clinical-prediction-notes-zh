@@ -1,0 +1,235 @@
+\subsection{预测因子效应：校正分析}
+
+插补完成后，我们可以利用其他预测因子的插补值，依次估计每个目标预测因子的校正效应。这些其他预测因子因此视作潜在混杂因素。全部校正分析均展示使用 \code{mice} 得到的结果。作为混杂因素，我们考虑了 7 个在以往 TBI 研究中也表现出明确效应的预测因子，包括 3 个核心预测因子（年龄、运动评分、瞳孔）、2 项继发性损伤（低氧血症、低血压）以及 2 项 CT 特征（CT 分级和 tSAH）。结局为 6 个月时的 GOS，在 logistic 回归模型中二分为不良与良好。作为示例，我们依次展示上述每个预测因子的校正 logistic 回归系数（表 8.4）。我们分别在完整病例（CC）以及经单一插补（SI）或多重插补（MI）得到的补全数据集中估计校正效应。SI 与 MI 的插补值均包含随机成分。
+
+\begin{table}[htbp]
+\centering
+\caption{单变量与校正分析中各预测因子的 logistic 回归系数。数值为估计系数（估计 SE）} % book: Table 8.4
+\small
+\begin{tabular}{llllll}
+\toprule
+ &  & 单变量 & \multicolumn{3}{c}{校正} \\
+\midrule
+ & $n$ & $n = 5192$--$8530$ & CC $n = 2428$ & SI $n = 5192$--$8530$ & MI $n = 5192$--$8530$ \\
+年龄（每 10 岁） & 8530 & 0.32 (0.015) & 0.36 (0.033) & 0.35 (0.017) & 0.35 (0.018) \\
+运动评分 & \multirow{6}{*}{8530} &  &  &  &  \\
+1 或 2 &  & 1.87 (0.065) & 1.65 (0.16) & 1.61 (0.073) & 1.61 (0.074) \\
+3 &  & 1.38 (0.077) & 1.36 (0.16) & 1.25 (0.085) & 1.24 (0.086) \\
+4 &  & 0.69 (0.065) & 0.71 (0.13) & 0.62 (0.070) & 0.61 (0.071) \\
+5 或 6 &  & 0（参照） & 0（参照） & 0（参照） & 0（参照） \\
+9（不可评估） &  & 0.91 (0.112) & 1.06 (0.26) & 0.90 (0.125) & 0.87 (0.127) \\
+瞳孔对光反应 & \multirow{4}{*}{7143} &  &  &  &  \\
+双侧瞳孔有反应 &  & 0（参照） & 0（参照） & 0（参照） & 0（参照） \\
+单侧无反应 &  & 0.97 (0.076) & 0.51 (0.15) & 0.58 (0.085) & 0.57 (0.085) \\
+双侧无反应 &  & 1.77 (0.067) & 0.94 (0.14) & 1.15 (0.076) & 1.15 (0.077) \\
+低氧血症 & 5473 & 0.80 (0.072) & 0.49 (0.12) & 0.42 (0.085) & 0.41 (0.085) \\
+低血压 & 6440 & 0.99 (0.070) & 0.68 (0.13) & 0.43 (0.077) & 0.37 (0.082) \\
+CT 分级 & \multirow{4}{*}{5192} &  &  &  &  \\
+1 或 2 &  & 0（参照） & 0（参照） & 0（参照） & 0（参照） \\
+3 或 4 &  & 1.08 (0.079) & 0.77 (0.13) & 0.77 (0.089) & 0.77 (0.090) \\
+5 或 6 &  & 0.96 (0.066) & 0.67 (0.11) & 0.56 (0.075) & 0.54 (0.077) \\
+外伤性 SAH & 7393 & 0.99 (0.050) & 0.84 (0.10) & 0.72 (0.057) & 0.73 (0.057) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+单变量分析与 CC 分析的患者数差异悬殊，因为仅 2428 例患者在全部 7 个预测因子上均有完整取值。按单个预测因子看，部分变量的取值完整（年龄、运动评分）。CT 分级的取值常不完整，可供分析的样本量仅余 $n = 5192$。大多数预测因子的系数在单变量分析中最大，在校正分析中较小。这反映了表 8.3 所示的预测因子之间的正相关。SI 与 MI 的校正估计值大体相近。CC 分析的 SE 大于插补分析，反映出样本量较小。与预期一致，MI 分析的 SE 大于 SI 分析，但差异微小（仅体现在小数点后第三位）。
+
+下文结合详细的 R 程序代码进一步讨论模型拟合的技术细节。我们先介绍完整预测因子（年龄、运动评分，8.4.1 节）的建模过程，随后介绍含缺失值预测因子（如瞳孔，8.4.2 节）的处理方法。
+
+\subsubsection{完整预测因子的校正分析：年龄与运动评分}
+
+\code{age} 与 \code{motor} 的数据完全可用（$n = 8530$）。单变量效应可直接用 logistic 模型估计（表 8.4）：
+
+\begin{RCode}[原书代码]
+lrm(unfav ~ study + age, data = TBI1)
+lrm(unfav ~ study + motor, data = TBI1)
+\end{RCode}
+
+其中，\code{unfav} 表示 6 个月时 GOS 结局不良，\code{study} 为研究指示变量，从而使分析按研究分层，同时假定预测因子在各研究间具有共同效应。
+
+校正混杂因素的 CC 模型仅纳入 2428 例患者，原因是排除了在其他预测因子（\code{pupil}、\code{hypoxia}、\code{hypotens}、\code{CTclass}、\code{tsah}）上存在任意缺失值的患者。模型中仅包含来自研究 1、2 和 10 的患者：
+
+\begin{RCode}[原书代码]
+## CC, n = 2428
+lrm(unfav~study+age+motor+pupil+hypoxia+hypotens+ctclass+tsah, data = TBI1)
+\end{RCode}
+
+\begin{RCode}[原书代码]
+Frequencies of Missing Values Due to Each Variable
+ unfav study age motor pupil hypoxia hypotens ctclass tsah
+     0     0   0     0  1387    3057     2090    3338 1137
+  Obs Model L.R. d.f. P     C    R2 Brier
+ 2428        840   14 0 0.823 0.393 0.168
+
+          Coef    S.E.   Wald Z Pr(>|Z|)
+  Intercept -1.9537 0.2060  -9.48 <0.0001
+  study=2   -0.1482 0.1211  -1.22 0.2212
+  study=10   0.0717 0.1372   0.52 0.6012
+  age        0.0357 0.0033  10.67 <0.0001
+  motor=3   -0.2876 0.1801  -1.60 0.1104
+  motor=4   -0.9308 0.1621  -5.74 <0.0001
+  motor=5/6 -1.6454 0.1597 -10.30 <0.0001
+  motor=9   -0.5833 0.2682  -2.17 0.0296
+  pupil=2    0.5143 0.1489   3.45 0.0006
+  pupil=3    0.9437 0.1437   6.57 <0.0001
+  hypoxia    0.4911 0.1248   3.94 <0.0001
+  hypotens   0.6786 0.1332   5.10 <0.0001
+  ctclass=2  0.7678 0.1343   5.72 <0.0001
+  ctclass=3  0.6749 0.1148   5.88 <0.0001
+  tsah       0.8409 0.1014   8.29 <0.0001
+\end{RCode}
+
+在 SI 中，我们从 MI 对象的第 1 次循环生成一个补全数据集：
+
+\begin{RCode}[原书代码]
+## SI, n = 8530
+lrm(unfav~study+age+motor+pupil+hypoxia+hypotens+ctclass+tsah,
+    data = complete(gm, action=1))
+\end{RCode}
+
+年龄与运动评分的 MI 模型使用 \code{fit.mult.impute} 函数拟合，该函数会自动合并各插补数据集的结果。
+
+\begin{RCode}[原书代码]
+## MI, n = 8530
+fit.mult.impute(unfav~study+age+motor+pupil+hypoxia+hypotens+ctclass+tsah,
+                lrm, xtrans = gm, data = TBI1)
+\end{RCode}
+
+\begin{RCode}[原书代码]
+Variance Inflation Factors Due to Imputation:
+Intercept study=2 study=3 study=4 study=5 study=6 study=7 study=8 study=9 study=10
+     1.03    1.01    1.02    1.03    1.01    1.03    1.03    1.02    1.03     1.01
+ study=11  age motor=3 motor=4 motor=5/6 motor=9 pupil=2 pupil=3 hypoxia hypotens
+     1.01 1.02    1.02    1.04      1.02    1.04    1.22    1.42    1.59     1.28
+ ctclass=2 ctclass=3 tsah
+      1.09      1.45 1.11
+ Obs  Model L.R. d.f.    C   R2  Brier¹
+ 8530       2529   22 0.80 0.34  0.183
+
+           Coef    S.E.   Wald Z Pr(>|Z|)
+Intercept -1.5490 0.1139 -13.60 <0.0001
+study=2   -0.1249 0.1023  -1.22 0.2220
+    ...
+study=11  -0.2572 0.1096  -2.35 0.0190
+age        0.0348 0.0018  19.73 <0.0001
+motor=3   -0.3662 0.0859  -4.26 <0.0001
+motor=4   -0.9941 0.0738 -13.46 <0.0001
+motor=5/6 -1.6050 0.0735 -21.82 <0.0001
+motor=9   -0.7389 0.1284  -5.75 <0.0001
+pupil=2    0.4997 0.0845   5.92 <0.0001
+pupil=3    0.9777 0.0802  12.19 <0.0001
+hypoxia    0.2945 0.0837   3.52 0.0004
+hypotens   0.4976 0.0795   6.26 <0.0001
+ctclass=2  0.5022 0.0730   6.88 <0.0001
+ctclass=3  0.3656 0.0706   5.18 <0.0001
+tsah       0.6325 0.0557  11.36 <0.0001
+\end{RCode}
+{\small 注：上面输出中标 1 的模型统计量（Model L.R.、C、R2、Brier）是 10 次模型拟合结果的平均值。\par}
+
+这两个完整预测因子（年龄和运动评分）在 SI 与 MI 分析中的效应非常相近（表 8.4）。事实上，SI 与 MI 的全部结果均相近（表 8.5\footnote{译注：表 8.5 只列出回归系数和取整后的预后评分；MI 的模型统计量和标准误见上方 R 输出。}）：包括模型统计量（LR 统计量、$c$ 统计量、$R^2$ 估计值），以及回归系数与标准误。
+
+\begin{table}[htbp]
+\centering
+\caption{IMPACT 研究中 7 预测因子模型的多变量回归系数与取整后的预后评分。大多数评分在完整病例（CC）、单一插补（SI）与多重插补（MI）分析中相近。CT 分级效应的评分存在一定差异（差异 $> 2$ 分者以\textbf{粗体}标出）} % book: Table 8.5
+\small
+\begin{tabular}{lllllll}
+\toprule
+ & \multicolumn{2}{c}{CC，$n = 2428$} & \multicolumn{2}{c}{SI，$n = 8530$} & \multicolumn{2}{c}{MI，$n = 8530$} \\
+\midrule
+ &  &  & \multicolumn{2}{c}{mice} & \multicolumn{2}{c}{mice} \\
+ & 系数 & 评分 & 系数 & 评分 & 系数 & 评分 \\
+年龄（每 10 岁） & 0.36 & 1\textsuperscript{a} & 0.35 & 1\textsuperscript{a} & 0.35 & 1\textsuperscript{a} \\
+\multicolumn{7}{c}{运动评分\textsuperscript{b}} \\
+1 或 2 & 1.65 & 16 & 1.61 & 16 & 1.61 & 16 \\
+3 & 1.36 & 14 & 1.25 & 13 & 1.24 & 12 \\
+4 & 0.71 & 7 & 0.62 & 6 & 0.61 & 6 \\
+5 或 6 & \multicolumn{2}{c}{0（参照）} & \multicolumn{2}{c}{0（参照）} & \multicolumn{2}{c}{0（参照）} \\
+9 & 1.06 & 11 & 0.90 & 9 & 0.87 & 9 \\
+\multicolumn{7}{c}{瞳孔对光反应} \\
+双侧瞳孔有反应 & \multicolumn{2}{c}{0（参照）} & \multicolumn{2}{c}{0（参照）} & \multicolumn{2}{c}{0（参照）} \\
+单侧无反应 & 0.51 & 5 & 0.46 & 5 & 0.50 & 5 \\
+双侧无反应 & 0.94 & 9 & 0.91 & 9 & 0.98 & 10 \\
+低氧血症 & 0.49 & 5 & 0.37 & 4 & 0.29 & 3 \\
+低血压 & 0.68 & 7 & 0.47 & 5 & 0.50 & 5 \\
+\multicolumn{7}{c}{CT 分级} \\
+1 或 2 & \multicolumn{2}{c}{0（参照）} & \multicolumn{2}{c}{0（参照）} & \multicolumn{2}{c}{0（参照）} \\
+3 或 4 & 0.77 & \textbf{8} & 0.51 & 5 & 0.50 & 5 \\
+5 或 6 & 0.67 & \textbf{7} & 0.37 & 4 & 0.37 & 4 \\
+外伤性 SAH\textsuperscript{c} & 0.84 & 8 & 0.62 & 6 & 0.63 & 6 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+{\small\raggedright 注：\textsuperscript{a} 每 3 岁的年龄效应；\textsuperscript{b} 为便于解释，以 5/6 作为参照类别编码；\textsuperscript{c} SAH：蛛网膜下腔出血。\par}
+\end{table}
+
+\subsubsection{不完整预测因子的校正分析：瞳孔}
+
+共有 7143 例患者记录了瞳孔对光反应。为保证单变量效应与校正效应之间的公平可比性，单变量分析与校正分析均采用这一患者子集。
+
+\begin{RCode}[原书代码]
+# pupils
+TBIc  <- complete(gm, action = "long", include=TRUE) # completed data set
+TBI2  <- TBIc[!TBIc$.id %in% TBIc$.id[is.na(TBIc$pupil)], ] # magic
+gm2   <- as.mids(TBI2) # make this an MI object
+fit.CC <- lrm(unfav ~ study + pupil, data = TBI2[TBI2$.imp==0,]) # orig data
+fit.SI <- lrm(unfav ~ study+age+motor+pupil+hypoxia+hypotens+ctclass+tsah,
+              data = TBI2[TBI2$.imp==1,]) # first imputed data
+fit.MI <- fit.mult.impute(unfav ~ study+age+motor+pupil+ ... + tsah,
+                            lrm, xtrans = gm2) # 10 imputed sets
+\end{RCode}
+
+瞳孔的回归系数与 SE 估计结果如下。
+
+\begin{center}
+\small
+\begin{tabular}{lllllll}
+\toprule
+ & \multicolumn{3}{c}{2：单侧瞳孔无反应} & \multicolumn{3}{c}{3：双侧瞳孔无反应} \\
+ & 单变量 & 校正，SI & 校正，MI & 单变量 & 校正，SI & 校正，MI \\
+\midrule
+系数 & 0.97 & 0.58 & 0.57 & 1.77 & 1.15 & 1.15 \\
+SE & 0.076 & 0.085 & 0.085 & 0.067 & 0.076 & 0.077 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+同样，单一插补与多重插补过程得到的结果非常相近。其余含缺失值预测因子的分析也采用类似方法。一系列论文给出了其他含缺失值预测因子的更多结果 [85, 359, 364, 372, 595]。
+
+\subsection{预测：多变量分析}
+
+研究完各预测因子的校正效应后，我们关注所有预测因子联合起来的多变量效应。我们的目标是估计一个\term{全局预测模型}{global prediction model}：各研究中的预测因子效应相同，但基线风险可因研究而异。因此，截距随研究而异，而预测因子效应在各研究间保持恒定。
+
+这里我们聚焦于包含前述校正所用 7 个预测因子的模型：3 个核心预测因子、继发性损伤和 CT 特征。CC 分析仅能纳入 2428 例患者，损失了 $8530 - 2428 = 6102$ 例患者（72\%），而所需数据取值实际仅缺失 18\%（$11{,}009 / (7 \times 8530)$）。
+
+表 8.5 列出了多变量回归系数以及取整后的预后评分。评分的做法是将回归系数乘以 10 后四舍五入为整数（“\code{round(10*fit\$coef)}”）。我们注意到，SI 与 MI 的回归系数和预后评分大体相近，评分之差从未超过 2 分。与 SI 或 MI 相比，CC 分析给出的估计值略有不同，显示出 CC 分析的局限性。
+
+\subsubsection{多层分析\hardmark}
+
+前述校正效应分析（8.4 节）和预测模型（8.5 节）均假定存在全局效应，即预测因子在各研究中的效应相近。我们将研究作为主效应加以校正，这与常规 meta 分析的做法一致。更丰富的模型允许预测因子效应随研究而异 [30, 31]。此时，插补过程也应允许不同研究采用差异化插补，如 8.3.4 节所述 [19]。我们可以借助随机效应模型量化研究间异质性，例如使用 \code{lme4} 包中的 \code{glmer} 函数（见第 21 章）。
+
+\begin{supfig}{IMPACT 7 预测因子模型在完整病例、单一插补与多重插补下的系数与简化评分}
+\supgraphic[0.92]{S08-cc-si-mi.pdf}
+依据表 8.5 绘制含缺失的 5 个预测因子（共 7 个条目）在完整病例分析（CC，$n = 2\,428$，仅含研究 1、2、10）、单一插补（SI，$n = 8\,530$）与多重插补（MI，$n = 8\,530$，涵盖全部 11 项研究）下的多变量回归系数（左）与系数乘 10 取整后的简化预后评分（右）。与 8.4 节锁定目标因子已观测子集以保证单变量与校正分析可比不同，8.5 节对全部预测因子统一插补以利用全部 8\,530 例构建预测模型。图中可见，大样本下 SI 与 MI 的回归系数最大相差 0.08（低氧血症 0.37 对比 0.29），全部条目评分差不超过 1 分；而 CC 与 MI 在 CT 分级上差异最为明显（灰底标出），系数最多相差 0.30（5--6 级 0.67 对比 0.37），两项 CT 分级评分均相差 3 分（8 分对比 5 分、7 分对比 4 分）。在大样本多中心建模中，随机单一插补与多重插补给出的简化评分较为接近，而完整病例分析受限于少数保留研究，所得权重与全样本插补存在显著分歧。
+\end{supfig}
+
+\subsection{结语}
+
+本案例研究说明，在检视缺失值模式（8.2 节）并构建插补模型（8.3 节）之后，如何在评估预测因子效应（单变量效应与校正效应，8.4 节）以及通过多变量建模开发预测模型（8.5 节）时处理缺失值。完整病例（CC）数据集与单一或多重插补（SI 与 MI）数据集之间的患者数差异悬殊。构建简单的插补模型相对容易，这与假定预测因子在各研究间具有全局效应相一致。如果在 meta 分析背景下允许预测因子效应因研究而异，则需要采用更高级的插补方法。
+
+\bookquestions
+\begin{enumerate}[label={},leftmargin=2.6em]
+  \item[8.1] \textbf{缺失机制}\recmark\quad 我们指出，在以研究为条件的前提下，大多数预测因子属于完全随机缺失（MCAR）（8.2.3 节 e）。
+  \begin{enumerate}[label=(\alph*)]
+    \item 表 8.2 是否支持 MCAR 机制？
+    \item 关于依赖 $x$ 的 MAR 或依赖 $y$ 的 MAR 机制，从图 8.5 中能获得什么信息？
+    \item 根据所展示的表格与图形，能否排除 MNAR 机制？
+  \end{enumerate}
+
+  \item[8.2] \textbf{插补结果（8.4.1 节）}\recmark
+  \begin{enumerate}[label=(\alph*)]
+    \item 在 MI 模型中，\code{fit.mult.impute} 函数列出了“\code{Variance Inflation Factors Due to Imputation}”。这些因子指什么？它们何时大于 1？哪个预测因子的方差膨胀因子（VIF）最大？
+    \item 比较 CC、SI 与 MI 模型中年龄的预测因子效应。在哪种模型中估计得到的标准误最小？
+    \item 为什么 MI 模型中回归系数的标准误略大于 SI 模型？
+  \end{enumerate}
+\end{enumerate}

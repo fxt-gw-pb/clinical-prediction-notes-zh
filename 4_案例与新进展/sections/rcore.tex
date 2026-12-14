@@ -1,0 +1,51 @@
+\section*{附录\quad R 核心代码}
+\phantomsection\addcontentsline{toc}{section}{附录\quad R 核心代码}
+
+本附录列出本卷常用的包和函数，每项给出最少的代码。代码使用下面的模拟数据，可直接运行；第 28--32 章的示例代码见各章正文。
+
+\begin{RCode}[模拟数据：生存结局的开发集 dev 与验证集 val]
+library(survival); library(rms)
+set.seed(1)
+gen <- function(n, h) {
+  d <- data.frame(age = rnorm(n, 60, 10), sbp = rnorm(n, 130, 20), smk = rbinom(n, 1, 0.3))
+  t0 <- rexp(n, h * exp(with(d, 0.06 * (age - 60) + 0.01 * (sbp - 130) + 0.5 * smk)))
+  cens <- runif(n, 2, 12); d$time <- pmin(t0, cens); d$event <- as.integer(t0 <= cens); d }
+dev <- gen(1500, 0.04); val <- gen(1000, 0.06)
+\end{RCode}
+
+\begin{RCode}[第 23 章：Cox 模型的开发与固定时点风险]
+dd <- datadist(dev); options(datadist = "dd")
+fit <- cph(Surv(time, event) ~ rcs(age, 4) + sbp + smk, data = dev,
+           x = TRUE, y = TRUE, surv = TRUE, time.inc = 5)
+cox.zph(fit)                                   # 比例危险率的检验
+validate(fit, B = 200)                         # 乐观度校正
+val$risk5 <- 1 - survest(fit, newdata = val, times = 5)$surv   # 5 年事件风险
+\end{RCode}
+
+\begin{RCode}[第 23 章配套：生存结局的外部验证]
+library(riskRegression)
+f.cox <- coxph(Surv(time, event) ~ rms::rcs(age, 4) + sbp + smk, data = dev, x = TRUE)
+s <- Score(list(Cox = f.cox), formula = Surv(time, event) ~ 1, data = val, times = 5,
+           metrics = c("auc", "brier"), summary = "ipa", plots = "calibration")
+s                                              # 5 年 AUC、Brier 分数与尺度化 Brier 分数（IPA）
+plotCalibration(s, cens.method = "local")      # 5 年校准曲线
+km <- summary(survfit(Surv(time, event) ~ 1, data = val), times = 5)$surv
+(1 - km) / mean(val$risk5)                     # 固定时点的 O/E
+\end{RCode}
+
+\begin{RCode}[第 25 章：样本量]
+library(pmsampsize); library(pmvalsampsize)
+pmsampsize(type = "b", csrsquared = 0.15, parameters = 20, prevalence = 0.20)
+pmsampsize(type = "s", csrsquared = 0.05, parameters = 30, rate = 0.065, timepoint = 2, meanfup = 2.07)
+pmvalsampsize(type = "b", prevalence = 0.20, cstatistic = 0.78, lpnormal = c(-1.6, 1.1),
+              oeciwidth = 0.2, csciwidth = 0.2)
+\end{RCode}
+
+\begin{RCode}[第 26 章：用自助法查看个体预测的不稳定性]
+d2 <- transform(dev[1:400, ], y = rbinom(400, 1, plogis(-1.5 + 0.06 * (age - 60) + 0.5 * smk)))
+f0 <- glm(y ~ age + sbp + smk, binomial, d2); p0 <- fitted(f0)
+P  <- replicate(200, predict(glm(y ~ age + sbp + smk, binomial, d2[sample(400, replace = TRUE), ]),
+                             d2, type = "response"))
+mape <- rowMeans(abs(P - p0)); mean(mape)      # 个体与平均的 MAPE
+matplot(p0, P, pch = ".", col = "grey50", xlab = "原模型预测值", ylab = "自助模型预测值"); abline(0, 1)
+\end{RCode}

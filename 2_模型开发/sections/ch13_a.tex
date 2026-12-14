@@ -1,0 +1,277 @@
+\section{现代估计方法}
+
+\begin{chapbg}
+本章讨论若干回归系数估计方法，这些方法所得预测优于传统估计方法。此类现代估计方法包括基于启发式公式或自助法（bootstrap）的均匀收缩方法，以及采用多种惩罚形式（包括岭回归和 lasso）的惩罚极大似然方法。本章以 GUSTO-I 研究中 785 名患者的数据集为例，说明这些方法的应用。
+\end{chapbg}
+
+\subsection{回归模型与其他模型的预测}
+
+在线性回归中，我们的目标是最小化均方误差，该误差按观测结局 $Y$ 与预测值 $\hat{Y}$ 之间的平方距离计算。预测值 $\hat{Y}$ 可基于多个预测因子的多变量组合，例如利用年龄、性别、吸烟和盐摄入量预测血压。如前几章所述，若将多变量模型的预测值向平均值收缩，便可改善对未来研究对象的预测。采用略有偏倚的回归系数，可降低未来研究对象的均方误差 [109, 627]，这是因为略有偏倚的预测值方差更小。难点是如何在增大偏倚与减小方差之间找到最优平衡。这种“偏倚-方差”权衡正是过拟合问题的根源（第 5 章）。
+
+在广义线性回归模型（如 logistic 模型或 Cox 模型）中，极大似然法是估计回归系数的经典方法。与线性回归类似，估计得到的系数可视为对当前研究样本最优；但同样，在系数中引入一定偏倚，可能为未来研究对象带来更佳预测。
+
+\subsubsection{其他建模方法的估计\hardmark}
+
+神经网络是广义非线性模型的示例（见第 4 章）。一种常用的估计技术是最小化 Kullback--Leibler 散度，该散度可视为两个概率密度之间的距离 [318]。一个密度由观测结局给出，另一个由模型估计值给出。最小化 Kullback--Leibler 散度类似于在广义线性回归模型中最大化似然。神经网络相当灵活，若为拟合数据而充分优化，就会严重过拟合。因此，常见做法是采用“早停”：不将模型充分训练至对数据的最大拟合，而是在预期预测能力最佳处停止训练。通常通过交叉验证确定训练模型的最优迭代次数：在部分数据上训练模型，并在独立部分上测试 [140]。随后将该最优迭代次数用于完整训练部分，以构建神经网络。这一过程属于一种收缩：所用参数对数据的拟合虽为次优，但预测能力最佳。
+
+\subsection{收缩}
+
+将回归系数向零收缩，是改善回归模型预测效果的经典方法 [109, 627]。我们将该方法称为\term{估计后收缩}{shrinkage after estimation}，因为收缩是在最初用传统方法拟合模型之后再施加于回归系数的（表 13.1）。
+
+\begin{table}[htbp]
+\centering
+\caption{若干收缩方法的特征} % book: Table 13.1
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+名称 & 标签 & 特征 \\
+\midrule
+均匀收缩 & 估计后收缩 & 对回归系数施加收缩因子；收缩因子由启发式公式或自助法确定 \\
+惩罚极大似然 & 估计中收缩 & 采用惩罚极大似然估计回归系数，并对系数平方和施加约束（“岭回归”，$L_2$ 惩罚） \\
+lasso & 用于选择的收缩 & 采用惩罚极大似然估计回归系数，并对系数绝对值之和施加约束（“lasso”，$L_1$ 惩罚） \\
+弹性网 & 收缩与选择 & 结合 $L_1$ 惩罚与 $L_2$ 惩罚估计回归系数 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+惩罚估计是另一种方法，它在估计回归系数时引入惩罚因子：拟合过程中对较大的标准化回归系数施加惩罚，从而更倾向于较小的系数值。我们将该方法称为\term{估计中收缩}{shrinkage during estimation}。尽管只使用单一惩罚因子，但不同预测因子的收缩程度各不相同。Firth 提出了惩罚估计的一种变体 [165]。即使出现分离、传统极大似然估计值趋于无穷大时，该方法仍能估计回归系数 [209]。惩罚估计的另一种变体是 lasso（“最小绝对收缩和选择算子”）[581]。该方法惩罚回归系数绝对值之和，从而使部分系数变为零。系数为零的预测因子可从模型中剔除，这意味着 lasso 实现了\term{用于选择的收缩}{shrinkage for selection}。“弹性网”将上述惩罚变体与 lasso 变体结合起来 [689]。此处将惩罚回归、收缩与正则化方法作为同义词使用，下文将作更详细讨论。
+
+\subsubsection{均匀收缩}
+
+一种简便直接的方法，是对回归系数施加均匀（或\term{线性}{linear}）收缩因子。收缩后的回归系数按 $s * b_i$ 计算，其中 $s$ 为均匀收缩因子，$b_i$ 为估计的回归系数。收缩因子 $s$ 可依据启发式公式计算 [109, 627]：
+\[
+  s = (\text{model}\,\chi^{2} - df) / \text{model}\,\chi^{2},
+\]
+其中 $\text{model}\,\chi^{2}$ 为拟合模型的似然比 $\chi^{2}$（即包含与不含预测因子的模型之间 $-2$ 倍对数似然之差\footnote{译注：原书漏写 $-2$，作“对数似然之差”；13.3.1 节的写法正确。}），$\mathit{df}$ 表示有效自由度。有效自由度 $\mathit{df}$ 最好以建模时考察的全部候选预测因子的 $\mathit{df}$ 来估计，而非最终入选预测因子的 $\mathit{df}$。当考察的预测因子数量越多（$\mathit{df}$ 越大），或样本量越小时（$\text{model}\,\chi^{2}$ 越小），所需的收缩幅度越大。
+
+我们也可以通过自助法计算收缩因子 $s$ [225, 627]。
+\begin{enumerate}
+  \item 从原始样本中有放回地随机抽取一个与原始样本量相同的自助样本。
+  \item 按所采用的选择程序（若有）筛选预测因子，并在自助样本中估计 logistic 回归系数。
+  \item 计算原始样本中每名患者的线性预测子取值。线性预测子是在自助样本中估计的回归系数与原始样本中预测因子取值的线性组合。
+  \item 利用原始样本中患者的结局，估计线性预测子的斜率。
+\end{enumerate}
+步骤 1--4 需重复多次，以步骤 4 所得斜率的均值作为收缩因子的稳定估计值。例如，可使用 200 个自助样本，但要获得完全稳定的收缩因子估计值，可能需要 500 次自助重复 [535]。收缩因子取值介于 0 与 1 之间。
+
+\begin{supfig}{自助法估计均匀收缩因子的重抽样与回代流程}
+\begin{center}
+\begin{tikzpicture}[
+  font=\footnotesize\sffamily,
+  >=Stealth,
+  node distance=0.8cm,
+  every node/.style={align=center}
+]
+  \definecolor{oiblue}{RGB}{0,114,178}
+  \definecolor{oiorange}{RGB}{213,94,0}
+  \definecolor{oigreen}{RGB}{0,158,115}
+  \tikzset{
+    box/.style={draw=black!55, rounded corners=2pt, fill=black!3,
+      minimum height=1.05cm, inner sep=4pt, line width=0.6pt},
+    origbox/.style={box, draw=oiblue, fill=oiblue!7!white, line width=0.85pt},
+    hibox/.style={box, draw=oiorange, fill=oiorange!8!white, line width=0.95pt},
+    outbox/.style={box, draw=oigreen, fill=oigreen!8!white, line width=0.85pt},
+    arr/.style={->, line width=0.75pt, draw=black!65, shorten >=1pt, shorten <=1pt},
+    hiarr/.style={->, line width=1.1pt, draw=oiorange, shorten >=1pt, shorten <=1pt},
+  }
+
+  % 第一行：原始样本 -> 步骤 1 -> 步骤 2
+  \node[origbox, text width=3.0cm] (orig) at (0, 0)
+    {\textbf{原始样本}\\$(X_{\mathrm{orig}},\, y_{\mathrm{orig}})$};
+  \node[box, text width=3.3cm] (s1) at (4.6, 0)
+    {\textbf{步骤 1：有放回抽样}\\自助样本 $(X^{(b)},\, y^{(b)})$};
+  \node[box, text width=3.5cm] (s2) at (9.5, 0)
+    {\textbf{步骤 2：自助样本建模}\\拟合（含选择）得 $\hat{\beta}^{(b)}$};
+
+  % 第二行：汇总 <- 步骤 4 <- 步骤 3
+  \node[outbox, text width=3.0cm] (agg) at (0, -2.55)
+    {\textbf{重复 $B$ 次取均值}\\$s = \frac{1}{B}\sum_{b=1}^{B} s^{(b)}$};
+  \node[box, text width=3.3cm] (s4) at (4.6, -2.55)
+    {\textbf{步骤 4：估计校准斜率}\\以 $y_{\mathrm{orig}}$ 回归 $\mathrm{lp}^{(b)}$ 得 $s^{(b)}$};
+  \node[hibox, text width=3.5cm] (s3) at (9.5, -2.55)
+    {\textbf{步骤 3：回代原始样本}\\$\mathrm{lp}^{(b)} = X_{\mathrm{orig}}\hat{\beta}^{(b)}$};
+
+  % 主流程箭头
+  \draw[arr] (orig.east) -- node[above, font=\scriptsize\sffamily, black!70] {重抽样} (s1.west);
+  \draw[arr] (s1.east) -- (s2.west);
+  \draw[hiarr] ([xshift=0.45cm]s2.south) -- node[right, font=\scriptsize\sffamily, oiorange] {$\hat{\beta}^{(b)}$} ([xshift=0.45cm]s3.north);
+  \draw[arr] (s3.west) -- node[above, font=\scriptsize\sffamily, black!70] {$\mathrm{lp}^{(b)}$} (s4.east);
+  \draw[arr] (s4.west) -- node[above, font=\scriptsize\sffamily, black!70] {$s^{(b)}$} (agg.east);
+
+  % 关键回代通道（中缝 y = -1.28，不与任何方框或箭头交叉）
+  \draw[hiarr, dashed] ([xshift=0.55cm]orig.south) -- (0.55, -1.28)
+    -- node[above, pos=0.68, font=\scriptsize\sffamily, oiorange] {跨回原始协变量 $X_{\mathrm{orig}}$}
+    (8.35, -1.28) -- ([xshift=-1.15cm]s3.north);
+  \draw[arr, dashed] (4.6, -1.28) -- node[right, font=\scriptsize\sffamily, black!70] {$y_{\mathrm{orig}}$} (s4.north);
+
+  % 底部易错提示条
+  \node[draw=black!35, dashed, rounded corners=2pt, fill=black!2,
+    text width=12.6cm, inner sep=4pt, font=\scriptsize\sffamily, align=left] at (4.75, -3.72)
+    {\textbf{要点：}若误在自助样本自身上以 $y^{(b)}$ 回归 $X^{(b)}\hat{\beta}^{(b)}$，所得校准斜率恒等于 1，无法度量过拟合；若建模包含变量选择，选择步骤须完整放入步骤 2 中重做。};
+\end{tikzpicture}
+\end{center}
+图示 13.2.1 节自助法（bootstrap）估计均匀收缩因子 $s$ 的完整数据流向。先从原始样本中有放回抽取自助样本并重演全部建模步骤得到系数 $\hat{\beta}^{(b)}$，核心在于橙色路径所示的“回代”操作：将 $\hat{\beta}^{(b)}$ 乘回原始样本的协变量矩阵 $X_{\mathrm{orig}}$ 得到线性预测子 $\mathrm{lp}^{(b)}$，再以原始结局 $y_{\mathrm{orig}}$ 为因变量拟合单变量回归斜率 $s^{(b)}$。重复 200--500 次取均值，即可度量开发样本中系数估计的过拟合程度。
+\end{supfig}
+
+\begin{supnote}[均匀收缩后为何必须重估截距]
+13.2.1 节仅给出了回归系数的缩放形式 $s \cdot b_i$，但在 logistic 回归中，收缩斜率后必须重新估计截距，否则会破坏整体校准。以一个简单数值例子说明：设原模型为 $\mathrm{logit}\,p = -3.0 + 1.0\,x$，其中二分类预测因子 $x \in \{0, 1\}$ 各占一半，则两组预测风险为 $4.74\%$ 与 $11.92\%$，平均预测风险为 $8.33\%$。取均匀收缩因子 $s = 0.8$：
+\begin{itemize}
+  \item 若误将截距与斜率一并乘以 $0.8$，线性预测子变为 $-2.4$ 与 $-1.6$，两组预测风险升至 $8.32\%$ 与 $16.80\%$，平均预测风险变为 $12.56\%$，系统性高估总体事件率；
+  \item 若只将斜率乘以 $0.8$ 而保持原截距 $-3.0$ 不变，两组预测风险变为 $4.74\%$ 与 $9.98\%$，平均预测风险降至 $7.36\%$，整体校准同样失准（因预测因子均值非零且 logistic 变换呈非线性）；
+  \item 正确做法是固定收缩后的斜率线性组合 $0.8\,x$ 作为偏移量（offset，系数固定为 1），重新拟合仅含截距的 logistic 回归，解得新截距 $a_{\mathrm{new}} = -2.86$。此时两组预测风险分别为 $5.40\%$ 与 $11.27\%$，向均值两端收拢，平均预测风险仍精确保持在 $8.33\%$。
+\end{itemize}
+第 14 章与第 20 章在利用外部信息与再校准模型时，均采用同样的偏移量法更新截距。
+\end{supnote}
+
+\subsubsection{均匀收缩：示例}
+
+下面以 GUSTO-I 急性心肌梗死患者研究的一个子样本为例加以说明（见第 24 章）。该数据集（“sample4”）包含 785 名患者，其中 52 人在 30 天内死亡。我们考虑两个用于预测急性心肌梗死后 30 天死亡率的模型：8 预测因子模型和 17 预测因子模型。为估计启发式收缩因子，需要两者的模型 $\chi^{2}$ 统计量，分别为 62.6 和 73.5。因此，启发式收缩估计值 $s = (62.6 - 8)/62.6 = 0.87$。17 预测因子模型需要更强的收缩，$s = (73.5 - 17)/73.5 = 0.77$。
+
+我们对上述模型执行了 500 次重复的自助法程序，所得线性预测子斜率估计值完全相同（分别为 0.87 和 0.77）。回归系数见表 13.2。
+
+\begin{table}[htbp]
+\centering
+\caption{在 sample4（785 名急性心肌梗死患者，30 天内死亡 52 例）中，采用标准极大似然（“原始”）、均匀收缩、惩罚极大似然、Firth 回归和 lasso 估计的 logistic 回归系数（译注：原书作 795 名，与正文及表 24.4 的 785 名不符）} % book: Table 13.2
+{\small
+\begin{tabular}{llllll}
+\toprule
+预测因子 & 原始 & 收缩 & 惩罚\textsuperscript{a} & Firth & lasso \\
+\midrule
+\code{SHO} & 1.12 & 0.97 & 1.17 & 1.10 & 1.10 \\
+\code{A65} & 1.49 & 1.30 & 1.21 & 1.44 & 1.38 \\
+\code{HIG} & 0.84 & 0.74 & 0.72 & 0.81 & 0.74 \\
+\code{DIA} & 0.43 & 0.38 & 0.36 & 0.46 & 0.32 \\
+\code{HYP} & 0.99 & 0.86 & 0.83 & 1.03 & 0.82 \\
+\code{HRT} & 0.96 & 0.84 & 0.84 & 0.94 & 0.88 \\
+\code{TTR} & 0.59 & 0.51 & 0.49 & 0.57 & 0.47 \\
+\code{SEX} & 0.07 & 0.06 & 0.11 & 0.08 & 0.00 \\
+有效收缩 & 1 & 0.87 & \makecell[l]{0.87\\0.81--1.49} & \makecell[l]{0.98\\0.96--1.14} & \makecell[l]{0.91\\0--0.97} \\
+\bottomrule
+\end{tabular}}
+\par\smallskip
+{\small\raggedright 注：\textsuperscript{a}惩罚极大似然或岭回归（\code{rms} 包中 \code{pentrace} 函数的 $L_2$ 惩罚）。弹性网回归将岭回归模型识别为最优模型。\par}
+\end{table}
+
+\begin{supfig}{启发式收缩因子随模型似然比卡方值与自由度的变化}
+\supgraphic[0.86]{S13-heur-contour.pdf}
+根据 13.2.1 节 Van Houwelingen--Le Cessie 启发式公式 $s = (\chi^2 - \mathit{df})/\chi^2$ 绘制等高线，横轴为模型似然比 $\chi^2$，纵轴为候选预测因子消耗的自由度 $\mathit{df}$，等值线为从原点出发的射线。图中标出 13.2.2 节 \code{sample4} 的两个模型：8 因子模型（$\chi^2 = 62.6$，$\mathit{df} = 8$）对应 $s = 0.87$；扩充至 17 因子后（$\chi^2 = 73.5$，$\mathit{df} = 17$），增加 9 个自由度仅使 $\chi^2$ 上升 $10.9$，几乎与纯噪声期望增量 9 相当，收缩因子反而降至 $s = 0.77$。若希望收缩幅度轻微（$s \ge 0.90$），8 个与 17 个自由度分别要求模型 $\chi^2 \ge 80$ 与 $\chi^2 \ge 170$；当 $\chi^2 \le \mathit{df}$（左上斜线区）时模型信号未超过噪声预期，启发式公式不再适用。所需收缩力度取决于模型总信息量与候选自由度的相对比值。多参数向均值收缩的理论背景（James--Stein 收缩）见 ESL 讲义卷一配套译读 CASI 第 7 章（PDF 第 114 页）。
+\end{supfig}
+
+\subsection{惩罚估计}
+
+惩罚极大似然估计是岭回归方法的推广，后者可用于在线性回归模型中获得更稳定的参数 [139]。在广义线性模型中，不再直接最大化对数似然，而是最大化带惩罚项的对数似然，其中将惩罚因子 $\lambda$ 与估计系数 $b_i$ 的平方相结合：
+\[
+  \mathrm{PML} = \log L - 0.5\,\lambda \sum (s_{i} b_{i})^{2},
+\]
+其中 $\mathrm{PML}$ 为惩罚极大似然，$L$ 为拟合模型的极大似然，$\lambda$ 为惩罚因子，$b_i$ 为模型中各预测因子 $i$ 的估计回归系数，$s_i$ 为各 $b_i$ 的缩放因子，用以使 $s_i b_i$ 无量纲 [225, 646]。取各预测因子的标准差作为缩放因子 $s_i$ 较为方便 [225]。对回归模型施加名为\term{$L_2$ 范数}{L2-norm}的惩罚项（即系数平方和\footnote{译注：严格说，系数平方和是 $L_2$ 范数的平方。}），即可实现系数的收缩。
+
+\subsubsection{惩罚极大似然估计\hardmark}
+
+$\mathrm{PML}$ 也可表示为 $\mathrm{PML} = \log L - 0.5\,\lambda\, b' P b$，其中 $\lambda$ 为惩罚因子，$b'$ 表示估计回归系数 $b_i$ 组成的向量（不含截距）的转置，$P$ 为非负对称惩罚矩阵。在惩罚估计中，$P$ 的对角线元素为各预测因子的方差，其余元素均设为 0 [225]。若将 $P$ 定义为 $\mathrm{cov}(b)^{-1}$（即估计回归系数 $b$ 的协方差矩阵的逆），则所得回归系数的收缩效果与采用留一交叉验证确定的均匀收缩因子完全相同 [646]。若 $P$ 等于对数似然函数的负二阶导数矩阵\footnote{译注：原书作“似然函数的二阶导数矩阵”，漏了“对数”和负号；即观测信息矩阵。}，则 $\mathrm{PML}$ 类似于应用均匀收缩因子 $s = 1/(1 + \lambda)$。
+
+惩罚估计的核心问题在于如何选择最优惩罚因子 $\lambda_{\mathrm{opt}}$。最大化修正的赤池信息准则（AIC）是一种高效的方法 [198]。传统上，AIC 定义为 $-2 \log L + 2p$，其中 $L$ 为拟合模型的极大似然，$p$ 为等于所拟合预测因子个数的自由度。一种更简便的表达式为
+\[
+  \mathrm{AIC}_{\mathrm{model}} = \text{model}\,\chi^{2} - 2p,
+\]
+其中 $\text{model}\,\chi^{2}$ 为拟合模型的似然比 $\chi^{2}$（即包含与不含预测因子的模型之间 $-2$ 倍对数似然之差）。在惩罚极大似然估计中，采用如下定义的修正 AIC：
+\[
+  \mathrm{AIC}_{\mathrm{penalized}} = \text{model}\,\chi^{2}_{\mathrm{penalized}} - 2 * \mathit{df}_{\mathrm{effective}},
+\]
+其中 $\text{model}\,\chi^{2}_{\mathrm{penalized}}$ 指惩罚模型的似然比 $\chi^{2}$，$\mathit{df}_{\mathrm{effective}}$ 为系数经惩罚后的自由度。在标准 logistic 回归中，$\mathit{df}$ 等于模型中的预测因子个数；预测因子个数越多，$\mathit{df}$ 越大，模型越容易过拟合。由于施加了惩罚，惩罚估计所用的 $\mathit{df}_{\mathrm{effective}}$ 小于实际预测因子个数。更技术性地讲，$\mathit{df}_{\mathrm{effective}}$ 源于惩罚估计值相较于 $b_i$ 标准估计值的方差缩减：
+\[
+  \mathit{df}_{\mathrm{effective}} = \mathrm{trace}\bigl[I(b)\,\mathrm{cov}(b)\bigr],
+\]
+其中 $I(b)$ 为不带惩罚函数计算得到的信息矩阵，$\mathrm{cov}(b)$ 为对带惩罚函数计算得到的信息矩阵求逆所得的协方差矩阵。若 $I(b)$ 与 $\mathrm{cov}(b)$ 均在不带惩罚的情况下估计，则 $I(b)\,\mathrm{cov}(b)$ 为单位矩阵，$\mathrm{trace}[I(b)\,\mathrm{cov}(b)]$ 等于模型中估计系数 $b_i$ 的个数 [198]。施加正惩罚函数后，$\mathrm{cov}(b)$ 变小，$\mathit{df}_{\mathrm{effective}}$ 随之降低。惩罚值越大，$\text{model}\,\chi^{2}_{\mathrm{penalized}}$ 越小（对数据的拟合越差），但 $\mathit{df}_{\mathrm{effective}}$ 也同时减小。通过改变 $\lambda$ 的取值，寻找 $\mathrm{AIC}_{\mathrm{penalized}}$（$\text{model}\,\chi^{2}_{\mathrm{penalized}} - 2 * \mathit{df}_{\mathrm{effective}}$）的最大值。例如，可在 $0, 1, 2, 4, 6, 8, 12, 16, 24, 32, 48$ 这样的网格上变动 $\lambda$。越复杂的模型和越大的数据集，需要越大的 $\lambda$ 值\footnote{译注：这里指网格的取值范围。对数似然随样本量增大，同一 $\lambda$ 在大样本中产生的收缩更弱；但大样本所需的收缩本身也更少，最优 $\lambda$ 并不一定随样本量增大。}。最优惩罚因子 $\lambda_{\mathrm{opt}}$ 即令 $\mathrm{AIC}_{\mathrm{penalized}}$ 达到最大值的 $\lambda$。随后使用该最优 $\lambda$ 估计最终模型。另一种替代方案是采用交叉验证或自助法寻找 $\lambda_{\mathrm{opt}}$，但与寻找 $\mathrm{AIC}_{\mathrm{penalized}}$ 最大值相比，计算量更大。
+
+\subsubsection{惩罚极大似然：示例}
+
+我们可以利用 \code{rms} 包中的 \code{pentrace} 函数在网格上搜索惩罚因子 $\lambda_{\mathrm{opt}}$。8 预测因子模型的拟合过程如下：
+
+\begin{RCode}[原书代码]
+# logistic regression model with 8-predictors
+full8       <- lrm(DAY30~SHO+A65+HIG+DIA+HYP+HRT+TTR+SEX, data=gustos)
+# determine performance over range of penalties
+p8    <- pentrace(full8, c(0,2,4,6,8,10,12,14,16,18,20,22, 24, 28, 32,40))
+# fit penalized model
+full8.pen   <- update(full8, penalty=p8$penalty)
+\end{RCode}
+
+图 13.1 绘制了基于有效自由度（$\mathit{df}_{\mathrm{effective}}$）计算的 $\mathrm{AIC}_{\mathrm{penalized}}$。8 预测因子模型与 17 预测因子模型的最优惩罚因子 $\lambda_{\mathrm{opt}}$ 估计值分别为 8 和 24。因此，如预期所示，更复杂模型的 $\lambda_{\mathrm{opt}}$ 更大。两者的有效自由度分别为 6.9（而非 8）和 10.8（而非 17）。需注意，与 8 预测因子模型相比，17 预测因子模型的 $\mathrm{AIC}_{\mathrm{penalized}}$ 更差。这反映出在数据集仅有 52 例事件的情况下，17 预测因子模型发生了过拟合。有效收缩为 0.87（表 13.2\footnote{译注：原书作表 13.1。}）。
+
+% book: Figure 13.1
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig13-1.png}
+  \caption{$\mathrm{AIC}_{\mathrm{penalized}}$ 与惩罚因子的关系。8 预测因子模型与 17 预测因子模型的最优值分别为 8 和 24。含 17 个预测因子的更复杂模型需要更强的惩罚。}
+\end{figure}
+
+\subsubsection{通过自助法确定最优惩罚\hardmark}
+
+为作比较，我们还执行了自助法程序以寻找最优惩罚因子 $\lambda_{\mathrm{opt}}$。我们在有放回抽取的自助样本中，使用一系列惩罚因子拟合 logistic 回归模型，并在原始样本中测试这些模型。利用自助样本中的惩罚系数与原始样本中的预测因子取值计算线性预测子：$\mathrm{lp} = X_{\mathrm{original}} \mathbin{\text{\code{\%*\%}}} b_{\mathrm{penalized,bootstrap}}$。由此可计算多种性能指标。鉴于收缩方法的主要目标是改善校准，我们重点关注线性预测子的斜率。如预期所示，未施加收缩时斜率小于 1（图 13.2）。结果显示，若对 8 预测因子模型施加惩罚因子 7、对 17 预测因子模型施加惩罚因子 12，斜率为 1。这两个数值略低于最大化 $\mathrm{AIC}_{\mathrm{penalized}}$ 所得结果，原因可能在于 AIC 以模型 $\chi^{2}$ 而非线性预测子斜率作为准则。模型 $\chi^{2}$ 还受区分能力的影响，而在 17 预测因子模型中，惩罚值更大时区分能力更高（图 13.2）。
+
+% book: Figure 13.2
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig13-2.png}
+  \caption{按自助法程序得到的线性预测子斜率（左图）及 $c$ 统计量（右图）与惩罚因子的关系。以斜率衡量，8 预测因子模型与 17 预测因子模型的最优值分别为 7 和 12，而惩罚因子为 0 和约 42 时可使 $c$ 统计量达到最优。}
+\end{figure}
+
+\subsubsection{Firth 回归}
+
+Firth 回归是作为降低极大似然估计值偏倚的方法提出的 [165]。偏倚尤其容易出现在稀疏数据中，即事件罕见或某个分类预测因子的研究对象很少的情形。GUSTO-I 中的一个例子是休克的发生（见于 $< 5\%$ 的研究对象）。在稀疏数据中，所有研究对象可能具有相同的事件状态（0 或 1）。这一现象称为分离，它会使标准极大似然拟合模型陷入严重困难。分离或近似分离的一个征兆是出现很大的标准误。软件可能会报错（“不收敛”）或给出警告，同时仍返回极小或极大的回归系数估计值，并伴随巨大的 SE。针对这一情形的一种解决办法是采用精确 logistic 回归 [235]，而 Firth 回归的计算量更小。
+
+\subsubsection{Firth 回归：示例\hardmark}
+
+相较于 \code{logistf} 包，\code{brglm} 包（“二项响应广义线性模型的偏倚缩减”）在拟合模型与生成预测方面更为便利，因此此处选用该包。模型可通过惩罚极大似然拟合，其中惩罚项采用 Jeffreys 不变先验，或采用缩减偏倚的修正得分。在 GUSTO-I 子样本的 8 预测因子模型示例中，这两种方法给出了完全相同的结果。该方法无需交叉验证：
+
+\begin{RCode}[原书代码]
+# logistic regression model with 8-predictors
+model8.Firth <- brglm(DAY30~SHO+A65+HIG+DIA+HYP+HRT+TTR+SEX, data=gustos)
+\end{RCode}
+
+估计得到的系数与极大似然估计值非常接近（表 13.2）。有效收缩仅为 0.98，用于预测并不充分，不过与其他收缩方法相比，稳定性仍是 Firth 估计的优势。
+
+\begin{supfig}{完全分离与非分离稀疏数据下的标准对数似然与 Firth 惩罚对数似然}
+\supgraphic[0.92]{S13-firth-sep.pdf}
+模拟 60 例患者的单变量二分类 logistic 回归：参照组（$x = 0$）54 例中有 10 例死亡，稀有暴露组（$x = 1$）共 6 例。图中绘制在不同回归系数 $b_1$ 下对截距极大化后的剖面对数似然。左图为完全分离情形（$x = 1$ 组 6 例全部死亡）：标准剖面对数似然（橙）随 $b_1$ 增大单调逼近渐近上界 $-25.87$，无有限极大值；Firth 回归加入 Jeffreys 先验惩罚项 $\frac{1}{2}\ln|I(\beta)|$ 后，当预测概率趋近 1 时信息矩阵行列式趋于 0、惩罚项趋向负无穷，从而在 $b_1 = 4.01$ 处形成单峰（蓝）。右图为无分离稀疏情形（$x = 1$ 组 4/6 死亡）：标准极大似然已有有限峰值 $b_1 = 2.17$，Firth 估计为 $b_1 = 2.03$（相对收缩比 $0.93$）。Firth 回归的固定先验惩罚可消除分离发散并减小有限样本偏倚，但在无分离时收缩幅度较小，通常不足以单独应对预测模型的过拟合。
+\end{supfig}
+
+\subsection{lasso}
+
+lasso（最小绝对收缩和选择算子）是一种通过收缩实现模型选择的方法 [232, 581]。lasso 也可用于 logistic 模型或 Cox 模型等广义线性模型 [582]。通过对回归系数的绝对值施加惩罚，lasso 会优先将部分预测因子的系数收缩为零。
+
+\subsubsection{lasso 模型的估计\hardmark}
+
+lasso 在满足 $\sum |b| \le t$ 的约束下最大化对数似然\footnote{译注：原书作“minimizing the log likelihood”，应为最大化对数似然（即最小化负对数似然）。}，从而估计标准化预测因子的回归系数，其中 $t$ 决定了模型的收缩程度。我们取在交叉验证过程中给出最低均方误差的 $t$ 值，以估计最终的系数集合 $b_i$ [582]。
+
+我们可以使用 R 语言的 \code{glmnet} 包开展 lasso 分析 [232]。logistic 回归系数是在对标准化回归系数绝对值 $|b|$ 之和施加一个上界（“$L_1$ 范数”）的条件下估计的。这通过设置 \code{alpha = 1} 实现；对岭回归（13.3 节），则可指定 \code{alpha = 0}。预测因子均经标准化处理，使得 $|b|$ 之和不依赖于预测因子的编码。
+
+\begin{RCode}[原书代码]
+# Fit LASSO for a range of penalties
+glmmod <- glmnet(full8$x, y=full8$y, alpha=1, family="binomial")
+plot(glmmod, xvar="norm", ...) # Fig 13.3 upper left
+# Find the best lambda using cross-validation for the full8 model
+set.seed(123)
+cv <- cv.glmnet(x=full8$x, y=full8$y, alpha = 1, family=c("binomial"))
+plot(cv,...) # Fig 13.3 upper right
+model8.L1 <- glmnet(x=full8$x, y=full8$y, alpha=1, lambda=cv$lambda.min,
+family=c("binomial"))
+coef(model8.L1) # Coefficients in Table 13.2
+\end{RCode}
+
+我们发现，在强惩罚下，预测因子 \code{A65}（年龄 $> 65$ 岁）、\code{SHO}（休克）和 \code{HRT}（心率）的估计系数都很小。8 预测因子模型与 17 预测因子模型中均出现这一情况（图 13.3）。其余预测因子的系数均设为零。随着上界放宽，这些预测因子也估计出非零系数。当 $L_1$ 范数取值很高（惩罚 $\lambda$ 很低）时，所有预测因子均入选，并取原始、未收缩的系数。
+
+% book: Figure 13.3
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig13-3.png}
+  \caption{在 GUSTO-I 的 sample 4（$n = 785$，52 例死亡）中，8 预测因子模型与 17 预测因子模型（分别为上方和下方各图）的系数及交叉验证性能随估计回归系数绝对值之和（$L_1$ 范数 $= |\text{标准化}\,\beta|$）的变化。注意到在 8 预测因子模型中，\code{SHO} 和 \code{A65} 估计出的系数更大（左图），且按交叉验证评估预期具有更佳性能（右图）。（译注：原图注漏求和号；左上图横轴终点约 6.5，即表 13.2 中未收缩系数绝对值之和，可见横轴是原始尺度系数的 $\sum |b_i|$。）}
+\end{figure}
+
+最优惩罚可通过交叉验证程序估计（图 13.3）。结果显示，8 预测因子模型最优入选 7 个预测因子（$\log(\min(\lambda)) = -5.9$），17 预测因子模型最优入选 14 个预测因子（$\log(\min(\lambda)) = -4.9$）\footnote{译注：$\log(\min(\lambda))$ 指交叉验证误差最小处 $\lambda$（\code{lambda.min}）的对数。图 13.3 右下图中，该处虚线上方标注的非零系数个数约为 12，与“14 个”不符。}。最终模型的系数既可在交叉验证所得最低误差对应的 $\lambda$ 值处选取，也可更保守地在大 1 个标准误的 $\lambda$ 值处选取 [232]\footnote{译注：即“1 个标准误规则”：在交叉验证误差不超过最小值加 1 个标准误的范围内取最大的 $\lambda$（\code{lambda.1se}）。}。在最优惩罚下，8 预测因子模型中 \code{SEX} 的效应设为零，\code{DIA} 的系数很小（系数为 0.32），有效收缩为 0.91（表 13.2）。在 17 预测因子模型中，剔除了预测因子 \code{LIP}、\code{PAN} 和 \code{ST4}。需注意，17 预测因子模型的惩罚大于 8 预测因子模型，且交叉验证性能更差（以二项偏差衡量，等价于模型似然比尺度，图 13.3）。
+
+\begin{supnote}[lasso 交叉验证中 $\lambda_{\min}$ 与 $\lambda_{1\mathrm{se}}$ 的取舍]
+图 13.3 右栏的两条竖直虚线分别标出交叉验证二项偏差最小的 $\lambda_{\min}$（左线），以及交叉验证偏差不超过最小值加 1 倍标准误的最大惩罚因子 $\lambda_{1\mathrm{se}}$（右线）。$\lambda_{1\mathrm{se}}$ 倾向于选出变量更少的简约模型，但在临床风险预测中往往代价较大：样本量与事件数有限时，交叉验证误差曲线的标准误较宽（如图 13.3 中 \code{sample4} 仅有 52 例死亡），$\lambda_{1\mathrm{se}}$ 会施加过强惩罚，将 8 因子模型压至仅剩 3 个预测因子、17 因子模型压至仅剩 2 个预测因子，容易引发过度收缩（校准斜率明显大于 1，高风险个体的预测概率被压低）。因此，以准确估计绝对风险为目标时，通常应以 $\lambda_{\min}$ 作为默认起点；若出于精简模型考虑改用 $\lambda_{1\mathrm{se}}$，须同时核查交叉验证中的校准斜率与区分度损失。
+
+岭回归、lasso、有效参数个数及交叉验证调参的数理细节见 ESL 讲义卷一 3.4 节（PDF 第 72 页）、4.4 节（PDF 第 159 页）、7.6 节（PDF 第 209 页）、7.10 节（PDF 第 220 页）及配套译读 SLS 第 2 章（PDF 第 128 页）；高维情形下的二次与 $L_1$ 正则化分类器见 ESL 讲义卷三 18.3--18.4 节（PDF 第 160--163 页）。
+\end{supnote}
+

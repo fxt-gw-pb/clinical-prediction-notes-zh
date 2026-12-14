@@ -1,0 +1,298 @@
+\subsection{收缩与更新}
+
+传统上，回归系数通常向零收缩（见第 13 章）。在模型更新中，可以考虑将修订模型的回归系数向其再校准值收缩 [536, 623]。这意味着部分回归系数向更高的取值拉近，而非向零收缩。
+
+在传统模型开发中，可以定义一个简单的启发式收缩因子：$(\text{模型}\,\chi^2 - df)/\text{模型}\,\chi^2$（见第 13 章）[109]。此处模型 $\chi^2$ 指包含预测因子与不包含预测因子的模型之间 $-2$ 对数似然之差，$df$ 指预测因子所消耗的自由度。同一公式同样适用于模型修订（方法 4 和方法 5）与模型扩展（方法 6--8，表 20.1）。此时，模型 $\chi^2$ 指重估预测因子的模型与再校准模型之间 $-2$ 对数似然之差，$df$ 对应这两个模型的自由度之差。由此可将回归系数拉向方法 3 所得的再校准值。这一收缩方法的理论依据由 Van Houwelingen 提出，详见 \url{www.clinicalpredictionmodels.org}。
+
+\subsubsection{GUSTO-I 中向再校准值收缩}
+
+将 TIMI-II 模型应用于 GUSTO-I 时，我们把回归系数向方法 3 所得的再校准值收缩。在方法 4 和方法 5 中，前 8 个预测因子的重估系数向 $\beta_{\mathrm{overall}} * \beta_{i,\mathrm{TIMI}}$ 拉近。方法 6--8 所考察的其余 8 个新增预测因子未纳入原 TIMI-II 模型，因此其系数向零收缩。随后重新估计收缩后模型的截距，使预测概率之和等于观测结局（本例中为死亡）之和。若采用逐步回归筛选模型中的预测因子，公式中应计入候选预测因子的自由度 [227, 627]。
+
+作为替代方案，也可将系数向原始 TIMI 系数收缩。在模型重估时采用惩罚极大似然，同样可以简便地实现这一目标：只需在重估的 logistic 回归模型中将原模型的预测值作为偏移变量即可。
+
+举例而言，我们考察在 GUSTO-I 西部地区（$n = 2188$，表 20.5）中对 TIMI-II 模型的更新。在此样本中，重估系数与再校准系数略有差异：休克、年龄和低血压的效应更大，而糖尿病和缓解时间的效应更小。再校准模型的 $\chi^2$ 为 170，重估模型则增加了 24，达到 194。传统收缩因子为 $(\text{模型}\,\chi^2 - df)/\chi^2 = (194 - 8)/194 = 0.96$，用于将系数向零收缩。再校准收缩因子为 $(24 - 7)/24 = 0.71$，用于将系数向再校准值收缩：
+
+\begin{table}[htbp]
+\centering
+\caption{GUSTO-I 西部地区（$n = 2188$）更新模型的 logistic 回归系数（译注：休克的重估系数在表 20.2 中为 2.39）} % book: Table 20.5
+{\small
+\begin{tabular}{lllllllll}
+\toprule
+\multirow{2}{*}{预测因子} & \multirow{2}{*}{重估} & \multirow{2}{*}{再校准} & \multirow{2}{*}{TIMI} & \multicolumn{3}{c}{收缩至} & \multicolumn{2}{c}{惩罚至} \\
+ &  &  &  & 零 & 再校准 & TIMI & 零 & TIMI \\
+\midrule
+休克 & 2.40 & 2.02 & 1.79 & 2.30 & 2.29 & 2.21 & 2.37 & 2.38 \\
+年龄 $> 65$ & 1.64 & 1.12 & 0.99 & 1.57 & 1.49 & 1.44 & 1.53 & 1.60 \\
+高危 & 0.85 & 1.04 & 0.92 & 0.81 & 0.90 & 0.87 & 0.80 & 0.85 \\
+糖尿病 & 0.07 & 0.84 & 0.74 & 0.07 & 0.29 & 0.27 & 0.07 & 0.10 \\
+低血压 & 1.22 & 0.78 & 0.69 & 1.17 & 1.09 & 1.06 & 1.16 & 1.19 \\
+心动过速 & 0.65 & 0.67 & 0.59 & 0.62 & 0.65 & 0.63 & 0.61 & 0.64 \\
+缓解时间 & 0.26 & 0.60 & 0.53 & 0.25 & 0.36 & 0.34 & 0.25 & 0.28 \\
+女性 & 0.62 & 0.53 & 0.47 & 0.60 & 0.60 & 0.58 & 0.61 & 0.62 \\
+\bottomrule
+\end{tabular}}
+\par\smallskip
+{\small\raggedright 注：收缩与惩罚分别向零或向 TIMI-II 模型的（再校准）系数值方向施加。\par}
+\end{table}
+
+\[
+  \mathrm{model5s} = \alpha_{\mathrm{new}} + \beta_{\mathrm{overall}} * \beta_{\mathrm{TIMI},\,1..8} + s * \bigl(\beta_{\mathrm{West},\,1..8} - \beta_{\mathrm{overall}} * \beta_{\mathrm{TIMI},\,1..8}\bigr);
+\]
+
+其中 $\alpha_{\mathrm{new}}$ 为新模型的截距，$\beta_{\mathrm{overall}}$ 为再校准斜率，$\beta_{\mathrm{TIMI},\,1..8}$ 为 TIMI 模型的 8 个系数，$s$ 为收缩因子，$\beta_{\mathrm{West},\,1..8}$ 为针对西部地区优化得到的系数。
+
+等价地，可将收缩后的模型写作再校准系数与 TIMI 系数的加权和\footnote{译注：按下式，实为西部地区重估系数 $\beta_{\mathrm{West},\,1..8}$ 与再校准 TIMI 系数 $\beta_{\mathrm{overall}} * \beta_{\mathrm{TIMI},\,1..8}$ 的加权和（20.4.2 节代码注释亦如此）。上下两式都只写出系数部分，各系数项实际还应乘以对应的预测因子 $X_{1..8}$。}：
+
+\[
+  \mathrm{model5s} = \alpha_{\mathrm{new}} + s * \beta_{\mathrm{West},\,1..8} + (1 - s) * \beta_{\mathrm{overall}} * \beta_{\mathrm{TIMI},\,1..8}.
+\]
+
+当 $s = 0.71$ 时，西部地区估计的新模型系数 $\beta_{\mathrm{West},\,1..8}$ 显然比 TIMI 的系数 $\beta_{\mathrm{TIMI},\,1..8}$（权重 $1 - 0.71 = 0.29$）更为适用。
+
+我们还可以考察重估系数相对于使用原始 TIMI 系数的改善程度；这对应于模型 $\chi^2$ 增加 27。由于 $df = 8$，向原始 TIMI 系数收缩的收缩因子为 $(\text{模型}\,\chi^2 - df)/\chi^2 = (27 - 8)/27 = 0.70$。
+
+令人意外的是，向零收缩与拉向再校准值所得的最终系数十分相近。最大差异出现在糖尿病上：其重估系数接近于零（0.07），而再校准值要高得多（0.84，表 20.5）。向零收缩使该系数保持在 0.07，拉向再校准值 0.84 则得到 0.29。拉向 TIMI-II 系数会得到略小的系数。向零收缩体现了采用无信息先验的贝叶斯分析思路（假定系数为零）；拉向（再校准）系数则假定 TIMI-II 模型适用于新场景（假定系数接近 TIMI-II 的取值）。
+
+为作比较，我们考察惩罚极大似然方法的结果（表 20.5）。在重估的 8 预测因子模型中，最优惩罚因子为 6。在 logistic 回归模型中将 TIMI 系数作为偏移变量时，得到的最优惩罚因子同样为 6。惩罚模型在标准设定下所得的惩罚系数与“向零收缩”的系数非常接近。向 TIMI-II 值惩罚时，所有系数均略微增大，且更接近重估系数值\footnote{译注：据表 20.5，8 个系数确实都略大于向零惩罚的结果，但糖尿病（0.10，重估值 0.07）与缓解时间（0.28，重估值 0.26）反而比向零惩罚（0.07、0.25）离重估值更远。}。
+
+\begin{supfig}{向零收缩与向再校准值收缩对回归系数的影响}
+\supgraphic[0.88]{S20a-shrink-recal.pdf}
+数据取自原书表 20.5（GUSTO-I 西部地区，$n = 2\,188$）：传统启发式向零收缩因子为 $s = (194 - 8)/194 = 0.96$，向方法 3 再校准值收缩的因子为 $s = (24 - 7)/24 = 0.71$。每个预测因子分上下两轨绘制，空心圆为本地重估系数（方法 5），上轨橙点为向零收缩结果（始终向左移向 0），下轨蓝方为向再校准值收缩结果（移向绿色菱形标出的再校准锚点）。上组 4 个预测因子的本地重估小于再校准值，向再校准值收缩时系数反而向右拉大，糖尿病尤为突出（从 0.07 拉升至 0.29，而向零收缩仍停在 0.07），缓解时间也从 0.26 升至 0.36；下组 4 个因子的本地重估偏大，两种收缩均向左拉低（如年龄 $>65$ 岁从 1.64 降至 1.49）。更新阶段以非零再校准向量为锚点，各系数的调整比例互不相同，从而能改变患者风险排序、兼顾校准与区分度。
+
+传统向零收缩与岭回归的几何和理论基础，见 ESL 讲义卷一 3.4 节（PDF 第 72 页）及配套译读 CASI 第 7 章（PDF 第 114 页）。
+\end{supfig}
+
+\subsubsection{更新中收缩与惩罚的 R 代码\hardmark}
+
+首先在西部地区重估 8 预测因子模型：
+
+\begin{RCode}[原书代码]
+full8       <- lrm(DAY30~SHO+A65+HIG+DIA+HYP+HRT+TTR+SEX,data=West,x=T,y=T)
+\end{RCode}
+
+原始 TIMI 系数保存在线性预测子 1（\code{lp1}）中：
+
+\begin{RCode}[原书代码]
+timi8.par   <- c(-4.465, 1.79, 0.99, 0.92, 0.74, 0.69, 0.59, 0.53, 0.47)
+lp1         <- full8$x %*% timi8.par[-1] + timi8.par[1]
+\end{RCode}
+
+采用传统启发式收缩的系数按 $(\chi^2 - df)/\chi^2$ 计算：
+
+\begin{RCode}[原书代码]
+s.orig      <- (full8$stats[3]-full8$stats[4]) / full8$stats[3]
+full8.coef.s.orig <- s.orig * full8$coef[-1]
+\end{RCode}
+
+向再校准值收缩的计算如下：
+
+\begin{RCode}[原书代码]
+full3       <- lrm.fit(y=full8$y, x=lp1)  # recalibration model
+model.chi2  <- deviance(full3)[2] - deviance(full8)[2] # delta χ2
+df3         <- full8$stats[4]-full3$stats[4] # delta df (8-1=7)
+s.recal     <- (model.chi2 - df3)/model.chi2 # shrinkage towards recal TIMI
+coef.s      <- s.recal*full8$coef[-1] +      # wsum of full8 and recal TIMI
+               (1-s.recal)*full3$coef[2]*timi8.par[-1]
+\end{RCode}
+
+向 TIMI-II 系数值收缩的计算如下：
+
+\begin{RCode}[原书代码]
+full8.off   <- update(full8, offset=lp1)  # offset model
+s.off       <- (full8.off$stats[3]-full8.off$stats[4]) / full8.off$stats[3]
+coef.s.off  <- s.off * full8.off$coef[-1] + timi8.par[-1]
+\end{RCode}
+
+标准惩罚极大似然估计的计算如下：
+
+\begin{RCode}[原书代码]
+p           <- pentrace(full8, c(0,2,3,4,5,6,7,8,10,14,20), maxit=50)
+full.p      <- update(full8, penalty=p$penalty)
+\end{RCode}
+
+向 TIMI-II 系数值惩罚的计算如下：
+
+\begin{RCode}[原书代码]
+p.o         <- pentrace(full8.off, c(0,2,3,4,5,6,7,8,10,14,20), maxit=50)
+full.o.p    <- update(full8.off, penalty=p.o$penalty) # optimum lambda 6
+coef.o.p    <- full.o.p$coef + timi8.par
+\end{RCode}
+
+\subsubsection{贝叶斯更新}
+
+与收缩类似（见第 13 章），另一种模型更新途径是采用贝叶斯估计方法。我们假定开发样本与验证样本来自同一个潜在超总体，且场景之间存在一定异质性，由此可尝试利用估计的异质性求得更新系数的贝叶斯估计。更新后的截距 $\alpha_{\mathrm{updated}}$ 可由简单公式求得 [393]：
+
+\[
+  \alpha_{\mathrm{updated}} = \alpha_{\mathrm{overall}} + \tau^2 / \bigl(\tau^2 + \sigma_{\mathrm{estimated}}^2\bigr) * \bigl(\alpha_{\mathrm{estimated}} - \alpha_{\mathrm{overall}}\bigr),
+\]
+
+其中 $\alpha_{\mathrm{overall}}$ 为截距的总均值估计，$\tau^2$ 为开发场景与验证场景之间的方差（“异质性”），$\alpha_{\mathrm{estimated}}$ 和 $\sigma_{\mathrm{estimated}}^2$ 分别为验证样本中估计的截距及其方差。抽样不确定性相对较大（$\sigma_{\mathrm{estimated}}^2$ 较大）时，$\alpha_{\mathrm{estimated}}$ 会大幅向总均值 $\alpha$ 收缩；相反，异质性较大（$\tau^2$ 较大）时，$\alpha_{\mathrm{estimated}}$ 向总均值 $\alpha$ 收缩的幅度很小。极端情况是 $\tau^2$ 趋于无穷大，此时直接将各自的 $\alpha_{\mathrm{estimated}}$ 用作 $\alpha_{\mathrm{updated}}$ 的估计，相当于将每个场景都视为独一无二、各自拥有独立的截距。后一种假定并不合理，这也支持采用某种形式的贝叶斯分析。这类贝叶斯分析的难点尤其在于需要为 $\tau^2$ 指定取值。
+
+完全贝叶斯方法通过征询专家意见来确定 $\tau^2$；例如，专家可能认为（在校正预测模型后）结局发生率低于原发生率的 $1/4$ 或高于原发生率的 4 倍的可能性极小 [202, 203]。将这一上下限解释为 95\% 可信区间，即意味着 $\tau \approx \log(4)/2 = 0.69$，$\tau^2 = 0.48$。若将上下限定为原发生率的 $1/2$ 至 2 倍，则意味着 $\tau \approx \log(2)/2 = 0.35$，$\tau^2 = 0.12$，从而产生更强的收缩。经验贝叶斯方法则是根据不同验证样本中截距的分布来估计 $\tau^2$。第 21 章将采用这一方法。
+
+除基线风险外，原则上所有模型参数均可纳入贝叶斯框架，例如校准斜率或各个回归系数 [128]。先前开发的模型充当先验，利用似然函数与贝叶斯法则将其与新患者数据结合，即可求得预测模型中回归系数的后验估计 [573]。观测到新数据后，可借助观测数据的似然 $\mathrm{l}(\text{new data} \mid \beta)$，由贝叶斯定理将先验分布更新为后验分布 $\pi(\beta \mid \text{new data})$：
+
+\[
+  \pi(\beta \mid \text{new data}) = \frac{\mathrm{l}(\text{new data} \mid \beta)\pi(\beta)}{\int \mathrm{l}(\text{new data} \mid \beta)\pi(\beta)\,\mathrm{d}\beta}
+\]
+
+我们可以为预测模型的回归系数 $\beta$ 设定相互独立的正态先验分布，均值取自原开发模型，标准差取 $\log(4)/2$。这意味着我们有 95\% 的把握认为，新情境下的回归系数在比值尺度上介于原值的 $1/4$ 至 4 倍之间 [203]。先验方差的选择决定了回归系数向先验分布均值收缩的幅度。也可以使用开发样本中对数比值比的方差-协方差矩阵，再乘以开发样本的样本量，以构造合适的先验 [573]。采用贝叶斯方法时，先验方差应当与开发总体和更新总体之间预期的异质性程度相匹配。
+
+\begin{supfig}{贝叶斯截距更新的本地数据权重与预期均方误差}
+\supgraphic[0.92]{S20a-bayes-weight.pdf}
+按 20.4.3 节公式 $w = \tau^2/(\tau^2 + \sigma^2_{\mathrm{est}})$ 解析绘制，设新情境结局发生率为 10\%（样本量 $n = 10E$），均质风险下本地截距渐近方差为 $\sigma^2_{\mathrm{est}} = 1/E + 1/(9E)$（含强预测因子时方差略大，所需事件数随之略增）。左图展示本地事件数 $E$（对数刻度）与本地截距权重 $w$ 的关系：高异质性先验（$\tau = \ln 4 / 2 \approx 0.69$，95\% 范围 $1/4$--$4$ 倍）下，权重达 0.50 与 0.80 仅需约 2.3 与 9.3 例事件；中异质性（$\tau = 0.35$，$1/2$--$2$ 倍）需约 9.3 与 37 例；低异质性（$\tau = 0.20$，$2/3$--$1.5$ 倍）需约 27 与 108 例。右图给出中异质性（$\tau^2 = 0.120$）下各方法的预期均方误差：事件数少于 9.3 例时，仅用本地估计（方法 2）的抽样误差反超不更新（方法 1）；贝叶斯更新的误差 $\tau^2\sigma^2_{\mathrm{est}}/(\tau^2+\sigma^2_{\mathrm{est}})$ 在任意事件数下均严格最低，交点处仅为两者的一半（0.060）。
+
+贝叶斯后验更新框架见 ESL 讲义卷二 8.3 节（PDF 第 100 页）；按方差比收缩与多层模型随机效应预测（BLUP）形式一致，见 GLMLMM 讲义卷三 8.6--8.7 节（第 8 章，PDF 第 155--194 页）。
+\end{supfig}
+
+\subsection{样本量与更新策略}
+
+更新方法的选择取决于多种因素。首要前提是，从临床角度看将先前开发的模型应用于新场景是合理的。该模型不应存在明显的过拟合，应纳入效应合理的预测因子，且在给定样本量下采用了恰当的统计方法构建。PROBAST 清单还提出了若干其他信号问题 [389]。此外，模型的适用性应得到新场景样本中合理效度的支持，即预测值与结局之间应存在一定相关性。若并非如此，就不应考虑更新方法，而应实质上按开发新模型来处理 [626]。另外，原开发样本的规模可能过小，不足以认真考虑模型更新。此时或许可以沿用原模型选定的预测因子，但直接重估系数（方法 5，表 20.1）。
+
+若原开发样本很大，我们对先前估计的回归系数便有较高信心。此时如果验证样本量很小，更新模型应保持节制，再校准可能就已足够（方法 2 和方法 3，表 20.1）。相反，如果验证样本很大，采用更深入的更新便是合理的。上述假说在 GUSTO-I 中通过一项大型模拟研究得到了检验，其抽样设计见图 20.2。
+
+% book: Figure 20.2
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig20-2.png}
+  \caption{GUSTO-I 模拟研究的抽样设计示意图。GUSTO-I 数据划分为 13 个地区：7 个美国地区为西部（W）、东南部（SE）、西南部（SW）、马萨诸塞（MA）、新英格兰（NE）、中南部／中西部（MS/MW）和五大湖地区（GL）；6 个非美国地区为比利时（BE）、荷兰／英国（NL/UK）、中欧（包括法国、西班牙、德国、波兰，MEUR）、以色列（IS）、加拿大（CN）以及澳大利亚／新西兰（AU/NZ）。在每个地区随机抽取 200、500 或 1000 例患者的验证样本应用更新方法 1--8，并在与验证样本来自同一地区的 1000 例独立测试样本中评估更新后的模型。}
+\end{figure}
+
+\subsubsection{样本量、收缩与更新策略的模拟\hardmark}
+
+为深入理解样本量与更新策略之间的联系，我们在 GUSTO-I 中开展了模拟研究（图 20.2）。图 20.3 中验证样本量范围为 $n = 200$ 至 $n = 1000$，图 20.4 中为 $n = 1000$ 至 $n = 10{,}000$。研究发现，若验证样本量相对较大且采用收缩，模型重估与模型修订（方法 4--8）可使区分能力略有提升。但在验证样本相对较小时，仅应尝试改善校准，即更新模型截距（方法 2）和校准斜率（方法 3）。验证样本较小时，收缩对防止更新模型过拟合至关重要（图 20.3 和图 20.5）。
+
+% book: Figure 20.3
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig20-3.png}
+  \caption{点图展示 8 种更新方法（编号 1--8，表 20.1）在更新回归系数时施加或不施加收缩的平均结果。方法 1--5 的验证样本量为 200、500 或 1000（3 行）；方法 6--8 的验证样本量为 500 或 1000（2 行）。验证样本抽自 GUSTO-I 研究的 13 个地区（图 20.2）。Slope：校准斜率；Unreliability statistic：不可靠性统计量，即针对校准截距与斜率的卡方检验。模型性能在 $n = 1000$ 的独立测试样本中测定。}
+\end{figure}
+
+% book: Figure 20.4
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig20-4.png}
+  \caption{点图展示 GUSTO-I 研究美国患者模拟研究的结果。图中给出了 8 种更新方法（编号 1--8）在更新回归系数时施加或不施加收缩的平均结果。验证样本量为 1000--10,000（每种方法 4 行），测试样本量为 $n = 10{,}000$。}
+\end{figure}
+
+% book: Figure 20.5
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig20-5.png}
+  \caption{点图展示较小开发样本（$n = 500$，而非原始 TIMI-II 模型的 $n = 3339$）下模拟研究的结果。图中给出了 8 种更新方法（编号 1--8）在更新回归系数时施加或不施加收缩的平均结果。方法 1--5 的验证样本包含 200、500 或 1000 例患者（3 行）；方法 6--8 的样本量为 500 或 1000（2 行）。}
+\end{figure}
+
+如果原模型基于相对较小的样本（$n = 500$ 而非 $n = 3339$）构建，同时又有相对较大的验证样本可用，那么更深入的更新是有益的（图 20.5）。更多细节见 \url{www.clinicalpredictionmodels.org} [536]。
+
+\begin{supfig}{不同验证事件数下再校准、全部重估与收缩更新的外部表现}
+\supgraphic[0.92]{S20a-samplesize-tradeoff.pdf}
+模拟设定：原模型含 8 个独立标准正态预测因子且系数已知；新情境独立检验总体 $N = 40\,000$，真实结局率 10.12\%（原模型平均预测 16.66\%），各系数相对原模型有温和偏移（原模型外部 $c = 0.787$，真实模型上限 $c = 0.801$）。在本地验证样本量 $n = 200$--$6\,400$（期望事件数 $E = 20$--$640$）下各重复抽样 200 次，实线为中位数，浅色带为四分位区间。左图显示，当 $E = 20$ 与 $40$ 时，无收缩全部重估（方法 5）的外部校准斜率中位数仅 0.685 与 0.816，存在明显过拟合；向再校准值收缩（方法 5s，收缩因子中位数 0.254 与 0.442）可将斜率维持在 0.894 与 0.961。右图显示，方法 1--3 不改变相对权重，外部 $c$ 恒为 0.787；$E = 20$ 与 $40$ 时，直接重估反而把 $c$ 拉低至 0.769 与 0.785，仅在 $E \ge 80$ 后才稳定超过再校准；而方法 5s 在小样本下不退化（$E = 40$ 时已达 0.791），大样本下平滑逼近上限 0.800。更新自由度须与本地事件数匹配，修订模型时配合向再校准值收缩可在全样本量区间同时改善校准与区分度。
+\end{supfig}
+
+\subsubsection{选择更新策略的闭合检验}
+
+如上所述，样本量对平衡新患者样本中的更新证据与过拟合风险十分重要。可以考虑采用一种近似闭合检验，使更新程度从最小（原始模型）逐步提高至最大（完全修订模型）[640]。该程序涉及多重检验，同时近似维持所选的第一类错误率。这一闭合检验类似于分数多项式情境下的检验程序 [477]。针对 20.2.1 节讨论的方法 5、3、2 和 1\footnote{译注：原书作“方法 5、3 和 1”，漏了第 2 步用到的方法 2（更新截距）。}，该检验程序包含以下步骤：
+
+\begin{enumerate}
+  \item 检验重拟合模型（\emph{方法 5}）与原始模型（\emph{方法 1}）：若重拟合模型的拟合显著更优，则继续；否则保留原始模型。
+  \item 检验重拟合模型（\emph{方法 5}）与更新截距的模型（\emph{方法 2}）：若重拟合模型的拟合显著更优，则继续；否则采用更新截距的模型。
+  \item 检验重拟合模型（\emph{方法 5}）与再校准模型（\emph{方法 3}）：若重拟合模型的拟合显著更优，则采用重拟合模型；否则采用再校准模型。
+\end{enumerate}
+
+每一步均可采用标准统计检验，例如所比较模型之间的 $-2$ 对数似然之差。
+
+\begin{supfig}{闭合检验程序选择模型更新策略的三步流程}
+\begin{center}
+\begin{tikzpicture}[
+  font=\sffamily\small,
+  >=Stealth,
+  node distance=0.6cm and 1.85cm,
+  startbox/.style={rectangle, rounded corners=1.5pt, draw=black!50, fill=black!4,
+    semithick, text width=5.2cm, align=center, inner sep=4.5pt},
+  decbox/.style={rectangle, rounded corners=3.5pt,
+    draw={rgb,255:red,0;green,114;blue,178},
+    fill={rgb,255:red,237;green,245;blue,250},
+    semithick, text width=5.2cm, align=center, inner sep=4.5pt},
+  stopbox/.style={rectangle, rounded corners=1.5pt,
+    draw={rgb,255:red,0;green,158;blue,115},
+    fill={rgb,255:red,237;green,248;blue,245},
+    semithick, text width=4.6cm, align=center, inner sep=4.5pt},
+  revbox/.style={rectangle, rounded corners=1.5pt,
+    draw={rgb,255:red,213;green,94;blue,0},
+    fill={rgb,255:red,252;green,244;blue,237},
+    semithick, text width=5.2cm, align=center, inner sep=4.5pt},
+  sidebox/.style={rectangle, rounded corners=1.5pt, draw=black!35, dashed,
+    fill=black!2, text width=4.6cm, align=left, inner sep=5pt, font=\sffamily\footnotesize},
+  arr/.style={->, semithick, draw=black!70}
+]
+  \node[startbox] (s0) {已有 $p$ 因子原模型（方法 1）与本地验证样本};
+
+  \node[decbox, below=0.55cm of s0] (d1)
+    {\textbf{步骤 1：方法 5 vs 方法 1}\\似然比检验，$df = p + 1$};
+  \node[stopbox, right=1.85cm of d1] (o1)
+    {\textbf{保留方法 1（不更新）}\\{\footnotesize 估计 0 个参数}};
+
+  \node[decbox, below=0.65cm of d1] (d2)
+    {\textbf{步骤 2：方法 5 vs 方法 2}\\似然比检验，$df = p$};
+  \node[stopbox, right=1.85cm of d2] (o2)
+    {\textbf{选用方法 2（仅更新截距）}\\{\footnotesize 估计 1 个参数（整体再校准）}};
+
+  \node[decbox, below=0.65cm of d2] (d3)
+    {\textbf{步骤 3：方法 5 vs 方法 3}\\似然比检验，$df = p - 1$};
+  \node[stopbox, right=1.85cm of d3] (o3)
+    {\textbf{选用方法 3（再校准截距与斜率）}\\{\footnotesize 估计 2 个参数（logistic 再校准）}};
+
+  \node[revbox, below=0.65cm of d3] (o5)
+    {\textbf{选用方法 5（全部重估，宜配合收缩）}\\{\footnotesize 估计 $p + 1$ 个参数（模型修订）}};
+
+  \node[sidebox, right=1.85cm of o5] (nt)
+    {\textbf{控制第一类错误率的关键：}\\三步均以完全重估（方法 5）为参照，自顶向下依次放松嵌套约束；任一步不显著即停止，而非方法 1 对 2、2 对 3 逐步向前检验。};
+
+  \draw[arr] (s0) -- (d1);
+  \draw[arr] (d1) -- node[above=1pt, font=\sffamily\footnotesize] {不显著}
+                     node[below=1pt, font=\sffamily\footnotesize] {$P > \alpha$} (o1);
+  \draw[arr] (d1) -- node[left=2pt, font=\sffamily\footnotesize] {显著（$P \le \alpha$）} (d2);
+  \draw[arr] (d2) -- node[above=1pt, font=\sffamily\footnotesize] {不显著}
+                     node[below=1pt, font=\sffamily\footnotesize] {$P > \alpha$} (o2);
+  \draw[arr] (d2) -- node[left=2pt, font=\sffamily\footnotesize] {显著（$P \le \alpha$）} (d3);
+  \draw[arr] (d3) -- node[above=1pt, font=\sffamily\footnotesize] {不显著}
+                     node[below=1pt, font=\sffamily\footnotesize] {$P > \alpha$} (o3);
+  \draw[arr] (d3) -- node[left=2pt, font=\sffamily\footnotesize] {显著（$P \le \alpha$）} (o5);
+\end{tikzpicture}
+\end{center}
+依 20.5.2 节与表 20.1 绘制含 $p$ 个预测因子时的闭合检验程序（TIMI-II 中 $p = 8$，三步自由度依次为 9、8、7）。读图时沿左侧蓝色判别框向下推进：每一步都将最复杂的全部重估模型（方法 5）与一个更简约的嵌套模型作似然比检验，只要差异不显著便立刻右转并停在对应的绿色简约方案；仅当连续三次检验均显著时，才进入底部橙色的完全模型修订（小中样本下仍建议结合 20.4 节收缩估计）。因备选模型满足严格嵌套关系（方法 1 $\subset$ 方法 2 $\subset$ 方法 3 $\subset$ 方法 5）且每步共享同一对照模型，该流程可在多重检验下近似维持总体第一类错误率 $\alpha$，防止样本量不足时过度更新。
+
+嵌套广义线性模型的对数似然比检验原理，见 GLMLMM 讲义卷一 5.5、5.7 节（第 5 章，PDF 第 73--90 页）。
+\end{supfig}
+
+\subsection{树模型的验证与更新}
+
+采用 CART 方法（即递归划分）开发的预测模型可以直观地呈现为树形结构（见第 4 章）。通常，每个分支都会给出相应的预测结局。验证可采用不同方式。
+
+一种激进的验证做法是在验证样本中重新开发一棵新树，并比较两棵树的结构。例如，我们针对国际生殖细胞癌协作组（IGCCCG）标准下预后不良的 456 例睾丸癌患者重新开发了生存树模型 [616]。统计上最优的树与在 332 例德国患者样本中开发的树差异极大 [310]。这种验证方式好比在开发样本中采用逐步方法建模后，又在验证样本中用逐步方法重新开发模型。此类建模策略几乎不可能筛选出相同的预测因子（第 11 章）。重新开发模型可以揭示建模过程的不稳定性，但并未直接回答旧模型在多大程度上恰当预测了验证数据中的结局。
+
+一种更好的验证策略是接受原树的结构，但重新估计结局的预测值。对二分类结局，这些估计值就是各分支中观测到的结局频率。这类似于更新\emph{方法 5}（接受模型结构而重估模型，见 20.2.1 节）。示例见图 20.6。开发样本中的生存情况总体优于验证样本：预计 2 年内死亡 125 例患者，而实际观测到的死亡数为 199 例（即死亡人数约为预期的 1.6 倍）。验证结果也可能启发对树结构的局部修订。例如，图 20.6 中伴与不伴腹部转移者的 2 年生存率并无差异（53\% 与 56\%）\footnote{译注：据图 20.6，验证样本中无腹部转移者为 53\%，有腹部转移者为 56\%，与原文“伴与不伴”的顺序相反。}，未来预测时或许可以省去这一切分。
+
+% book: Figure 20.6
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig20-6.png}
+  \caption{针对预后不良的非精原细胞性生殖细胞癌患者开发的回归树。图中给出了原开发样本（“Original”，$n = 332$）与验证样本（“Update”，$n = 456$）的 2 年生存率 [616]。}
+\end{figure}
+
+一种更简约的策略是采用再校准模型，类似于方法 3（表 20.1）。对二分类结局，将结局 $y$ 建模为新截距 $\alpha$ 与校准斜率 $\beta_{\mathrm{overall}}$ 的函数：
+
+\[
+  y \sim \alpha + \beta_{\mathrm{overall}} * \hat{y},
+\]
+
+其中 $y$ 为结局，$\alpha$ 为更新后的截距，$\beta_{\mathrm{overall}}$ 为校准斜率，$\hat{y}$ 为原始树模型的预测结局。若结局为二分类，可将 $\hat{y}$ 变换为 $\log(\mathrm{odds}(\hat{y}))$；若为生存结局，则可取随访特定时间点上 Kaplan--Meier 估计的对数累积危险率：$\log(-\log(S(t \mid \mathrm{branch})))$，其中 $S(t \mid \mathrm{branch})$ 表示树中某一分支在时刻 $t$ 的生存率。该方法保留了各分支之间的相对效应，但更新了预测值以实现整体校准，并补偿了过拟合。
+
+在睾丸癌示例中，我们在如下模型中评估了校准斜率：
+
+\[
+  \log\bigl(-\log\bigl(S_{\mathrm{IGCCCG}}(t \mid \mathrm{branch})\bigr)\bigr) = \alpha + \beta_{\mathrm{overall}} * \log\bigl(-\log\bigl(S_{\mathrm{development}}(t \mid \mathrm{branch})\bigr)\bigr),
+\]
+
+其中 $S(t \mid \mathrm{branch})$ 指树分支上观测到的 Kaplan--Meier 生存概率，$\beta_{\mathrm{overall}}$ 为校准斜率。我们得到 $\alpha = -0.19$，$\beta_{\mathrm{overall}} = 0.46$。因此，IGCCCG 数据中的预测效应远小于模型开发时（$\beta_{\mathrm{overall}} < 1$），这与原树模型存在过拟合的假说一致。比较区分能力也观察到了同样的模式：模型开发时的 $c$ 统计量为 0.63，而验证时仅为 0.56。

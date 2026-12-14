@@ -1,0 +1,578 @@
+\section{从模型到临床：呈现、影响研究、实施与监测}
+
+\begin{supnote}[导读]
+本章回答临床预测模型转化为临床应用时的核心问题：通过开发与验证的模型，如何借助恰当呈现、早期临床评估、影响研究与医院系统实施转化为真实临床获益，并在上线后持续监测漂移与动态更新。本章衔接主线第 2 章、第 16 章（净获益与影响框架）、第 18 章（呈现形式）、第 19 章（外部失效模式）、第 20 章（更新方法）和第 21 章（多中心绩效评价与控制图），并呼应卷四第 28 章（干预下的预测）与第 33 章（报告及偏倚规范）。全章精译整合 Saelmans 等（2025）、Arshi 等（2025）、Bonnett 等（2019）、DECIDE-AI（Vasey 等，2022）、Kappen 等（2018）、CONSORT-AI（Liu 等，2020）、Davis 等（2019，2020）和 Jenkins 等（2021）等核心文献。记号基本沿用原书约定（$\mathrm{LP}$ 为线性预测子，原书写作 $\mathrm{lp}$；$S_0(t)$ 为基线生存概率，$c$ 统计量为区分度，$O/E$ 为观测-期望比），新增下标 $t$ 标识日历时间，$(a_t, b_t)$ 表示随日历时间变化的校准截距与斜率，$\lambda \in (0, 1]$ 为遗忘因子，$W$ 为监测窗口长度。
+\end{supnote}
+
+% ==========================================================================
+\subsection{从模型开发到临床获益：转化路径与现实差距}
+% ==========================================================================
+
+建立并验证预测模型本身无法改善患者健康。只有将风险估计有效呈现给医护人员或患者、融入临床工作流、促使诊疗决策发生正向改变，且后续干预具备确切疗效，模型才能产生真实临床获益（Moons 等，2009；Kappen 等，2018）。在第 16 章表 16.6 引述的 Reilly 与 Evans（2006）五级证据框架基础上，现代电子病历与机器学习预测模型的全生命周期可划分为七个衔接环节，并在上线后构成闭环（Wallace 等，2011；Jenkins 等，2021；Vasey 等，2022）：（1）\textbf{开发与内部验证}（校正过拟合并报告完整方程，第 5、13、17、18 章）；（2）\textbf{多场景外部验证与本地适配}（评估区分度、校准与净获益，必要时本地再校准，第 15、16、19、20 章）；（3）\textbf{呈现与人因适配}（按用户和场景设计载体与实时缺失处理，Bonnett 等，2019）；（4）\textbf{早期真实临床评估}（小规模检验安全性、人因可用性与工作流整合，Vasey 等，2022）；（5）\textbf{前瞻性比较影响研究}（评估相对常规诊疗对行为、结局与费用的净影响，Kappen 等，2018）；（6）\textbf{规模化常规实施}（依托多学科团队嵌入医院信息系统并配套审计，Saelmans 等，2025）；（7）\textbf{上线后监测与更新}（检测校准漂移，按规程再校准、动态更新或退役，Davis 等，2020；Jenkins 等，2021）。
+
+现实转化现状却存在严峻的“转化漏斗”与“跳步上线”双重矛盾。Arshi 等（2025）从 1995 至 2020 年发表的回归类预测模型开发文献中随机抽样 109 篇（中位发表年份 2013 年，预后模型占 61\%，诊断模型占 39\%，开发集 $c$ 统计量中位数 0.80），追踪 5821 篇前向引文并调查开发者。结果显示，发表后仅 18 篇（17\%）获得外部验证（只由独立研究者完成的 8 篇，占 7\%；另有 2 篇同时有独立研究者和原团队成员的验证；中位首次验证耗时 3 年，四分位距 2–6 年；计入开发论文同期验证共 25 篇，占 23\%），5 年和 10 年 Kaplan--Meier 外部验证累积概率仅 0.13（95\% CI 0.06–0.19）和 0.16（0.08–0.23）。仅 9 篇（8\%）见于指南或共识（4 篇获正向推荐），仅 1 篇（1\%）开展过影响评价（两篇前实验研究分别在开发后第 6、8 年发表），10 年影响评价概率低至 0.01（0–0.04）。问卷回收 34 篇（31\%）中，17 篇（50\%）已用于常规临床（中位覆盖 5 家机构，四分位距 1–347 家），但这 17 个已用模型仅 4 个（24\%）曾有开发后外部验证、0 个发表过影响研究。多变量 Cox 回归还显示，论文完整呈现最终模型（方程、列线图或评分表）与后续外部验证显著正相关，危险率比（HR；《生存分析》讲义译作“风险比”）达 4.25（95\% CI 1.60–11.2）（Arshi 等，2025）。
+
+从已部署模型一端回溯同样暴露明显缺口。Saelmans 等（2025）系统检索 2010 至 2024 年 1872 篇文献，仅筛得 37 篇论文报告的 56 个临床已部署二分类预后模型（随机森林 29\%、logistic 回归 27\%、梯度 boosting 21\%）。按 PROBAST 评价，37 篇论文中有 32 篇（86\%）总体偏倚风险为高。56 个模型中，40 个（71\%）采用观察性医疗数据，14 个（25\%）每变量事件数不超过 10，仅 19 个（34\%）对缺失值做了插补；仅 18 个（32\%）在开发或内部验证阶段评价校准，仅 15 个（27\%）完成外部验证（前瞻性仅 2 个，4\%），仅 7 个（13\%）公开代码。部署载体以医院信息系统（HIS）为主（35 个，63\%），其次为网页应用（18 个，32\%）和患者决策辅助工具（3 个，5\%）。虽然 38 个（68\%）做过某种影响评价（前瞻性观察 39\%、回顾性 29\%、前后对照 21\%、试点或满意度各 11\%），但实用性随机对照试验为 0；上线后仅 7 个（13\%）曾更新（4 个再校准、2 个删减变量、1 个未明示）（Saelmans 等，2025）。
+
+Van Calster 等（2023）据此指出，由于人群特征跨机构异质、测量程序各异且临床环境随时间持续演变，并不存在永久有效的“已验证模型”。一次良好验证只是特定时空的快照，临床预测必须转向图 30.1 所示的多阶段递进与上线后监测—更新闭环（Jenkins 等，2021）。
+
+\begin{figure}[htbp]
+\centering
+\definecolor{okBlue}{RGB}{0,114,178}
+\definecolor{okSky}{RGB}{86,180,233}
+\definecolor{okGreen}{RGB}{0,158,115}
+\definecolor{okOrange}{RGB}{230,159,0}
+\definecolor{okVerm}{RGB}{213,94,0}
+\definecolor{okGray}{RGB}{90,98,106}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw=#1, fill=#1!9, rounded corners=2.5pt, thick,
+              text width=2.36cm, minimum height=1.22cm, align=center, inner sep=3pt},
+  loopbox/.style={draw=#1, fill=#1!10, rounded corners=2.5pt, thick,
+              text width=3.55cm, minimum height=0.96cm, align=center, inner sep=3pt},
+  arr/.style={-{Stealth[length=5pt]}, thick, color=okGray},
+  stat/.style={font=\scriptsize, text=okVerm, align=center}
+]
+  \node[box=okBlue]   (s1) at (0,    0) {\textbf{1. 开发与内验}\\{\scriptsize 100\% 起点}\\{\scriptsize 完整方程与校准}};
+  \node[box=okSky]    (s2) at (2.92, 0) {\textbf{2. 外部验证}\\{\scriptsize 17\% 开发后验证}\\{\scriptsize 本地再校准适配}};
+  \node[box=okGreen]  (s3) at (5.84, 0) {\textbf{3. 呈现与早评}\\{\scriptsize 人因与工作流}\\{\scriptsize DECIDE-AI 阶段}};
+  \node[box=okOrange] (s4) at (8.76, 0) {\textbf{4. 影响研究}\\{\scriptsize 1\% 影响评价}\\{\scriptsize CONSORT-AI}};
+  \node[box=okVerm]   (s5) at (11.68,0) {\textbf{5. 临床实施}\\{\scriptsize HIS 63\% / 网页 32\%}\\{\scriptsize 多学科团队落地}};
+
+  \draw[arr] (s1) -- (s2);
+  \draw[arr] (s2) -- (s3);
+  \draw[arr] (s3) -- (s4);
+  \draw[arr] (s4) -- (s5);
+
+  \node[stat] at (1.46, 1.18) {仅 9\% 有独立验证\\(Arshi 2025)};
+  \node[stat] at (4.38, 1.18) {已用模型 24\% 曾外验 (Arshi)\\32\% 曾评校准 (Saelmans)};
+  \node[stat] at (7.30, 1.18) {实用性 RCT = 0\\(Saelmans 2025)};
+  \node[stat] at (10.22,1.18) {已部署模型仅 13\%\\实施过上线更新};
+
+  \node[loopbox=okBlue]  (m1) at (10.16, -2.28) {\textbf{6. 上线后性能监测}\\{\scriptsize 校准漂移 / 缺失 / 依从率}};
+  \node[loopbox=okGreen] (m2) at (5.84,  -2.28) {\textbf{7. 触发或持续更新}\\{\scriptsize 再校准 / 修订 / 遗忘 / 退役}};
+  \node[loopbox=okGray]  (m3) at (1.52,  -2.28) {\textbf{治理与重新核查}\\{\scriptsize 版本控制 / 审计 / 治疗悖论}};
+
+  \draw[arr, color=okVerm] (s5.south) -- ++(0,-0.46) -| (m1.north);
+  \draw[arr, color=okBlue] (m1.west) -- (m2.east);
+  \draw[arr, color=okGreen] (m2.west) -- (m3.east);
+  \draw[arr, color=okGray, dashed] (m3.north) |- ([yshift=-0.46cm]s3.south) -- (s3.south);
+
+  \node[font=\scriptsize, text=okBlue] at (5.84, -3.22)
+    {\textbf{学习型预测系统闭环}：以持续数据流压缩“数据—行动延迟”（Jenkins 等，2021）};
+\end{tikzpicture}
+\caption{临床预测模型从开发到临床获益的转化漏斗与监测—更新闭环（本讲义绘制，实证数据综合 Arshi 等 2025 与 Saelmans 等 2025）。上半部分显示传统线性路径中的大量流失与跳过步骤上线（109 篇开发模型中仅 17\% 经开发后外部验证、1\% 有影响评价；已部署 56 个模型中实用性 RCT 为 0、仅 13\% 曾更新）；下半部分展示以持续监测、更新与治理反馈构成的闭环系统。}
+\end{figure}
+
+% ==========================================================================
+\subsection{临床呈现形式与风险沟通}
+% ==========================================================================
+
+第 18 章（表 18.1）从精确性与复杂度对呈现形式做了概述。Bonnett 等（2019）进一步强调：发表论文必须完整报告模型方程（含截距或基线生存概率），这是独立验证的底线；而面向床旁、门诊或居家的临床应用，则需协同医护人员与患者共同回答三个选型问题：\textbf{谁来用}（医生、护士或患者）、\textbf{何时用}（术前、急诊或慢病随访）与\textbf{何种环境用}（有无网络和电子病历集成，需精确概率还是粗略分层）。
+
+\subsubsection{主要呈现形式的比较与选型}
+
+表 30.1 综合 Bonnett 等（2019）表 1 与第 18 章表 18.1 比较五类主要呈现形式。纸质工具摆脱了对计算机与网络的依赖，但或因分段取整损失精度，或受限于变量数与读图分辨率；数字工具（网页计算器、移动应用与嵌入 EHR）可完整保留底层复杂方程与多时点生存预测，却对软件质控、范围拦截与版本管理提出了更严要求。
+
+\begin{table}[htbp]
+\centering
+\caption{临床预测模型五类主要呈现形式的优缺点与适用场合对照}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.2cm}}
+\toprule
+呈现形式 & 核心结构 & 主要优点 & 主要局限 & 适用场合 \\
+\midrule
+完整模型方程 & 回归系数与截距，或生存模型 $S_0(t)$ & 零近似误差；支持外部验证、再校准与软件封装 & 无法床旁心算，含样条或机器学习模型更难手算 & 所有发表论文的必备技术底稿 \\
+\addlinespace[2pt]
+评分表 & 变量分档赋分表 + 总分到风险映射表 & 简短示范即可掌握，可打印张贴或发给患者 & 连续变量分段且系数取整存在近似误差；多时点需多列 & 无网络床旁、基层门诊、变量较少 \\
+\addlinespace[2pt]
+图形化评分图 & 彩色风险区间格表（如 SCORE 图） & 直观分层，易直接挂钩分级干预阈值 & 仅容极少变量，仅输出区间而非精确风险；多时点需多图 & 初级保健快速筛查与面对面沟通 \\
+\addlinespace[2pt]
+列线图 & 0–100 分刻度轴与多时点风险轴 & 无需分段连续变量，可同图并列多时点风险与变量权重 & 初次使用较复杂，变量多时拥挤且受读图分辨率影响 & 专科门诊或病房参考，变量数适中 \\
+\addlinespace[2pt]
+网页 / 应用 / 嵌入 EHR & 后台运行完整模型，前台交互或自动推送 & 零近似误差，隐藏复杂项，支持单位换算、多时点输出与自动抓取 & 缺乏对开发与验证质量的审查；易超人群误用；存在隐私、版本失控与实时缺失问题 & 信息化医院（HIS 占 63\%）、远程随访 \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+{\small\raggedright 注：综合整理自 Bonnett 等（2019）表 1、第 18 章表 18.1 与 Saelmans 等（2025）。EHR 为电子病历，HIS 为医院信息系统。\par}
+\end{table}
+
+\subsubsection{从完整方程到评分表：构建步骤与精度核查}
+
+以 Bonnett 等（2019）框 2 的原发性胆汁性肝硬化（PBC）随机对照试验（248 例：硫唑嘌呤 127 例、死亡 57 例 [45\%]；安慰剂 121 例、死亡 62 例 [51\%]）为例。各预测因子经样本均值中心化后的完整 Cox 模型方程为
+\begin{equation}
+\begin{aligned}
+\mathrm{LP}_i &= 0.02\,(\text{年龄}-54.8) + 1.06\,(\text{肝硬化}-0.285) - 0.06\,(\text{白蛋白}-34.4) \\
+              &\quad + 1.59\,(\text{中央胆汁淤积}-0.179) + 0.31 \times \text{安慰剂}, \\
+\hat{R}_i(t)  &= 1 - S_0(t)^{\exp(\mathrm{LP}_i)}, \qquad S_0(1)=0.930,\; S_0(3)=0.759.
+\end{aligned}
+\tag{30.1}
+\end{equation}
+式 (30.1) 中，年龄单位为岁，白蛋白单位为 $\mathrm{g/L}$\footnote{Bonnett 等（2019）原文作 $\mathrm{g/dL}$；按取值范围 20.0--56.5，应为 $\mathrm{g/L}$。}，肝硬化与中央胆汁淤积均为二分类（是 $=1$、否 $=0$），安慰剂 $=1$ 表示未用硫唑嘌呤（硫唑嘌呤 $=0$），$S_0(t)$ 为平均协变量水平且接受硫唑嘌呤者的基线生存概率（基线生存估计见《生存分析》讲义 3.VII 节，PDF 第 92 页）。
+
+\textbf{小数值例子}：某 55 岁患者伴肝硬化（$=1$）与中央胆汁淤积（$=1$），白蛋白 $34.4\;\mathrm{g/L}$。接受硫唑嘌呤（安慰剂 $=0$）时，$\mathrm{LP}_i = 0.004 + 0.7579 + 0 + 1.3054 = 2.0673$，$\exp(\mathrm{LP}_i)=7.9034$，1 年与 3 年死亡风险分别为 $1-0.930^{7.9034}=43.6\%$ 与 $1-0.759^{7.9034}=88.7\%$（Bonnett 等 2019 四舍五入为 0.44 与 0.89）；若未治疗（安慰剂 $=1$），$\mathrm{LP}_i$ 增至 2.3773，1 年与 3 年死亡风险升至 54.3\% 与 94.9\%。
+
+将完整方程简化为评分表遵循七步法（Sullivan 等，2004；Bonnett 等，2019）：（1）对连续变量分组并取中点（可用不等宽分组保留非线性）；（2）确定各变量的参照类别（0 分）；（3）计算各类相对参照类别的回归单位差（连续变量为中点差乘以 $\hat{\beta}$，分类变量取 $\hat{\beta}$）；（4）与临床约定 1 分对应的回归单位（PBC 例以年龄每增 15 岁对应的 $0.30$ 回归单位为 1 分）；（5）各回归单位差除以该常数并取整；（6）列出总分上下界（PBC 表为 $-6$ 至 $+12$ 分）；（7）将各整数总分还原为线性预测子并列表给出对应绝对风险。
+
+简化呈现须遵守三条准则：第一，\textbf{赋分必须基于对数尺度的回归系数而非危险率比或比值比本身}，因可加性只在对数尺度成立（衔接《GLMLMM》讲义卷一 7.1–7.4 节，PDF 第 140–165 页）；第二，\textbf{评分表须配套总分到绝对风险的查对表}，单给“低/中/高危”标签无法对接决策阈值；第三，\textbf{任何简化版实质上是新模型，必须按完整模型的同等标准重新验证区分度、校准与净获益}（Bonnett 等，2019）。图 30.2 展示了 PBC 例中三类呈现的输出对比与 500 例模拟患者的简化误差。此外，网页与应用计算器必须明确公示适用人群、开发与验证文献、版本号与更新日志，并对超出开发集范围的连续输入设置警示以防外推（Bonnett 等，2019）。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.95]{N30-present.pdf}
+\caption{不同呈现形式的输出差异、评分表近似误差与图标阵列沟通示例（本讲义绘制，基于 Bonnett 等 2019 PBC 方程的模拟数据）。A 图比较完整方程、评分表与图形化评分图区间对三类代表患者 1 年死亡风险的估计：低危 1.9\% 对比 2.0\%（$-3$ 分）、中危 11.0\% 对比 12.1\%（3 分）、高危 43.6\% 对比 45.8\%（8 分），图形化评分图仅给宽区间（如 $>30\%$）。B 图显示 500 例模拟患者中评分表相对完整方程的近似误差：平均绝对误差 1.2\%，95\% 分位误差 4.5\%，最大绝对误差 12.3\%。C 图以 100 人图标阵列向该高危患者展示硫唑嘌呤疗效：1 年死亡风险由 54.3\% 降至 43.6\%（绝对风险降低 10.6 个百分点，相对风险降低 19.5\%），即每 100 人中 44 人治疗后仍死亡、10 人免于死亡、46 人未治疗亦存活。}
+\end{figure}
+
+\subsubsection{面向临床与患者的风险沟通原则}
+
+国际患者决策辅助标准（IPDAS）总结了定量风险沟通的五项循证建议（Trevena 等，2013；Spiegelhalter 等，2011）：（1）\textbf{以数值替代模糊定性词}，Cochrane 综述纳入的 86 项试验中，有 16 项评价了数值呈现，结果表明定量数字可提高对风险的准确理解（$\mathrm{RR}=1.7$，95\% CI 1.5–2.1）；（2）\textbf{优先报告明确时间窗下的绝对风险与绝对差，避免孤立使用相对风险}（10.6 个百分点的绝对降幅也可换算为需治数 $\mathrm{NNT}\approx 9.4$，定义见《因果推断》讲义卷一 1.3 节，PDF 第 12 页；但患者较难理解 NNT，且容易高估疗效，向患者沟通时应慎用）；（3）\textbf{采用固定分母的\term{简单频数}{simple frequency}}（如统一“每 100 人”），避免“$1/x$”或变动分母；涉及灵敏度、阳性预测值等条件概率时，改用保留基础率的\term{自然频数}{natural frequency}（如每 1 万人中有 30 人患病，其中 15 人检查阳性）；（4）\textbf{兼顾正负双框架并配\term{图标阵列}{icon array}}（图 30.2C），直观呈现分子与分母比例，在心血管预防中还可辅以“心脏年龄”等直观指标（Bonnett 等，2019）；（5）\textbf{如实传达估计不确定性}，在决策阈值附近给出区间以避免虚假精确感（第 1 章 1.2.2 节）。
+
+\begin{RCode}[示例代码]
+library(rms)
+dd <- datadist(pbc_df); options(datadist = "dd")
+fit <- cph(Surv(time, status) ~ age + cirrhosis + albumin + cholestasis + trt,
+           data = pbc_df, x = TRUE, y = TRUE, surv = TRUE)
+surv_fun <- Survival(fit)
+nom <- nomogram(fit, fun = list(function(x) 1 - surv_fun(1, x),
+                                function(x) 1 - surv_fun(3, x)),
+                funlabel = c("1年死亡风险", "3年死亡风险"))
+plot(nom)
+# p_score：同一批患者按评分表查得的 1 年死亡风险
+p_full <- 1 - survest(fit, newdata = val_df, times = 1)$surv
+c(MAE = mean(abs(p_score - p_full)), P95 = quantile(abs(p_score - p_full), 0.95))
+\end{RCode}
+
+% ==========================================================================
+\subsection{早期临床评估与人因工程：DECIDE-AI}
+% ==========================================================================
+
+在临床前离线验证规范（TRIPOD+AI、STARD-AI，见卷四第 33 章）与大型确证性试验规范（SPIRIT-AI、CONSORT-AI）之间，长期缺乏覆盖真实环境小规模试点的评价标准。为此，国际多学科指导组经两轮改良 Delphi 调查（18 国 20 类利益相关者，两轮分别回收 123 与 138 份评议）、16 人共识会议（纳入阈值 $\ge 80\%$）和 16 人定性评估，制定了 \textbf{DECIDE-AI} 报告规范（Vasey 等，2022）。DECIDE-AI 对标药物 I–II 期临床研究与外科 IDEAL 2a/2b 阶段，专用于人工智能或机器学习临床决策支持系统的\textbf{早期、小规模、\term{人在回路}{human-in-the-loop}真实临床评估}（适用于检测、诊断、预后与治疗建议，不限具体研究设计）。其首要任务在于核验真实工作流中的安全性、\term{人因工程}{human factors}可用性与系统迭代需求，而非仓促确证最终疗效。
+
+表 30.2 逐条完整译出 DECIDE-AI 的全部 27 条报告建议，包括 17 条 AI 专用条目（阿拉伯数字 1–17，共 28 项子条目）和 10 条通用条目（罗马数字 I–X）。该清单属于最低透明报告要求，未开展某项评估（如学习曲线）时只需在对应条目如实说明原因（Vasey 等，2022）。
+
+\begin{longtable}{>{\centering\arraybackslash}p{1.0cm} >{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{11.0cm}}
+\caption{DECIDE-AI 早期临床评估报告规范完整条目清单（逐条译自 Vasey 等 2022 表 2）}\\
+\toprule
+编号 & 主题 & 报告建议内容 \\
+\midrule
+\endfirsthead
+\multicolumn{3}{r}{\small （续前表）}\\
+\toprule
+编号 & 主题 & 报告建议内容 \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{\small （下页续）}\\
+\endfoot
+\bottomrule
+\multicolumn{3}{p{14.5cm}}{\small 注：1–17 为 AI 专用条目（28 项子条目），I–X 为通用条目，均译自 Vasey 等（2022）\textit{BMJ} 377:e070904 表 2。}\\
+\endlastfoot
+\multicolumn{3}{l}{\textbf{标题与摘要}} \\
+1 & 标题 & 标明研究为 AI 或机器学习决策支持系统的早期临床评估，并指明拟解决的临床问题。 \\
+I & 摘要 & 提供结构化摘要，建议涵盖预期用途、底层算法类型、研究场景、纳入患者与用户数、主次结局、安全终点、人因指标、主要结果与结论。 \\
+\addlinespace[2pt]
+\multicolumn{3}{l}{\textbf{引言}} \\
+2a & 预期用途 & 描述目标医学状况与问题（含当前标准诊疗）及预期患者人群。 \\
+2b & 预期用途 & 描述预期用户、计划嵌入诊疗路径的方式，以及预期产生的影响（含患者结局）。 \\
+II & 研究目标 & 阐明研究具体目标。 \\
+\addlinespace[2pt]
+\multicolumn{3}{l}{\textbf{方法}} \\
+III & 研究治理 & 提供研究方案引用、研究注册号与伦理批准信息。 \\
+3a & 患者受试者 & 描述患者招募方式、患者层与数据层纳排标准及样本量确定依据。 \\
+3b & 用户受试者 & 描述临床用户招募方式、纳排标准及预期用户数量确定依据。 \\
+3c & 用户培训 & 描述帮助用户熟悉 AI 系统的步骤（含研究前接受的培训）。 \\
+4a & AI 系统 & 简述系统版本与底层算法类型；描述或引用训练人群特征及临床前开发验证性能。 \\
+4b & 输入数据 & 明确输入数据；描述数据采集、录入流程、预处理及缺失或低质量数据的处理方法。 \\
+4c & 系统输出 & 描述系统输出内容及其向用户的呈现方式（可附图）。 \\
+5a & 实施环境 & 描述评估所处的临床场所与机构环境。 \\
+5b & 临床工作流 & 描述所嵌入的诊疗路径、使用时点，以及最终决策由谁、如何作出。 \\
+IV & 结局指标 & 明确预设的主要和次要结局。 \\
+6a & 安全与差错 & 说明重大差错或故障的定义与识别方式。 \\
+6b & 安全与差错 & 描述如何识别、分析并最小化患者安全风险或伤害事件。 \\
+7 & 人因工程 & 描述所用人因工程工具、方法或框架、考量的使用场景及参与评估的用户。 \\
+V & 统计分析 & 描述主次结局与预设附加分析（含亚组分析）的统计方法及依据。 \\
+8 & 伦理与公平 & 说明是否采用特定方法实现伦理目标（如算法公平性）及理由。 \\
+VI & 患者参与 & 说明患者如何参与研究问题确立、设计与实施。 \\
+\addlinespace[2pt]
+\multicolumn{3}{l}{\textbf{结果}} \\
+9a & 患者基线 & 报告纳入患者基线特征及输入数据缺失情况。 \\
+9b & 用户基线 & 报告纳入临床用户的基线特征。 \\
+10a & 实施暴露 & 报告用户暴露程度、实际使用次数及对预期实施流程的依从度。 \\
+10b & 工作流变化 & 报告 AI 系统引起的临床工作流或诊疗路径的任何显著改变。 \\
+VII & 主要结果 & 报告预设结局结果；若有对照组，同时报告对照组结果。 \\
+VIII & 亚组分析 & 按预设亚组报告主要结局差异。 \\
+11 & 系统修改 & 报告研究期间对软硬件平台的任何修改、修改时间、理由及后续结局变化。 \\
+12 & 人机一致性 & 报告用户与 AI 建议的一致性；描述用户偏离建议的实例与原因，以及受 AI 影响改变原决策的情况。 \\
+13a & 差错详情 & 列出与 AI 建议、软硬件或用户相关的重大差错/故障：（i）发生率、（ii）表面原因、（iii）能否纠正、（iv）对患者诊疗的潜在影响。 \\
+13b & 伤害事件 & 报告识别出的所有患者安全风险或已观察到的伤害（含间接伤害）。 \\
+14a & 可用性 & 依公认标准或框架报告系统可用性评估结果。 \\
+14b & 学习曲线 & 报告用户学习曲线评估结果。 \\
+\addlinespace[2pt]
+\multicolumn{3}{l}{\textbf{讨论与声明}} \\
+15 & 用途支持 & 讨论结果是否支持系统按预期用途进入临床。 \\
+16 & 安全性讨论 & 讨论系统安全特征，分析已见差错与伤害对诊疗的意义及缓解办法。 \\
+IX & 优势局限 & 讨论研究的优势与局限。 \\
+17 & 数据可得性 & 披露数据与相关代码是否及如何可得。 \\
+X & 利益冲突 & 披露资金来源、资助方与商业公司角色及每位作者的个人利益冲突。 \\
+\end{longtable}
+
+DECIDE-AI 共识过程中的四项核心议题值得深入把握（Vasey 等，2022）：第一，\textbf{临床用户本身即为研究受试者}（条目 3b、9b），医生年资与决策风格显著调节模型效应，必须同步刻画患者与用户两层变异；第二，\textbf{真实临床环境的人因与学习曲线无法由离线测试取代}（条目 7、14a–b），只有置身真实多任务打断与时间压力中才能暴露误用与认知负荷，而学习曲线可指导后续大型随机试验何时开始正式入组；第三，\textbf{早期阶段允许安全透明的系统迭代}（条目 11、12），这与确证性随机试验严禁中途改动干预形成鲜明对比，结合人机偏离分析能及时修补界面与阈值缺陷；第四，\textbf{可解释性与用户信任暂未列入强制条目}，共识组肯定二者随使用演化的临床重要性，但因尚无公认量化标准而采取保守立场，留待方法学成熟后增补。
+
+% ==========================================================================
+\subsection{影响研究的设计、结局与报告规范}
+% ==========================================================================
+
+通过早期安全性与可用性评估后，需要开展比较性\textbf{影响研究}，以常规诊疗为对照，直接量化引入预测模型对诊疗行为、患者结局与卫生费用的净因果效应（第 16 章 16.3.1 节；Moons 等，2009；Kappen 等，2018）。
+
+\subsubsection{辅助性与指令性应用：PONV 双研究实证}
+
+模型介入临床的方式分为两类（Moons 等，2009；Kappen 等，2018）：\term{辅助性预测工具}{assistive prediction tool}仅展示预测概率，由医生自主决策；\term{指令性预测工具}{directive prediction tool}则在概率旁绑定明确的循证行动建议。
+
+Kappen 等（2018）在乌得勒支大学医学中心针对同一术后恶心呕吐（PONV）模型先后开展两项前瞻性影响研究，直观对比了两种模式。第一项整群随机对照试验将 79 名麻醉医生随机分组，2 年内纳入逾 12\,000 例手术患者，术中电子病历仅显示 PONV 预测概率（辅助性）。结果干预组预防性止吐药使用显著增加，但患者 PONV 发生率并未下降。随后访谈显示，高负荷手术场景下把单独给出的概率转化为用药方案认知负担过重。团队遂在同一科室开展第二项前瞻性前后对照研究（42 名主治麻醉医生，其中 34 人参与过前试验），在概率旁直接给出指南分级用药建议（指令性），结果处方行为与患者 PONV 发生率均获显著改善（Kappen 等，2018）。尽管前后对照难以彻底排除时间趋势与前试验延续学习的混杂，该案例清楚说明：改变医生行为未必自动改善患者结局，在快节奏临床场景中附带可执行建议往往比单独展示概率更具转化力。
+
+\subsubsection{决策分析预筛与五类影响研究设计}
+
+正式启动昂贵的随机试验前，应先做\textbf{决策分析研究}（第 16 章 16.1 节决策曲线与净获益，或结合《因果推断》讲义卷四第 30 章策略学习，PDF 第 155–165 页），预先筛掉在理想依从下都缺乏正净获益的模型（Kappen 等，2018）。表 30.3 比较了五类常用影响研究设计的特点。
+
+\begin{table}[htbp]
+\centering
+\caption{临床预测模型影响研究五种常用设计的优缺点与统计要点}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.3cm}}
+\toprule
+研究设计 & 分组方式 & 主要优点 & 主要局限与偏倚 & 统计要点 \\
+\midrule
+个体随机对照试验 & 患者层面随机分组 & 样本量效率最高，患者基线均衡 & 同一医生诊治两组患者，经学习效应产生组间\textbf{沾染}并稀释效应 & 常规随机试验分析，需自动推送防沾染 \\
+\addlinespace[2pt]
+平行整群随机试验 & 按医院、病区或医生整群随机 & 有效隔离沾染，属影响研究金标准（机构层优于医生层） & 群内相关性放大样本量；群数少时易致患者基线不平衡 & 混合效应模型或 GEE，校正 $\mathrm{ICC}$ \\
+\addlinespace[2pt]
+阶梯楔形整群随机 & 各群由对照期按随机顺序分阶段单向切入干预期 & 兼顾横向对照与纵向自身对照，契合医院分批上线需求 & 周期较长，干预与日历时间高度相关，忽视时间趋势会严重偏倚 & 混合效应模型须纳入阶段固定效应与群随机效应 \\
+\addlinespace[2pt]
+前后对照研究 & 比较同一机构上线前后（可设非随机对照院） & 成本低、易推行，适合大型试验前探索 & 易受自然时间趋势、同期改进、季节性与霍桑效应混杂 & 多变量调病例构成，设同期对照院降偏倚 \\
+\addlinespace[2pt]
+中断时间序列（ITS） & 上线前后等间隔多时点观测，外推基线趋势作反事实 & 无需随机化即可剥离干预前趋势，区分水平跃变与斜率变化 & 易受同期并发事件（时变混杂）干扰，要求结局响应快、时点足 & 分段回归，调整季节性、自相关与过离散 \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+{\small\raggedright 注：综合自 Wallace 等（2011）、Hemming 等（2015）、Lopez Bernal 等（2017）与 Kappen 等（2018）。多层模型与 GEE 原理见《GLMLMM》讲义卷二 7.1–7.9 节、8.4–8.11 节（PDF 第 50–101 页）及卷三 13.1–13.5 节、14.1–14.7 节（PDF 第 284–356 页）；ITS 识别假设见《因果推断》讲义卷四第 33 章（PDF 第 209–218 页）。\par}
+\end{table}
+
+在电子病历分批部署中，\term{阶梯楔形整群随机试验}{stepped wedge cluster randomized trial}（Hemming 等，2015）兼顾工程分批切换可行性与群内自身对照（图 30.3），分析时必须校正日历阶段固定效应。在无法随机化的全面上线场景，\term{中断时间序列}{interrupted time series}（ITS，Lopez Bernal 等，2017）通过分段回归比简单前后对照更稳健地扣除原有趋势，但仍需排查同期临床路径或编码变更。
+
+\begin{figure}[htbp]
+\centering
+\definecolor{okBlue}{RGB}{0,114,178}
+\definecolor{okLight}{RGB}{224,238,247}
+\definecolor{okGray}{RGB}{120,128,136}
+\definecolor{okVerm}{RGB}{213,94,0}
+\begin{tikzpicture}[font=\footnotesize, x=1.98cm, y=0.80cm]
+  \foreach \j/\lbl in {1/阶段 1（基线）, 2/阶段 2, 3/阶段 3, 4/阶段 4, 5/阶段 5} {
+    \node[font=\scriptsize\bfseries] at (\j, 5.12) {\lbl};
+  }
+  \foreach \i/\lbl in {4/序列 1（群 1--$k$）, 3/序列 2（群 $k{+}1$--$2k$）, 2/序列 3（群 $2k{+}1$--$3k$）, 1/序列 4（群 $3k{+}1$--$4k$）} {
+    \node[anchor=east, font=\scriptsize] at (0.42, \i) {\lbl};
+  }
+  \foreach \s in {1,2,3,4} {
+    \pgfmathtruncatemacro{\row}{5-\s}
+    \foreach \j in {1,2,3,4,5} {
+      \ifnum\j>\s
+        \fill[okBlue!78] (\j-0.46, \row-0.35) rectangle (\j+0.46, \row+0.35);
+        \draw[okBlue!95, line width=0.5pt] (\j-0.46, \row-0.35) rectangle (\j+0.46, \row+0.35);
+        \node[text=white, font=\scriptsize\bfseries] at (\j, \row) {模型干预};
+      \else
+        \fill[okLight] (\j-0.46, \row-0.35) rectangle (\j+0.46, \row+0.35);
+        \draw[okGray!70, line width=0.5pt] (\j-0.46, \row-0.35) rectangle (\j+0.46, \row+0.35);
+        \node[text=okGray!95!black, font=\scriptsize] at (\j, \row) {常规诊疗};
+      \fi
+    }
+  }
+  \draw[okVerm, very thick]
+    (1.50, 4.42) -- (1.50, 3.50) -- (2.50, 3.50) -- (2.50, 2.50) -- (3.50, 2.50) -- (3.50, 1.50) -- (4.50, 1.50) -- (4.50, 0.58);
+  \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, okVerm, thick] (1.0, 0.25) -- (5.0, 0.25);
+  \node[font=\scriptsize, text=okVerm, fill=white, inner sep=1.5pt] at (3.0, 0.25) {纵向对比：各群切换前后互为自身对照（须校正日历阶段）};
+  \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, okBlue, thick] (5.66, 1.0) -- (5.66, 4.0);
+  \node[font=\scriptsize, text=okBlue, align=left, anchor=west] at (5.74, 2.5) {横向对比：\\同一阶段\\干预 vs 对照};
+\end{tikzpicture}
+\caption{阶梯楔形整群随机试验（4 序列 $\times$ 5 阶段）设计示意图（本讲义绘制，依据 Hemming 等 2015）。所有研究群在阶段 1 均处常规诊疗期，随后按随机顺序于阶段 2 至 5 单向转入模型干预，兼具同阶段横向比较与群内纵向自身对照，统计建模须同时纳入日历阶段效应与群内相关性。}
+\end{figure}
+
+\subsubsection{结局选择与样本量为何往往很大}
+
+影响研究结局涵盖三个层次（Wallace 等，2011；Kappen 等，2018）：\textbf{诊疗行为/过程结局}（如用药率、检查率，响应快、样本量小，但未必等同于患者获益）、\textbf{患者临床结局}（死亡、并发症、生活质量，属获益金标准，但滞后且效应稀释）以及\textbf{卫生费用与医护耗时}。分析时还需把预测概率作为效应修饰因子，并确保\textbf{常规诊疗对照组也完整采集全部预测因子}以实施分层对比（Kappen 等，2018 表 4）。
+
+影响试验样本量常远超传统药物试验，根本原因在于双重放大机制。首先，模型仅间接影响部分决策，全人群平均绝对效应 $\Delta_{\text{总}}$ 经三重链式稀释：
+\begin{equation}
+\Delta_{\text{总}} \approx \pi_{\text{变}} \cdot a_{\text{依}} \cdot \Delta_{\text{治}},
+\tag{30.2}
+\end{equation}
+其中 $\pi_{\text{变}}$ 为模型预测与医生直觉不同从而可能改变决策的患者比例，$a_{\text{依}}$ 为用户对建议的依从率，$\Delta_{\text{治}}$ 为对应治疗本身的绝对风险降幅。因样本量与 $1/\Delta_{\text{总}}^2$ 成正比（《生存分析》讲义第 10 章，PDF 第 349–368 页），效应稀释数倍即令样本量膨胀数十倍。其次，为防沾染采用整群随机时，总样本量须再乘以设计效应（《GLMLMM》讲义卷二 7.1–7.9 节，PDF 第 50–63 页）：
+\begin{equation}
+\mathrm{DEFF} = 1 + (m - 1)\,\mathrm{ICC},
+\tag{30.3}
+\end{equation}
+其中 $m$ 为每群平均病例数，$\mathrm{ICC}$ 为群内相关系数。
+
+\begin{supnote}[影响研究样本量为何常达数千至上万]
+设对照组事件率 $p_0 = 15\%$，某预防性干预可使受治者绝对风险降低 $\Delta_{\text{治}} = 5$ 个百分点（双侧 $\alpha = 0.05$，效能 $80\%$）。直接药物随机试验每组仅需约 686 例（总计 1372 例）。而在预测模型影响试验中，医生凭经验已妥善处理多数极高危和极低危患者，设模型仅在 $\pi_{\text{变}} = 30\%$ 患者中改变决策、依从率 $a_{\text{依}} = 70\%$，由式 (30.2) 得全人群绝对获益降至 $\Delta_{\text{总}} = 0.30 \times 0.70 \times 0.05 = 0.0105$（干预组事件率 $13.95\%$）。检出这 1.05 个百分点差异，个体随机每组即需约 17\,626 例（总计 35\,252 例，为药物试验的 25.7 倍）。若按科室整群随机（$m = 100$、$\mathrm{ICC} = 0.02$），由式 (30.3) 得 $\mathrm{DEFF} = 2.98$，总样本量升至约 10.5 万例。这解释了为何实践中常先验证过程结局、富集灰区人群入组，或依托 EHR 开展嵌入式实用试验。
+\end{supnote}
+
+\subsubsection{AI 干预临床试验报告规范：CONSORT-AI}
+
+针对含 AI 或预测模型组件的临床试验，国际工作组经两轮 Delphi 调查（103 与 91 名利益相关者）、31 人共识会议（$\ge 80\%$ 阈值）与 34 人试填，发布了 \textbf{CONSORT-AI 扩展声明}（Liu 等，2020；配套方案规范为 SPIRIT-AI），在 CONSORT 2010 基础上新增 14 条条目（3 条细化、11 条扩展），逐条译于表 30.4。
+
+\begin{table}[htbp]
+\centering
+\caption{CONSORT-AI 临床试验报告规范全部 14 条新增条目（逐条译自 Liu 等 2020 表 1）}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}X}
+\toprule
+CONSORT 板块 & 条目与类型 & 报告要求内容 \\
+\midrule
+标题与摘要 & 1a,b (i) 细化 & 在标题和（或）摘要中标明干预涉及 AI 或机器学习，并指明模型类型。 \\
+ & 1a,b (ii) 细化 & 在标题和（或）摘要中阐明 AI 干预在试验中的预期用途。 \\
+引言：背景 & 2a (i) 扩展 & 在临床路径语境下说明预期用途、目的及预期用户（医护、患者或公众）。 \\
+方法：受试者 & 4a (i) 细化 & 阐明患者层面的纳入与排除标准。 \\
+ & 4a (ii) 扩展 & 阐明输入数据层面的纳入与排除标准（如质量与完整性要求）。 \\
+ & 4b 扩展 & 描述 AI 干预如何集成至试验环境，含院内或院外软硬件运行要求。 \\
+方法：干预 & 5 (i) 扩展 & 指明试验中实际使用的 AI 算法版本号。 \\
+ & 5 (ii) 扩展 & 描述为 AI 干预采集与筛选输入数据的方式。 \\
+ & 5 (iii) 扩展 & 描述如何评估并处理低质量或不可获取的输入数据。 \\
+ & 5 (iv) 扩展 & 指明输入数据处理中是否存在人机交互及对用户专业技能的要求。 \\
+ & 5 (v) 扩展 & 明确 AI 干预的输出形式。 \\
+ & 5 (vi) 扩展 & 解释 AI 输出如何参与临床决策或诊疗实践的其他环节。 \\
+结果：危害 & 19 扩展 & 描述性能差错分析的结果与识别方法；若未开展，说明理由。 \\
+其他信息 & 25 扩展 & 说明 AI 干预本身和（或）代码是否及如何可得，含访问或再利用限制。 \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+{\small\raggedright 注：译自 Liu 等（2020）\textit{BMJ} 370:m3164 表 1，须与 CONSORT 2010 核心清单联合使用。\par}
+\end{table}
+
+\begin{RCode}[示例代码]
+library(lme4)
+# 阶梯楔形整群随机试验：校正阶段固定效应与群随机截距
+fit_sw <- glmer(outcome ~ intervention + factor(period) + pred_lp + (1 | cluster_id),
+                data = sw_df, family = binomial(link = "logit"))
+# 中断时间序列（ITS）分段回归：水平跃变 step、斜率变化 time_after 与季节项
+fit_its <- glm(events ~ time + step + time_after + sin(2*pi*month/12) + cos(2*pi*month/12),
+               offset = log(person_months), data = its_df, family = quasipoisson())
+summary(fit_its)$coefficients[c("step", "time_after"), ]
+\end{RCode}
+
+% ==========================================================================
+\subsection{临床实施的障碍与促进因素}
+% ==========================================================================
+
+模型在验证或影响研究中展现潜能后，要在日常诊疗中持续使用仍面临四类相互耦合的障碍与促进因素（Wallace 等，2011；Kappen 等，2018 表 2–3；Saelmans 等，2025；第 16 章 16.3.1 节）。
+
+\begin{enumerate}
+  \item \textbf{模型证据与实时数据就绪}：大量模型未经本地外部验证和校准就上线（Saelmans 等，2025 仅 27\% 经外部验证、32\% 评校准），例如在美国多家医院广泛部署的 Epic 脓毒症预测模型，上线后经独立外部验证表现欠佳（Saelmans 等，2025）。此外，真实诊疗时点常出现检验未回报或自由文本字段缺失；简单剔除变量或填总体均值均会扭曲风险，应在部署前用本地辅助变量建立实时多变量插补子模型并向医生明示插补项（Kappen 等，2018）。
+  \item \textbf{医生认知、人因与风险偏好}：单独给出的概率难以直接使用，尤其在偏重直觉决策的高负荷科室；若预测结局非当下首要临床关切，或模型未权衡患者合并症与药物不良反应，医生往往弃用（Kappen 等，2018）。此外，\term{警报疲劳}{alert fatigue}和医生的风险厌恶也会抵消效果：Wallace 等（2011）指出，加拿大头颅 CT 规则虽由成功推行 Ottawa 踝、膝关节规则的同一团队实施，但因急诊医生担忧漏诊颅内出血仍照常开具 CT，未能降低影像率。对应促进措施包括：提供指令性建议、透明展示变量与循证依据、严控低特异性弹窗、培养科室\textbf{临床倡导者}及开展上线前模拟演练（Wallace 等，2011；Kappen 等，2018）。
+  \item \textbf{信息系统与工作流集成}：跳出电子病历手工重复录入必然导致闲置。Saelmans 等（2025）显示 63\% 已部署模型直接嵌入医院信息系统，且大多遵循简约原则（变量精炼易抓取）；反例是一项把新西兰心血管风险评分嵌入决策支持系统的基层试验，因软件功能受限而未能优于纸质图表指南（Wallace 等，2011）。理想集成应在决策时点自动提取字段并静默推送。
+  \item \textbf{组织治理与长期维护}：Saelmans 等（2025）发现，仅两家在早期组建专职预测模型\textbf{多学科团队}（临床专家、数据科学家与 HIS 工程师定期协同）的医院集团就贡献了全部 56 个部署模型的 25\%。由于新鲜期过后规则依从率常逐渐下滑（Wallace 等，2011），上线后还须配套常规质量审计、反馈复训与明确的停用责任机制。
+\end{enumerate}
+
+% ==========================================================================
+\subsection{上线后的性能监测与校准漂移检测}
+% ==========================================================================
+
+每个临床预测模型都隐含着保质期（Van Calster 等，2023）。上线后若缺乏监测，模型极易在无声中偏离真实风险。
+
+\subsubsection{性能漂移的五大机制与治疗悖论}
+
+预测概率与实测事件率随时间逐渐偏离的现象称为\term{校准漂移}{calibration drift}（Davis 等，2017；Jenkins 等，2021），由五类机制引发：
+\begin{enumerate}
+  \item \textbf{病例构成变化}：老龄化、共病谱或转诊门槛变动改变特征分布；人群更趋同质会压低 $c$ 统计量，未测风险因子变化则损害校准（第 19 章；Van Calster 等，2023）。
+  \item \textbf{结局基础发生率变化}：两个大型队列实例极具警示意义。Hickey 等（2013；转引自 Van Calster 等，2023）分析 2001–2011 年英国与爱尔兰 317\,292 例心脏手术，实测院内死亡率由 4.1\% 降至 2.8\%，EuroSCORE 平均预测死亡率反由 5.6\% 升至 7.6\%，而 $c$ 统计量始终保持 0.79–0.85；Davis 等（2017）基于 2003 年美国退伍军人事务部住院数据构建 7 种回归与机器学习急性肾损伤（AKI）模型并连续验证 9 年（至 2012 年），AKI 发生率由 7.7\% 降至 6.2\%，全部模型日益高估风险，而 $c$ 统计量稳定在约 0.75。
+  \item \textbf{诊疗路径与技术演进}：新药与围术期进步既降低基线危险率，也可能削弱特定预测因子与结局的关联强度（Davis 等，2017；Jenkins 等，2021）。
+  \item \textbf{测量与编码程序变更}：仪器试剂换代、诊断标准或编码规则变化会改变变量含义。Luijken 等（2019）用解析推导和模拟说明了测量异质性的影响，Luijken 等（2020）又用 9 个真实临床案例证实，测量变更可直接引发校准不良；反直觉的是，上线后改用“更严格精确”的测量同样可能破坏原模型校准，因原系数是在开发集含噪声测量下拟合的衰减斜率（Van Calster 等，2023）。
+  \item \term{治疗悖论}{treatment paradox}：模型上线后有效识别高危患者并促成积极干预，压低了高危组实测事件率，使模型表面看似“高估风险”，成为自身成功的受害者（Lenert 等，2019；Sperrin 等，2019；详见卷四第 28 章）。
+\end{enumerate}
+
+\begin{supnote}[治疗悖论：模型为何会成为“自身成功的受害者”]
+设某脓毒症预警模型上线前校准完美：预测风险 40\% 的患者未获强化监护时实测恶化率确为 40\%。上线后医院规定预测风险 $\ge 30\%$ 即启动强化干预，该干预可使恶化风险减半，故这批高危患者实测恶化率降至 20\%。
+
+若运维团队仅凭监控表判定高危区高估（预测 40\%、实测 20\%）而直接再校准，把同类患者预测风险下调至 20\%，后果极其危险：下次遇到相同高危患者，新模型仅报 20\%，低于 30\% 阈值而不再触发强化干预，其真实恶化率随即反弹回 40\%。这一“预测高危 $\to$ 干预有效 $\to$ 实测下降 $\to$ 盲目再校准 $\to$ 撤治反弹”的振荡，源于把干预后观测风险混同于未干预反事实风险。应对之道是将关键干预显式纳入模型，或在监测更新时采用因果方法估计无干预基线风险（Lenert 等，2019；Sperrin 等，2019；卷四第 28 章）。
+\end{supnote}
+
+\subsubsection{监测指标体系与 Davis（2020）动态校准检测}
+
+上述实证表明，\textbf{校准远比区分度脆弱，上线监测必须以校准为核心}（Van Calster 等，2019，2023）。例如 Saelmans 等（2025）指出，一个 AUC 达 0.90 却普遍高估 10 个百分点的模型，会把真实风险仅 0.1\% 的患者判为 10.1\%，在 10\% 阈值下引发大面积过度治疗。监测体系应覆盖四个层次：（1）第 15 章 15.3 节的四级校准指标（$O/E$ 比、校准截距 $a$、校准斜率 $b$、平滑校准曲线与 ICI）；（2）区分度 $c$ 统计量与关键阈值净获益（第 16 章 16.1 节）；（3）结局回报前的前置数据质控（特征分布、缺失率、越界率及用户依从率）；（4）借鉴\term{序贯预检验}{prequential testing}（Jenkins 等，2021）与第 21 章 21.2.8 节提到的累积和（CUSUM）控制图的连续检验思路。
+
+Davis 等（2020）提出了一套独立于底层算法的\textbf{校准漂移检测系统}：用在线随机梯度下降（Adam 优化器）维护随时间演变的\textbf{动态校准曲线}，用\textbf{自适应滑动窗口}（ADWIN 算法）检测校准是否变差；报警时同步输出主要由漂移后新近数据组成的更新窗口，直接支撑后续更新而非机械按日历重训（Davis 等，2020）。
+
+下面用省去动量项的简化形式说明原理。将原线性预测子 $\mathrm{LP}_t = \operatorname{logit}(\hat{p}_{0,t})$ 与新近二分类结局 $Y_t \in \{0,1\}$ 的实时校准关系写为 $\operatorname{logit}\,P(Y_t=1\mid\mathrm{LP}_t) = a_t + b_t\,\mathrm{LP}_t$，每获一例结局沿负对数似然梯度微调参数：
+\begin{equation}
+a_t = a_{t-1} - \eta_t\,(\hat{p}_t - Y_t), \qquad
+b_t = b_{t-1} - \eta_t\,(\hat{p}_t - Y_t)\,\mathrm{LP}_t, \qquad
+\hat{p}_t = \operatorname{expit}(a_{t-1} + b_{t-1}\,\mathrm{LP}_t),
+\tag{30.4}
+\end{equation}
+其中 $\operatorname{expit}(u)=1/(1+\mathrm{e}^{-u})$，$(a_0,b_0)=(0,1)$ 对应初始校准，$\eta_t>0$ 为学习步长。
+
+\textbf{小数值例子}：设某例预测概率 30.0\%（$\mathrm{LP}_t=-0.8473$），当前 $(a_0,b_0)=(0,1)$、$\eta_t=0.05$，实测未发生结局（$Y_t=0$），则残差 $\hat{p}_t-Y_t=0.30$。由式 (30.4) 得 $a_1=-0.0150$、$b_1=1.0127$，同类特征下一次动态校准概率微调至 $\operatorname{expit}(-0.0150-1.0127\times 0.8473)=29.5\%$。图 30.4 展示了 48 个月模拟队列中区分度表面稳定、校准显著滑坡与在线动态追踪的完整过程。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.95]{N30-drift-monitor.pdf}
+\caption{上线后校准漂移情景下区分度与校准监测曲线对比（本讲义绘制，模拟数据：48 个月 $\times$ 150 例/月，共 7200 例，第 19 月起发生渐进漂移）。A 图：6 个月滚窗显示，部署初期（1–18 月）事件率 17.4\%、$c$ 统计量 0.791、$O/E=0.98$、ICI $=0.007$；后期（37–48 月）事件率降至 14.7\% 而静态模型平均预测升至 21.4\%，$O/E$ 跌至 0.68、ICI 升至 0.069，但 $c$ 统计量仍为 0.767；校准检验（$P<0.01$）于第 26 月报警（延迟 8 月，当月 $O/E=0.83$）。B 图：静态模型在后期预测 30\% 处实测仅 19.4\%，期末在线 Adam 随机梯度下降动态校准曲线（$a=-0.67, b=0.87$）紧贴后期真实校准。}
+\end{figure}
+
+\subsubsection{误报率、检出延迟与结局确认延迟的权衡}
+
+监测窗口长度 $W$ 决定两类风险的权衡（图 30.5）：短窗口样本少且月度重复检验累积第一类错误，误报率高，易诱发警报疲劳与过度更新；长窗口混入大量漂移前旧数据，推迟检出时间，使更多患者按校准不良的预测接受决策。自适应滑动窗口（如 Davis 等 2020 的 ADWIN）或同时扫描多种窗长并统一标定检验阈值，可以免去事先选定窗长的困难：在同等累积误报率下，其检出延迟与最合适的固定窗相当或略短（图 30.5B）。此外，预测 1 年死亡或 5 年心血管事件等长期结局的模型面临\textbf{结局确认延迟}，近期预测尚无结局标签，故必须叠加实时输入分布监控与短期替代结局监测。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.95]{N30-window-tradeoff.pdf}
+\caption{监测窗口长度与误报率—检出延迟权衡（本讲义绘制，1000 次模拟，每月 150 例；预热期之后稳定 24 个月，再截距漂移 $\Delta a=-0.45$ 共 24 个月，每月检验一次）。A 图（固定检验阈值 $P<0.01$）：窗长 $W$ 为 2、6、12、18 月时，稳定期 2 年累积误报率依次为 20.6\%、13.9\%、9.6\% 和 7.8\%；平均检出延迟在 $W=3$ 月时最短（3.7 月），更短的窗因每次检验的病例少而效能不足（$W=2$ 月时 4.0 月），更长的窗因混入漂移前数据而推迟检出（$W=12$、18 月时 5.8 和 7.0 月）。B 图（权衡前沿）：2 年累积误报率固定为 10\% 时，自适应多尺度窗（2/4/8/12 月）平均检出延迟 4.3 月，固定 3、6、12 月窗依次为 4.4、4.5 和 5.8 月。}
+\end{figure}
+
+% ==========================================================================
+\subsection{上线后的更新策略与动态预测系统}
+% ==========================================================================
+
+检出漂移后另起炉灶重做全新模型会浪费历史信息（第 20 章；Jenkins 等，2021）。表 30.5 整理 Jenkins 等（2021）表 1 的五类更新维护模式，并与第 20 章表 20.1 方法 1–8、20.5.2 节和 20.8 节一一对应。
+
+\begin{table}[htbp]
+\centering
+\caption{临床预测模型五类更新维护模式及其与第 20 章方法的对应关系}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.2cm}}
+\toprule
+更新模式 & 特征与代表 & 主要优点 & 主要局限 & 对应第 20 章方法 \\
+\midrule
+静态固定模型 & 系数永久锁定，不监测不更新 & 成本最低、便于沟通 & 校准易迅速变差，成为研究浪费 & 方法 1（不更新） \\
+\addlinespace[2pt]
+临时机会性更新 & 凭经费或外部验证偶尔修订（EuroSCORE 隔 13 年出 II 代） & 优于从零重写，平时运维轻 & 对漂移响应极慢，延迟常达数年 & 偶发采用方法 2–8 \\
+\addlinespace[2pt]
+定期周期更新 & 按固定日历周期重估（如 QRISK 每年更新） & 校准不良的风险明显降低，可增删变量 & 需持续经费，周期内突发漂移仍滞后 & 周期执行方法 2–8 或时间再校准 \\
+\addlinespace[2pt]
+持续监测 + 离散触发 & 持续监测新数据，仅报警时反馈更新 & 按需更新兼顾响应与成本，利于跨院迁移 & 需监测基建，报警至审核上线仍有人工延迟 & 触发后闭合检验选方法 2–5（20.5.2 节） \\
+\addlinespace[2pt]
+持续监测 + 持续动态 & 随新数据流持续自适应调参并持续验证 & 校准误差最低、自动化强，无需永存全量历史 & 依赖高质量实时数据流；验证、遗忘率、透明度与监管挑战大 & 遗忘因子持续更新 / 贝叶斯动态（20.8 节） \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+{\small\raggedright 注：五类模式译自 Jenkins 等（2021）\textit{Diagn Progn Res} 5:1 表 1，右侧衔接第 20 章表 20.1、20.5.2 节与 20.8 节。\par}
+\end{table}
+
+\subsubsection{更新强度的统计选择：偏倚—方差权衡}
+
+执行离散更新时须权衡偏倚与方差（《ESL》讲义卷一 7.2–7.3 节，PDF 第 196–204 页）：仅调截距可能遗留斜率偏倚，小样本全面重拟合又易过拟合。三类方法互补使用：（1）\textbf{闭合检验程序}（Vergouwe 等，2017；第 20 章 20.5.2 节），借助嵌套似然比检验（《GLMLMM》讲义卷一 5.3–5.5 节，PDF 第 73–90 页）在原模型、截距校正、logistic 再校准与系数修订之间选择足够简单的更新；（2）\textbf{非参数更新选择检验}（Davis 等，2019），适用于参数回归和机器学习模型，用两阶段自助重抽样和 Brier 分数比较各种更新方案，并计入更新样本量带来的不确定性；模拟中无漂移时推荐不更新、病例构成偏移时推荐不更新或轻度再校准、事件率漂移时推荐截距校正、变量—结局关联改变时推荐重拟合，更新样本小时偏保守，以防过拟合；
+（3）\textbf{时间再校准}（Booth 等，2020），在生存率持续改善时保留全历史数据估计相对危险率，仅用近期时间窗重估基线生存函数 $S_0(t)$。
+
+\subsubsection{持续动态更新、遗忘因子与学习型预测系统}
+
+持续动态更新（第 20 章 20.8 节；Jenkins 等，2021）指模型随\textbf{日历时间}为新患者持续演化参数（区别于针对同一患者随访反复测量的界标法或联合模型）。引入指数遗忘因子 $\lambda \in (0,1]$ 的加权似然估计为（衔接《ESL》讲义卷二 8.3 节贝叶斯序贯更新，PDF 第 100 页）：
+\begin{equation}
+\hat{\theta}_t = \arg\max_{\theta}\sum_{s=1}^{t} \lambda^{t-s}\,\ell_s(\theta),
+\tag{30.5}
+\end{equation}
+其中 $\ell_s(\theta)$ 为第 $s$ 期新数据的对数似然贡献，$\lambda^{t-s}$ 为距今 $t-s$ 期的历史权重（$\lambda=1$ 退化为等权累加）。\textbf{小数值例子}：按月更新设 $\lambda=0.86$，当月权重 1，6、12 和 24 个月前权重分别为 $0.86^6=0.405$、$0.86^{12}=0.164$ 与 $0.86^{24}=0.027$，等效样本窗跨度 $1/(1-\lambda)\approx 7.1$ 个月；早期样本偏少时可对原参数施加随 $\lambda^t$ 递减的弱先验以防震荡。图 30.6 对比了四类策略在渐进与突发漂移下的校准误差轨迹。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.95]{N30-update-strategies.pdf}
+\caption{四类更新策略在渐进与突发漂移下的真实平均绝对校准误差对比（本讲义绘制，80 次模拟均值，150 例/月，60 个月）。A 图（渐进漂移，第 13–60 月均值）：不更新 4.80 个百分点，年度定期更新 1.58 个百分点（60 个月内更新 4 次，呈锯齿波动），监测触发更新 1.48 个百分点（平均 2.7 次），持续动态更新（$\lambda=0.86$）0.96 个百分点。B 图（第 25 月突发漂移，第 25–60 月均值）：不更新 4.60 个百分点，年度定期更新 2.04 个百分点（第 25–36 月滞后峰值 4.61 个百分点），监测触发更新 1.60 个百分点（平均 2.3 次），持续动态更新 1.29 个百分点。}
+\end{figure}
+
+Jenkins 等（2021）进一步提出\term{学习型预测系统}{learning prediction system}，目标在于压缩\term{数据—行动延迟}{data-action latency}（从数据漂移发生到模型完成适配的时间差），并把验证对象从单一版本扩展至整个演进系统。该范式尚面临六项方法学难题（动态版本连续验证、变量增删时机、遗忘率选取、何时更新难以确定、透明度下降，以及同一特征患者在不同日期风险变动带来的解释困惑）与五项实践障碍（常规 EHR 数据质量偏低、算法复杂度、软件工具匮乏、专业运维人力短缺、基础设施与经费不足）。需要明确的是，\textbf{跨医院或跨年度标准化医疗质量审计（第 21 章 21.2 节）不适用动态更新}，因审计需固定基准模型统一校正病例构成，基准变动会破坏机构间可比性（Jenkins 等，2021）。
+
+\begin{RCode}[示例代码]
+# 监测窗数据 mon_df 含原线性预测子 lp 与实测二分类结局 y
+m0 <- glm(y ~ -1 + offset(lp), family = binomial, data = mon_df) # 方法1：原模型
+m1 <- glm(y ~ 1 + offset(lp),  family = binomial, data = mon_df) # 方法2：仅更截距
+m2 <- glm(y ~ lp,              family = binomial, data = mon_df) # 方法3：logistic 再校准
+m3 <- glm(y ~ age + sex + sbp, family = binomial, data = mon_df) # 方法5：重估全部系数
+# 闭合检验：依次与 m3 比较，某一步不显著就停在该较简模型
+anova(m0, m3, test = "Chisq")   # 方法1 与方法5
+anova(m1, m3, test = "Chisq")   # 方法2 与方法5
+anova(m2, m3, test = "Chisq")   # 方法3 与方法5
+c(cal_intercept = coef(m1)[1], cal_slope = coef(m2)[2])
+\end{RCode}
+
+% ==========================================================================
+\subsection{部署前检查清单}
+% ==========================================================================
+
+将临床预测模型安全推向诊疗一线，需要将统计验证、界面人因、工作流工程与上线治理串成统一准入关口。表 30.6 汇总面向医院多学科团队的九维度部署前核查清单，供上线评审逐项验收。
+
+\begin{table}[htbp]
+\centering
+\caption{临床预测模型部署前九维度核查清单}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{2.5cm}}
+\toprule
+核查维度 & 核心检查条目 & 最低通过标准 & 对应章 / 规范 \\
+\midrule
+1. 临床问题 & 明确预期用途、目标与排除人群、使用时点及对应后续干预 & 需求明确，后续干预具循证疗效，适用边界书面界定 & 第 2 章；TRIPOD+AI \\
+2. 本地验证 & 评估偏倚风险，在目标机构近期数据验证区分度、校准与净获益 & 本地校准无系统偏移（必要时已再校准），具正净获益 & 第 15–20 章；PROBAST+AI \\
+3. 输入治理 & 核查 HIS 字段映射、单位换算、取值范围与实时缺失处理 & 自动提取准确，设越界警示，有经验证的实时插补与提示 & Bonnett（2019）；Kappen（2018） \\
+4. 呈现沟通 & 按用户与场景定呈现载体；核查简化近似误差与风险沟通格式 & 简化版已再验证，明示时间窗、统一分母的频数与版本号 & 第 18 章；Bonnett（2019）；Trevena（2013） \\
+5. 人因试点 & 经小规模真实试点或\term{影子模式}{shadow mode}测试可用性、学习曲线与差错 & 未拖慢工作流，无严重警报疲劳，关键安全隐患已缓解 & DECIDE-AI（Vasey 等，2022） \\
+6. 影响证据 & 确定辅助性或指令性呈现，完成决策分析预筛与影响研究规划 & 决策分析支持获益，指令阈值经共识，试验遵透明规范 & 第 16 章；Kappen（2018）；CONSORT-AI \\
+7. 漂移监测 & 建立输入分布、缺失率、依从率与校准指标自动看板与报警规程 & 明确窗长、误报上限、延迟替代指标与治疗悖论排查流程 & 第 21 章；Davis（2020）；Sperrin（2019） \\
+8. 更新版本 & 事先约定更新模式、触发阈值、回滚预案及停用退役条件 & 留存版本号、参数变更与验证日志；审计用途锁定基准 & 第 20 章；Davis（2019）；Jenkins（2021） \\
+9. 伦理治理 & 评估关键亚组公平性，明确多学科运维权责与定期复训审计 & 获伦理与信安审批，明确临床、统计、信息三方责任人 & DECIDE-AI；Saelmans（2025） \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+{\small\raggedright 注：综合本章核心文献与第 15–21 章整理。影子模式指模型在后台静默运行记录预测与结局而不向医生展示，用于在正式干预前核查实时管道与本地校准。\par}
+\end{table}
+
+% ==========================================================================
+\subsection{小结}
+% ==========================================================================
+
+\begin{enumerate}
+  \item \textbf{转化不足与跳过步骤上线并存}：随机抽样追踪显示仅 17\% 的开发模型获得后续外部验证、1\% 有影响评价（Arshi 等，2025）；报告已部署模型的论文中 86\% 偏倚风险高，这些模型仅 27\% 有外部验证、32\% 评校准、13\% 上线后更新，实用性 RCT 为零（Saelmans 等，2025）。模型不存在永久的“已验证”状态（Van Calster 等，2023）。
+  \item \textbf{呈现与沟通决定信息可达性}：论文必须提供完整方程，临床应用须按用户与场景选配载体；赋分须在对数尺度构造，简化版须重新验证；风险沟通优先采用明确时间窗与统一分母的绝对风险及图标阵列（Bonnett 等，2019；Trevena 等，2013）。
+  \item \textbf{早期临床评估聚焦人因与安全}：DECIDE-AI 将临床用户纳入受试者视角，强调真实工作流中的可用性、学习曲线、人机一致性、差错分析与受控迭代（Vasey 等，2022）。
+  \item \textbf{影响研究检验净因果获益}：指令性工具往往较辅助性工具更易改善患者结局（Kappen 等，2018）。整群随机与阶梯楔形设计可隔离沾染，但效应经决策改变率与依从率链式稀释叠加群内相关性，使样本量常达数千至上万；AI 临床试验须完整报告 CONSORT-AI 的 14 条新增条目（Liu 等，2020）。
+  \item \textbf{实施成败依赖系统与多学科协同}：嵌入 HIS 自动抓取、实时缺失插补、控制警报疲劳及早期组建临床—统计—信息多学科团队，是成功实施的关键促进因素（Wallace 等，2011；Saelmans 等，2025）。
+  \item \textbf{校准监测须防范误报权衡与治疗悖论}：校准对病例构成、事件率、诊疗、测量变更及治疗悖论远较区分度敏感；动态校准曲线与自适应多尺度窗可优化误报率—延迟前沿，但盲目再校准可能因治疗悖论诱发撤治反弹（Davis 等，2017，2020；Sperrin 等，2019）。
+  \item \textbf{迈向学习型预测系统}：应按场景预先规划定期、监测触发或持续动态更新，借助闭合检验、非参数更新选择或指数遗忘加权权衡偏倚与方差，并避开需固定基准的跨机构质量审计场景（Davis 等，2019；Jenkins 等，2021）。
+\end{enumerate}
+
+% ==========================================================================
+\begin{selftest}
+\begin{enumerate}
+  \item 某医院住院急性肾损伤预测模型上线三年后，$c$ 统计量维持在 0.78，但观测-期望比降至 $O/E=0.70$。信息科拟直接用近一年数据做截距再校准。请结合漂移机制与治疗悖论，指出动用再校准前必须先排查哪两类原因，以及盲目再校准的潜在临床后果。
+  \item 某多中心平行整群随机影响试验拟评估抗凝出血预测模型对主要出血事件的影响。对照组出血率 12\%，合理调整抗凝可使改判患者绝对出血风险降 4 个百分点；预估模型改变 25\% 患者决策，医生依从率 80\%。请用式 (30.2) 计算全人群预期绝对降幅；若按医院整群随机（每院 $m=120$ 例，$\mathrm{ICC}=0.015$），用式 (30.3) 求设计效应 $\mathrm{DEFF}$，并提出两条设计优化建议。
+  \item 某三甲医院多学科团队已完成本院术后严重并发症 logistic 回归模型的本地验证与再校准，拟嵌入电子病历。请分三部分设计转化方案：（a）参照 DECIDE-AI 列出早期试点重点采集的人因与安全指标；（b）说明如何兼顾滚动监测的误报率、检出延迟与术后 30 天结局确认延迟；（c）在定期、监测触发与持续动态更新中择一并陈述统计与治理依据。
+\end{enumerate}
+\end{selftest}
+
+% ==========================================================================
+\subsection*{参考文献}
+% ==========================================================================
+
+\begin{comprefs}
+  \item Arshi B, Cowley LE, Rijnhart E, Reeve K, Smits LJ, Wynants L. External validation, impact assessment and clinical utilization of clinical prediction models: a prospective cohort study. \textit{Journal of Clinical Epidemiology}. 2025;186:111902. doi:\nolinkurl{10.1016/j.jclinepi.2025.111902}.
+  \item Bonnett LJ, Snell KIE, Collins GS, Riley RD. Guide to presenting clinical prediction models for use in clinical settings. \textit{BMJ}. 2019;365:l737. doi:\nolinkurl{10.1136/bmj.l737}.
+  \item Booth S, Riley RD, Ensor J, Lambert PC, Rutherford MJ. Temporal recalibration for improving prognostic model development and risk predictions in settings where survival is improving over time. \textit{International Journal of Epidemiology}. 2020;49(4):1316--1325. doi:\nolinkurl{10.1093/ije/dyaa030}.
+  \item Davis SE, Lasko TA, Chen G, Siew ED, Matheny ME. Calibration drift in regression and machine learning models for acute kidney injury. \textit{Journal of the American Medical Informatics Association}. 2017;24(6):1052--1061. doi:\nolinkurl{10.1093/jamia/ocx030}.
+  \item Davis SE, Greevy RA, Fonnesbeck C, Lasko TA, Walsh CG, Matheny ME. A nonparametric updating method to correct clinical prediction model drift. \textit{Journal of the American Medical Informatics Association}. 2019;26(12):1448--1457. doi:\nolinkurl{10.1093/jamia/ocz127}.
+  \item Davis SE, Greevy RA, Lasko TA, Walsh CG, Matheny ME. Detection of calibration drift in clinical prediction models to inform model updating. \textit{Journal of Biomedical Informatics}. 2020;112:103611. doi:\nolinkurl{10.1016/j.jbi.2020.103611}.
+  \item Hemming K, Haines TP, Chilton PJ, Girling AJ, Lilford RJ. The stepped wedge cluster randomised trial: rationale, design, analysis, and reporting. \textit{BMJ}. 2015;350:h391. doi:\nolinkurl{10.1136/bmj.h391}.
+  \item Hickey GL, Grant SW, Murphy GJ, et al. Dynamic trends in cardiac surgery: why the logistic EuroSCORE is no longer suitable for contemporary cardiac surgery and implications for future risk models. \textit{European Journal of Cardio-Thoracic Surgery}. 2013;43(6):1146--1152. doi:\nolinkurl{10.1093/ejcts/ezs584}.
+  \item Jenkins DA, Martin GP, Sperrin M, Riley RD, Debray TPA, Collins GS, Peek N. Continual updating and monitoring of clinical prediction models: time for dynamic prediction systems? \textit{Diagnostic and Prognostic Research}. 2021;5(1):1. doi:\nolinkurl{10.1186/s41512-020-00090-3}.
+  \item Kappen TH, van Klei WA, van Wolfswinkel L, Kalkman CJ, Vergouwe Y, Moons KGM. Evaluating the impact of prediction models: lessons learned, challenges, and recommendations. \textit{Diagnostic and Prognostic Research}. 2018;2:11. doi:\nolinkurl{10.1186/s41512-018-0033-6}.
+  \item Lenert MC, Matheny ME, Walsh CG. Prognostic models will be victims of their own success, unless\ldots{} \textit{Journal of the American Medical Informatics Association}. 2019;26(12):1645--1650. doi:\nolinkurl{10.1093/jamia/ocz145}.
+  \item Liu X, Rivera SC, Moher D, Calvert MJ, Denniston AK, SPIRIT-AI and CONSORT-AI Working Group. Reporting guidelines for clinical trial reports for interventions involving artificial intelligence: the CONSORT-AI Extension. \textit{BMJ}. 2020;370:m3164. doi:\nolinkurl{10.1136/bmj.m3164}.
+  \item Lopez Bernal J, Cummins S, Gasparrini A. Interrupted time series regression for the evaluation of public health interventions: a tutorial. \textit{International Journal of Epidemiology}. 2017;46(1):348--355. doi:\nolinkurl{10.1093/ije/dyw098}.
+  \item Luijken K, Groenwold RHH, Van Calster B, Steyerberg EW, van Smeden M. Impact of predictor measurement heterogeneity across settings on the performance of prediction models: a measurement error perspective. \textit{Statistics in Medicine}. 2019;38(18):3444--3459. doi:\nolinkurl{10.1002/sim.8183}.
+  \item Luijken K, Wynants L, van Smeden M, et al. Changing predictor measurement procedures affected the performance of prediction models in clinical examples. \textit{Journal of Clinical Epidemiology}. 2020;119:7--18. doi:\nolinkurl{10.1016/j.jclinepi.2019.11.001}.
+  \item Moons KGM, Altman DG, Vergouwe Y, Royston P. Prognosis and prognostic research: application and impact of prognostic models in clinical practice. \textit{BMJ}. 2009;338:b606. doi:\nolinkurl{10.1136/bmj.b606}.
+  \item Reilly BM, Evans AT. Translating clinical research into clinical practice: impact of using prediction rules to make decisions. \textit{Annals of Internal Medicine}. 2006;144(3):201--209. doi:\nolinkurl{10.7326/0003-4819-144-3-200602070-00009}.
+  \item Saelmans A, Seinen T, Pera V, Markus AF, Fridgeirsson E, John LH, Schiphof-Godart L, Rijnbeek P, Reps J, Williams R. Implementation and updating of clinical prediction models: a systematic review. \textit{Mayo Clinic Proceedings: Digital Health}. 2025;3(3):100228. doi:\nolinkurl{10.1016/j.mcpdig.2025.100228}.
+  \item Sperrin M, Jenkins D, Martin GP, Peek N. Explicit causal reasoning is needed to prevent prognostic models being victims of their own success. \textit{Journal of the American Medical Informatics Association}. 2019;26(12):1675--1676. doi:\nolinkurl{10.1093/jamia/ocz197}.
+  \item Spiegelhalter D, Pearson M, Short I. Visualizing uncertainty about the future. \textit{Science}. 2011;333(6048):1393--1400. doi:\nolinkurl{10.1126/science.1191181}.
+  \item Sullivan LM, Massaro JM, D'Agostino RB Sr. Presentation of multivariate data for clinical use: the Framingham Study risk score functions. \textit{Statistics in Medicine}. 2004;23(10):1631--1660. doi:\nolinkurl{10.1002/sim.1742}.
+  \item Trevena LJ, Zikmund-Fisher BJ, Edwards A, et al. Presenting quantitative information about decision outcomes: a risk communication primer for patient decision aid developers. \textit{BMC Medical Informatics and Decision Making}. 2013;13(Suppl 2):S7. doi:\nolinkurl{10.1186/1472-6947-13-S2-S7}.
+  \item Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW. Calibration: the Achilles heel of predictive analytics. \textit{BMC Medicine}. 2019;17(1):230. doi:\nolinkurl{10.1186/s12916-019-1466-7}.
+  \item Van Calster B, Steyerberg EW, Wynants L, van Smeden M. There is no such thing as a validated prediction model. \textit{BMC Medicine}. 2023;21(1):70. doi:\nolinkurl{10.1186/s12916-023-02779-w}.
+  \item Vasey B, Nagendran M, Campbell B, et al. Reporting guideline for the early stage clinical evaluation of decision support systems driven by artificial intelligence: DECIDE-AI. \textit{BMJ}. 2022;377:e070904. doi:\nolinkurl{10.1136/bmj-2022-070904}.
+  \item Vergouwe Y, Nieboer D, Oostenbrink R, Debray TPA, Murray GD, Kattan MW, Koffijberg H, Moons KGM, Steyerberg EW. A closed testing procedure to select an appropriate method for updating prediction models. \textit{Statistics in Medicine}. 2017;36(28):4529--4539. doi:\nolinkurl{10.1002/sim.7179}.
+  \item Wallace E, Smith SM, Perera-Salazar R, et al. Framework for the impact analysis and implementation of Clinical Prediction Rules (CPRs). \textit{BMC Medical Informatics and Decision Making}. 2011;11:62. doi:\nolinkurl{10.1186/1472-6947-11-62}.
+\end{comprefs}

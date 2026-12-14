@@ -1,0 +1,599 @@
+\section{算法公平性与健康公平}
+
+\begin{supnote}[导读]
+本章讨论临床预测模型在人群间部署时的公平性问题：算法偏倚从哪些环节进入、公平性指标为何在数学上无法兼得、不同决策情景对校准与误差率有何不同要求、敏感属性如何取舍，以及如何用亚组净获益、亚组样本量规划与透明报告将算法公平性落脚到健康公平。本章承接第 3 章研究设计、第 7 章缺失值、第 12 章交互作用、第 15--16 章校准与临床效用评价及第 19--21 章外部验证与更新，并与卷四第 25 章（样本量）和第 33 章（TRIPOD+AI 与 PROBAST+AI）直接衔接。全章以 Obermeyer 等（2019）、Paulus 与 Kent（2020）、Matos 等（2026）及 Benitez-Aurioles 等（2026）为主干，结合 Chouldechova（2017）与 Kleinberg 等（2017）整合改写。记号沿用主线教材：$Y \in \{0, 1\}$ 为实际二分类结局，$\hat{p} = \hat{P}(Y = 1 \mid X)$ 为预测风险，$\hat{Y} = \mathbb{I}(\hat{p} \ge p_t)$ 为阈值 $p_t$ 下的二分类预测；新增 $A$ 表示敏感属性，$\pi_a = P(Y = 1 \mid A = a)$ 表示亚组 $a$ 的患病率或事件率；31.7 节将第 16 章净获益 $\mathrm{NB}$ 扩展为亚组净获益 $\mathrm{sNB}$（区别于 16.1.7 节的“标准化净获益”）。
+\end{supnote}
+
+
+临床预测模型通常仅在总体层面报告性能（如 $c$ 统计量、校准斜率与净获益），然而良好的总体指标可能掩盖特定亚组中的系统性失效，这一现象称为\term{隐匿分层}{hidden stratification}（Matos 等，2026）。若模型在弱势或代表性不足的群体中持续低估风险、误分病例或错配稀缺医疗资源，便会固化甚至放大既有的\term{健康不平等}{health inequalities}。本章先以真实医疗算法案例揭示偏倚机制，再依次剖析偏倚来源、指标体系、不可能定理、决策极性、敏感属性取舍、亚组净获益与建模验证实践。
+
+\subsection{案例：代理标签如何制造算法偏倚}
+
+商业临床算法多为闭源黑箱，外部审计往往难以定位偏倚的内部统计机制（Obermeyer 等，2019）。Obermeyer 等（2019）获取了美国一家大型学术医疗中心 2013--2015 年全部按风险付费初级保健患者的电子病历、医保理赔数据，以及该机构实际部署的一款商业高危医疗管理算法的输入特征与风险评分，首次从内部剖析了医疗算法种族偏倚的成因。
+
+\subsubsection{研究背景与筛选规则}
+
+此类人口健康管理算法每年在美国应用于约 $2$ 亿人口，用于筛选病情复杂的患者进入高成本的“高危慢病管理项目”，通过专职护理与协同诊疗预防急症恶化（Obermeyer 等，2019）。研究主样本包含 $43{,}539$ 名白人患者（$88{,}080$ 患者年）与 $6{,}079$ 名黑人患者（$11{,}929$ 患者年），平均年龄 $50.9$ 岁，女性占 $63\%$，商业保险与联邦医保分别占 $71.2\%$ 与 $28.8\%$。算法利用患者上一年（第 $t-1$ 年）的理赔特征 $X_{i,t-1}$（含年龄、性别、保险类型、诊断与操作编码、用药及费用，\emph{明确排除种族}）预测第 $t$ 年风险评分百分位 $R_{i,t}$：位于第 $97$ 百分位及以上者自动纳入项目，位于第 $55$ 百分位及以上者推送给全科医生复核决定（Obermeyer 等，2019）。
+
+\subsubsection{核心发现：同分不同病情与生物标志物差距}
+
+将算法风险评分与电子病历中次年实际健康结局 $H_{i,t}$ 关联后，研究发现在\emph{相同算法风险评分}下，黑人患者的真实疾病负荷显著重于白人患者（Obermeyer 等，2019）：
+
+\begin{itemize}
+  \item \textbf{活跃慢病数差距}：在自动纳入项目的第 $97$ 百分位处，黑人患者次年平均有 $4.8$ 种活跃慢病，白人患者为 $3.8$ 种，黑人高出 $26.3\%$（$P < 0.001$）。就总体而言，黑人平均活跃慢病数更高（$1.90$ 对 $1.20$），但两组风险评分的百分位却相近（第 $52$ 百分位对第 $50$ 百分位）。
+  \item \textbf{客观生物标志物恶化}：同等风险分位下，黑人患者的高血压、糖尿病、肾衰竭、贫血与血脂指标均显著更差。例如，收缩压高出 $5.7\ \mathrm{mmHg}$、糖化血红蛋白（HbA1c）高出 $0.6\%$，按已有临床试验和队列研究换算分别对应全因死亡风险升高约 $7.6\%$ 与 $30\%$（Obermeyer 等，2019）。
+  \item \textbf{反事实纠偏后的入选变化}：在第 $97$ 百分位处将阈值上方病情较轻的白人替换为阈值下方病情更重的黑人，直至临界点两组活跃慢病数相等后，自动纳入项目的黑人占比将从 $17.7\%$ 升至 $46.5\%$（Obermeyer 等，2019）。
+\end{itemize}
+
+\subsubsection{偏倚机制：费用校准良好却扭曲健康需求}
+
+该算法虽未纳入种族变量，却产生了悬殊的种族偏倚，其根源在于\term{问题形式化}{problem formulation}与\term{标签选择}{label choice}：模型以次年总医疗费用 $C_{i,t}$ 作为结局标签，而非直接预测未来健康需求 $H_{i,t}$（Obermeyer 等，2019）。
+
+按次年实际费用 $C_{i,t}$ 衡量，该算法在两群体间几乎\emph{完全校准}：中位评分处黑人与白人患者次年费用分别为 $5{,}147$ 美元与 $4{,}995$ 美元；最高 $5\%$ 风险层分别为 $35{,}541$ 美元与 $34{,}059$ 美元。然而，在\emph{相同活跃慢病数}下，黑人患者的年度医疗费用平均比白人少 $1{,}801$ 美元（按具体慢病种类精细校正后仍少 $1{,}144$ 美元），且住院手术与专科门诊费用更少、急诊与透析费用更多（Obermeyer 等，2019）。即使全员参保，交通、工时、就医可及性障碍与医患信任差异仍使黑人在同等病情下利用更少常规医疗服务。因此，费用预测越准确，就越把“就医支出少”误判为“病情轻”，系统性低估弱势群体的健康需求（图 31.1）。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.92]{N31-proxy-label.pdf}
+  \caption{代理标签造成的“同分不同病情”与更换结局标签的纠偏效果（本讲义绘制，模拟数据，留出集 $n = 20{,}000$，弱势群体 B 占 $11.8\%$）。左图显示，当弱势群体 B 因就医受限在同等病情下医疗费用偏低时，不含群体变量的费用代理模型在第 $97$ 百分位以上将两组归为同等高危，但 B 组次年平均活跃慢病数达 $4.26$ 种，较 A 组（$2.73$ 种）高 $55.8\%$。右图在相同输入特征下仅将标签替换为次年活跃慢病数，高危队列中 B 组占比即由 $7.0\%$ 升至 $26.3\%$（理想无偏基准为 $31.0\%$）。}
+\end{figure}
+
+\subsubsection{更换标签与人工介入的纠偏效果}
+
+Obermeyer 等（2019）在同一开发集（$2/3$ 训练、$1/3$ 留出）和相同无种族理赔特征下，分别以“次年总费用”“次年可避免费用（急诊与住院）”和“次年活跃慢病数”为标签训练了三个模型（表 31.1）。三模型在第 $97$ 百分位以上高危组捕获总费用与可避免费用的份额相近，但高危组中黑人占比从总费用标签的 $14.1\%$ 升至活跃慢病标签的 $26.7\%$（Obermeyer 等，2019）。
+
+\begin{table}[htbp]
+  \centering
+  \caption{不同结局标签模型在第 97 百分位以上高危组的结局集中度与种族构成}
+  {\small
+  \begin{tabular}{lllll}
+    \toprule
+    \multirow{2}{*}{模型训练标签} & \multicolumn{3}{c}{第 97 百分位以上高危组的结局集中度（SE）} & \multirow{2}{*}{\makecell[l]{高危组中黑人\\患者占比（SE）}} \\
+    \cmidrule(lr){2-4}
+     & 总费用 & 可避免费用 & 活跃慢病数 & \\
+    \midrule
+    总费用 & 0.165 (0.003) & 0.187 (0.003) & 0.105 (0.002) & 0.141 (0.003) \\
+    可避免费用 & 0.142 (0.003) & 0.215 (0.003) & 0.130 (0.003) & 0.210 (0.003) \\
+    活跃慢病数 & 0.121 (0.003) & 0.182 (0.003) & 0.148 (0.003) & 0.267 (0.003) \\
+    \midrule
+    最大与最小之差 & 0.044 & 0.033 & 0.043 & 0.126 \\
+    \bottomrule
+  \end{tabular}}
+  \par\smallskip
+  {\small\raggedright 注：照录自 Obermeyer 等（2019）表 2，基于 $1/3$ 留出集；三模型使用相同理赔特征且均排除种族。\par}
+\end{table}
+
+算法开发商随后在其覆盖 $3{,}695{,}943$ 名参保人的全国数据上独立验证了这一发现：在相同无种族特征与模型架构下，将标签由费用改为综合健康与费用的指数后，同分位黑人超额活跃慢病数从 $48{,}772$ 项降至 $7{,}758$ 项，偏倚减少 $84\%$（Obermeyer 等，2019）。另一方面，全科医生对第 $55$ 百分位以上推送名单的人工复核只纠正了很小一部分：最终纳入的 $1.3\%$ 患者中黑人占 $19.2\%$，与按算法分位种族盲法随机抽样的 $18.3\%$ 差异无统计学意义（$P = 0.8348$），远低于按预测慢病数优先纳入的 $26.9\%$（分位内）或 $29.2\%$（全人群）。下游人工复核难以抵消上游代理标签偏倚（Obermeyer 等，2019）。
+
+\subsection{算法偏倚的进入环节与全流程映射}
+
+讨论健康公平时需区分两个概念（Paulus 与 Kent，2020；Matos 等，2026）：\textbf{算法偏倚}指因抽样、结局定义、测量误差、缺失机制或模型误设引发的统计预测失准；\textbf{算法不公平}指模型输出或临床决策在社会伦理意义上系统性损害了特定敏感属性群体。即使模型在统计上完全无偏、各亚组均校准良好，在稀缺资源分配中仍可能存在公平性争议（31.4--31.5 节）。
+
+临床预测模型全生命周期中，偏倚可从六个环节进入（Paulus 与 Kent，2020；Matos 等，2026），其统计机制与本讲义各章对应关系见表 31.2：
+
+\begin{enumerate}
+  \item \textbf{抽样代表性偏倚（sampling bias）}：开发队列低代表性纳入少数群体，使参数估计由多数群体主导，如 Framingham 队列外推他族裔或欧洲血统多基因风险评分迁移性能衰减。此类入组选择偏倚（区别于第 5、11 章的“筛选偏倚”）的图论机制见《因果推断》讲义卷一第 8 章（PDF 第 187--203 页）。
+  \item \textbf{结局与标签偏倚（label bias）}：代理结局相对真实健康目标的失真随敏感属性变化。除费用代理外，Paulus 与 Kent（2020）指出，监测敏感型肿瘤（如甲状腺癌、乳腺癌）在高频筛查社区的检出率被人为抬高，而 ICU 死亡率预测则易混杂医院诊疗质量与保守治疗惯例。
+  \item \textbf{预测因子与测量偏倚（feature / measurement bias）}：预测因子的临床含义或测量误差存在亚组差异，如不同社会经济群体的住院门槛差异，或脉搏血氧仪在不同肤色人群中的测量误差（Paulus 与 Kent，2020；Matos 等，2026）。测量误差的因果图结构见《因果推断》讲义卷一第 9 章（PDF 第 204--217 页），跨场景测量异质性见第 19 章配套译读（Luijken 等，2019）。
+  \item \textbf{差异化缺失（differential missingness）}：弱势群体更常缺乏昂贵检查与长期随访，呈依赖未测病情或社会因素的非随机缺失（MNAR），简单完整病例分析或多数群体主导的插补模型均会放大亚组误差（Paulus 与 Kent，2020）。缺失机制详见第 7 章 7.2 节及《GLMLMM》讲义卷三 17.2--17.3 节（PDF 第 397--416 页）。
+  \item \textbf{模型设定与估计偏倚}：遗漏敏感属性主效应、交互作用或非线性关系，或在少数亚组事件稀少时因正则化过度收缩而向多数群体靠拢，均会破坏亚组校准（Paulus 与 Kent，2020；Benitez-Aurioles 等，2026）。
+  \item \textbf{部署与使用方式偏倚}：上线后医生依从性不均、干预可及性受限及自强化反馈环均可衍生不公平；随时间推移，分布偏移还常率先损害弱势亚组性能，形成\term{公平性漂移}{fairness drift}（Matos 等，2026）。
+\end{enumerate}
+
+\begin{table}[htbp]
+  \centering
+  \caption{临床预测模型算法偏倚的六个进入环节、机制与本讲义对应章节}
+  {\footnotesize
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.7cm}}
+    \toprule
+    进入环节 & 统计与数据机制 & 典型临床例子 & 本讲义对应章节 \\
+    \midrule
+    抽样代表性 & 开发队列代表性不足，病例构成偏移 & Framingham 队列外推；欧洲人群多基因风险评分 & 第 3 章（3.1--3.2 节）；第 17、19 章；第 25 章 \\
+    结局与标签 & 代理结局或随访证实随亚组系统性失真 & 费用代理健康需求；监测敏感型肿瘤；ICU 死亡率混杂医疗质量 & 第 3 章（3.5 节）；第 16 章（16.1.8 节）；第 28 章 \\
+    预测因子与测量 & 特征临床含义、编码门槛或器械测量存在亚组差异 & 以往住院次数作预测因子；跨中心检验与器械测量异质性 & 第 3 章（3.4 节）；第 9 章；第 19 章配套译读 \\
+    缺失数据 & 弱势群体检查或随访呈信息性缺失 & 电子病历中低可及性人群缺检查项或失访 & 第 7--8 章（7.2--7.3 节）及第 7 章配套译读 \\
+    模型设定与估计 & 遗漏主效应、交互项或非线性；小亚组过度收缩 & 省略敏感属性致校准截距偏移；黑箱正则化偏向多数群体 & 第 5、12、13、15 章（15.3 节）；第 26--27 章 \\
+    部署与使用方式 & 依从性不均、资源瓶颈、反馈环与时间漂移 & 推送后人工复核未纠偏；上线后弱势亚组发生公平性漂移 & 第 16 章（16.3 节）；第 20--21 章；第 30、33 章 \\
+    \bottomrule
+  \end{tabularx}}
+  \par\smallskip
+  {\small\raggedright 注：综合 Paulus 与 Kent（2020）、Obermeyer 等（2019）及 Matos 等（2026）整理。\par}
+\end{table}
+
+\subsection{算法公平性指标体系与临床预测适用性}
+
+定量审计群体表现差异的指标繁多。先从统计学习理论的三条核心非歧视准则把握结构（Barocas、Hardt 与 Narayanan，2023；Paulus 与 Kent，2020），再结合 Matos 等（2026）的范围综述审视临床适用性。
+
+\subsubsection{三大统计非歧视准则：独立性、分离性与充分性}
+
+设 $Y \in \{0, 1\}$ 为真实结局，$A \in \{a, b, \dots\}$ 为敏感属性，$\hat{p} \in [0, 1]$ 为预测概率，$\hat{Y} = \mathbb{I}(\hat{p} \ge p_t)$ 为阈值 $p_t$ 下的二分类预测。三大准则对应三组条件独立关系（Barocas、Hardt 与 Narayanan，2023）：
+
+\paragraph{1. 独立性（independence）}
+要求模型输出与敏感属性独立，即 $\hat{Y} \indep A$ 或 $\hat{p} \indep A$。二分类尺度下即\term{统计均等}{statistical parity}（亦称\term{人口统计均等}{demographic parity}）：
+\begin{equation}
+  P(\hat{Y} = 1 \mid A = a) = P(\hat{Y} = 1 \mid A = b).
+  \tag{31.1}
+\end{equation}
+式（31.1）左右两侧分别为亚组 $a$ 与 $b$ 的阳性预测比例；连续概率尺度上对应\term{均值评分均等}{mean score parity}（$\E[\hat{p} \mid A = a] = \E[\hat{p} \mid A = b]$）。若控制医学上合理的风险因素 $L$，则放宽为\term{条件统计均等}{conditional statistical parity}：$P(\hat{Y} = 1 \mid L = l, A = a) = P(\hat{Y} = 1 \mid L = l, A = b)$（Paulus 与 Kent，2020；Matos 等，2026）。
+
+\emph{数值例子}：某骨质疏松筛查模型在女性与男性中分别将 $30\%$ 与 $8\%$ 的个体判为高风险，统计均等差值为 $0.22$（比值 $0.27$）。因绝经后女性真实骨折风险远高于男性，强行令两性高风险检出率相等反会造成女性漏诊或男性过度治疗。
+
+\paragraph{2. 分离性（separation）}
+要求给定真实结局 $Y$ 时模型输出与敏感属性条件独立（$\hat{Y} \indep A \mid Y$ 或 $\hat{p} \indep A \mid Y$）。二分类尺度下即 Hardt 等（2016）的\term{均等几率}{equalized odds}（Paulus 与 Kent 2020 亦称\term{误差率平衡}{error rate balance}）：
+\begin{equation}
+  \begin{aligned}
+    P(\hat{Y} = 1 \mid Y = 1, A = a) &= P(\hat{Y} = 1 \mid Y = 1, A = b), \\
+    P(\hat{Y} = 1 \mid Y = 0, A = a) &= P(\hat{Y} = 1 \mid Y = 0, A = b).
+  \end{aligned}
+  \tag{31.2}
+\end{equation}
+式（31.2）第一行要求各亚组真阳性率（$\mathrm{TPR}$，即灵敏度，等价于假阴性率 $\mathrm{FNR} = 1 - \mathrm{TPR}$）相等，单独考察称\term{机会均等}{equal opportunity}（Hardt 等，2016）；第二行要求假阳性率（$\mathrm{FPR} = 1 - \text{特异度}$）相等，单独考察称\term{预测平等}{predictive equality}（Matos 等，2026）。在连续评分上，Kleinberg 等（2017）对应提出\term{正类平衡}{balance for the positive class}（$\E[\hat{p} \mid Y = 1, A = a] = \E[\hat{p} \mid Y = 1, A = b]$）与\term{负类平衡}{balance for the negative class}（$\E[\hat{p} \mid Y = 0, A = a] = \E[\hat{p} \mid Y = 0, A = b]$）。
+
+\emph{数值例子}：某脓毒症预警模型在 $a$ 组灵敏度 $80\%$、假阳性率 $15\%$，在 $b$ 组灵敏度 $65\%$、假阳性率 $15\%$。该模型满足预测平等，但机会均等差值为 $0.15$，提示 $b$ 组真实脓毒症漏报率（$35\%$）明显高于 $a$ 组（$20\%$）。
+
+\paragraph{3. 充分性（sufficiency）}
+要求给定模型输出时真实结局与敏感属性条件独立（$Y \indep A \mid \hat{p}$ 或 $Y \indep A \mid \hat{Y}$）。连续概率尺度上即第 15 章校准概念的亚组延伸，称\term{组内校准}{calibration within groups}（Chouldechova 2017 称\term{检验公平}{test fairness}）：
+\begin{equation}
+  P(Y = 1 \mid \hat{p} = s, A = a) = P(Y = 1 \mid \hat{p} = s, A = b) = s, \quad \forall s \in [0, 1].
+  \tag{31.3}
+\end{equation}
+式（31.3）要求相同的预测概率 $s$ 在各亚组内均对应实际事件率 $s$（即各亚组均满足 15.3 节的中等校准）。二分类尺度下退化为\term{预测均等}{predictive parity}（$\mathrm{PPV}_a = \mathrm{PPV}_b$）与阴性预测值均等（$\mathrm{NPV}_a = \mathrm{NPV}_b$，等价于假遗漏率 $\mathrm{FOR}_a = \mathrm{FOR}_b$）（Paulus 与 Kent，2020）。
+
+\emph{数值例子}：在预测 $10$ 年心血管风险为 $20\%$ 的患者中，若亚组 $a$ 实际事件率为 $20\%$、亚组 $b$ 为 $32\%$，则式（31.3）不成立，模型对亚组 $b$ 存在整体校准低估（15.3.3 节）。
+
+\subsubsection{Matos 等（2026）对临床预测 AI 公平性指标的范围综述}
+
+Matos 等（2026）检索 2014--2024 年 5 个数据库（PubMed、ACM、IEEE、arXiv 与 medRxiv），初筛 $820$ 篇并最终纳入 $42$ 篇文献（$3$ 篇综述与 $39$ 篇原始研究），系统整理了 $63$ 项去重公平性指标，揭示了该领域的四项结构性失衡：
+\begin{itemize}
+  \item \textbf{来源偏离医疗}：$42$ 篇文献中 $20$ 篇出自人工智能领域，仅 $14$ 篇来自生物医学、$8$ 篇来自应用伦理；$63$ 项指标中仅 $19$ 项专为医疗卫生场景提出。
+  \item \textbf{群体指标占绝对主导}：$61$ 项为群体指标，仅 $2$ 项为个体公平指标（因临床“相似性度量”难以客观定义而极难落地）。
+  \item \textbf{偏重性能依赖与阈值依赖}：$48/63$ 项为\term{性能依赖型指标}{performance-dependent metrics}（默认历史标签可靠，属\term{维持现状型}{bias-preserving}），$15/63$ 项为\term{性能独立型指标}{performance-independent metrics}（不依赖可能含偏倚的标签，属\term{改变现状型}{bias-transforming}）；$33/63$ 项为\term{阈值依赖型指标}{threshold-dependent metrics}（依赖往往任意选定的分类切点），$30/63$ 项为\term{概率型指标}{probability-based metrics}。
+  \item \textbf{忽视临床效用与不确定性}：全部 $63$ 项指标中仅 $1$ 项直接度量临床效用（即 31.7 节的亚组净获益）；绝大多数指标缺乏置信区间与样本量指导，且只考察单一属性，忽视多重属性叠加的\term{交叉性}{intersectionality}（Matos 等，2026）。
+\end{itemize}
+
+图 31.2 概括了三大统计准则、不可能定理冲突与 Matos 等（2026）分类体系的对应关系，表 31.3 列出全部 $63$ 项指标的分布与适用性评析。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    font=\footnotesize,
+    node distance=5.5mm and 6mm,
+    box/.style={draw=black!65, rounded corners=2pt, align=center, inner sep=4pt, fill=white, line width=0.6pt},
+    bluebox/.style={box, draw={rgb,255:red,0;green,114;blue,178}, fill={rgb,255:red,240;green,247;blue,252}},
+    orangebox/.style={box, draw={rgb,255:red,213;green,94;blue,0}, fill={rgb,255:red,253;green,244;blue,238}},
+    greenbox/.style={box, draw={rgb,255:red,0;green,158;blue,115}, fill={rgb,255:red,239;green,250;blue,246}},
+    graybox/.style={box, draw=black!45, fill=black!4},
+    arr/.style={->, >=Stealth, semithick, draw=black!70},
+    clash/.style={<->, >=Stealth, thick, dashed, draw={rgb,255:red,213;green,94;blue,0}},
+  ]
+    \node[graybox, text width=13.2cm] (top) at (0, 0) {\textbf{临床预测模型公平性评价维度}（输入特征 $X$、敏感属性 $A$、预测概率 $\hat{p}$、阈值 $p_t \to \hat{Y}$、结局标签 $Y$）};
+
+    \node[orangebox, text width=4.7cm] (pi) at (-4.25, -1.65) {\textbf{性能独立型（15 项）}\\不依赖 $Y$（改变现状型）\\对应\textbf{独立性} $\hat{p},\hat{Y}\indep A$};
+    \node[bluebox, text width=7.9cm] (pd) at (2.65, -1.65) {\textbf{性能依赖型（48 项）}\\依赖结局标签 $Y$（维持现状型）\\对应\textbf{分离性} $\hat{p},\hat{Y}\indep A\mid Y$ 与\textbf{充分性} $Y\indep A\mid \hat{p},\hat{Y}$};
+
+    \draw[arr] (top.south -| pi.north) -- (pi.north);
+    \draw[arr] (top.south -| pd.north) -- (pd.north);
+
+    \node[orangebox, anchor=north, text width=2.15cm] (pi_p) at (-5.52, -2.95) {\textbf{概率型（8）}\\均值评分均等\\个体公平（2）};
+    \node[orangebox, anchor=north, text width=2.15cm] (pi_t) at (-2.98, -2.95) {\textbf{阈值型（7）}\\统计均等\\条件统计均等};
+
+    \node[bluebox, anchor=north, text width=3.7cm] (pd_p) at (0.55, -2.95) {\textbf{概率型（22）}\\区分度（12）：AUROC 均等\\校准（5）：组内校准、ECE\\整体（5）：Brier、正负类平衡};
+    \node[greenbox, anchor=north, text width=3.8cm] (pd_t) at (4.70, -2.95) {\textbf{阈值型（26）}\\局部混淆矩阵（18）：TPR/FPR/PPV\\汇总指标（7）：准确率、F1 等\\临床效用（1）：\textbf{亚组净获益 sNB}};
+
+    \draw[arr] (pi.south) -- ++(0,-2.5mm) -| (pi_p.north);
+    \draw[arr] (pi.south) -- ++(0,-2.5mm) -| (pi_t.north);
+    \draw[arr] (pd.south) -- ++(0,-2.5mm) -| (pd_p.north);
+    \draw[arr] (pd.south) -- ++(0,-2.5mm) -| (pd_t.north);
+
+    \node[box, anchor=north, draw={rgb,255:red,213;green,94;blue,0}, text width=13.2cm] (imp) at (0, -6.15) {%
+      \textbf{三类非歧视准则之间的数学互斥（当亚组患病率 $\pi_a \ne \pi_b$ 且预测既非完美、又非毫无信息时）}\\[2pt]
+      独立性（$\hat{Y}\indep A$）\;\;$\longleftrightarrow$\;\; 分离性（$\mathrm{TPR}_a{=}\mathrm{TPR}_b,\ \mathrm{FPR}_a{=}\mathrm{FPR}_b$）\;\;$\longleftrightarrow$\;\; 充分性（组内校准、$\mathrm{PPV}_a{=}\mathrm{PPV}_b$）\\[2pt]
+      {\scriptsize 三者任意两两不可兼得（Barocas 等 2023；Chouldechova 2017；Kleinberg 等 2017）；临床评价应优先结合决策情景考察校准、区分度与亚组净获益（Matos 等 2026）。}
+    };
+
+    \coordinate (mid) at ($(pi_t.south)!0.5!(pd_p.south)$);
+    \draw[clash] (mid |- pd_t.south) -- (mid |- imp.north);
+  \end{tikzpicture}
+  \caption{临床预测模型公平性指标的分类架构与三准则数学冲突关系。上半部分整合 Matos 等（2026）对 $63$ 项指标的分类（括号内为频数）与 Barocas 等（2023）的三条非歧视准则；底部虚线双向箭头标示 Chouldechova（2017）与 Kleinberg 等（2017）的不可能定理。}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Matos 等（2026）范围综述中 63 项临床预测模型公平性指标的分类与适用性评析}
+  {\footnotesize
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.9cm} c c c >{\raggedright\arraybackslash}X}
+    \toprule
+    指标大类与子类 & 群体 & 个体 & 医疗专用 & 代表指标与评析意见（Matos 等，2026） \\
+    \midrule
+    \multicolumn{5}{l}{\textbf{一、性能独立型（不依赖结局标签 $Y$，共 15 项；医疗专用 3 项）}} \\
+    \quad 概率型 & 6 & 2 & 3 & 均值评分均等（谨慎使用：缺不确定性）；无监督排序与生存公平指标（不建议：缺验证） \\
+    \quad 阈值型 & 7 & 0 & 0 & 条件统计均等（条件推荐：合理临床因素与敏感属性无交互时）；统计均等、差别影响（谨慎使用：易与真实风险差异冲突） \\
+    \midrule
+    \multicolumn{5}{l}{\textbf{二、性能依赖型（依赖结局标签 $Y$，共 48 项；医疗专用 16 项）}} \\
+    \multicolumn{5}{l}{\emph{（a）概率型（共 22 项；医疗专用 6 项）}} \\
+    \quad 区分度 & 12 & 0 & 5 & AUROC 均等（条件推荐：须配校准指标）；AUPRC 均等（不建议：偏袒高患病率组且非恰当评分）；xAUROC 等（不建议） \\
+    \quad 校准 & 5 & 0 & 1 & 组内校准、整体校准均等、ECE/ACE 均等（谨慎使用：须配亚组平滑校准图与区分度，ECE 依赖分箱且不辨高估低估） \\
+    \quad 整体性能 & 5 & 0 & 0 & Brier 分数均等、对数损失均等（谨慎使用：混合校准与区分度）；正/负类平衡（谨慎使用：缺医疗实证） \\
+    \multicolumn{5}{l}{\emph{（b）阈值型（共 26 项；医疗专用 10 项）}} \\
+    \quad 局部混淆矩阵 & 18 & 0 & 6 & 机会均等差与预测平等、PPV/NPV 均等（谨慎使用：须成对报告且限临床依据切点）；均等几率合成指标（不建议）；最差组召回率（谨慎使用：对小亚组离群值敏感） \\
+    \quad 汇总混淆矩阵 & 7 & 0 & 3 & 准确率差、错误率比、平衡准确率差、F1 均等、MCC 均等、治疗均等（均不建议：非恰当指标，忽视假阳/假阴代价） \\
+    \quad 临床效用 & 1 & 0 & 1 & \textbf{亚组净获益}（条件推荐：唯一兼顾区分度、校准、患病率与决策权衡的阈值型指标） \\
+    \midrule
+    \textbf{合计} & \textbf{61} & \textbf{2} & \textbf{19} & 阈值依赖型共 33 项（$7 + 26$），概率型共 30 项（$8 + 22$）；医疗专用仅 19 项 \\
+    \bottomrule
+  \end{tabularx}}
+  \par\smallskip
+  {\small\raggedright 注：频数照录自 Matos 等（2026）表 2，适用性整理自该文表 3 及正文（该文表 3 下半部分标题将“性能依赖型”误印为“performance-independent”，此处按正文与表 2 统一）。AUROC 为 ROC 曲线下面积；AUPRC 为精确率--召回率曲线下面积；ECE/ACE 为期望/绝对校准误差；MCC 为 Matthews 相关系数。\par}
+\end{table}
+
+解读表 31.3 需把握两项原则（Matos 等，2026）：其一，\emph{恰当评分与临床意义}优先于单纯的“组间差为零”（两亚组 AUROC 为 $0.90$ 对 $0.80$ 与 $0.70$ 对 $0.60$ 虽同差 $0.10$，临床含义截然不同），应为各亚组确立“最低可接受性能”；其二，当怀疑结局标签含可及性偏倚时，单靠性能依赖型指标无法检出问题，须配合性能独立型指标与领域知识审查标签合理性。
+
+\subsection{公平性指标的不可能定理及其流行病学含义}
+
+当两亚组基础患病率不等时，看似合理的公平性准则会产生数学冲突。2016 年美国司法再犯评分 COMPAS 的争议是典型缩影：该工具在黑人与白人被告中均近似满足组内校准，但未再犯黑人的假阳性率达 $45\%$（白人 $23\%$），再犯白人的假阴性率达 $48\%$（黑人 $28\%$）（Chouldechova，2017；Paulus 与 Kent，2020）。Chouldechova（2017）与 Kleinberg 等（2017）独立证明，当两组基础事件率不同（如黑人 $51\%$ 对白人 $39\%$）且预测非完美时，组内校准与误差率平衡在数学上不可兼得。
+
+\subsubsection{不可能定理的数学推导}
+
+以下分别推导 Chouldechova（2017）的二分类切点恒等式与 Kleinberg 等（2017）的连续概率评分定理 1.1。
+
+\begin{supderiv}[Chouldechova 恒等式与 Kleinberg 不可能定理的推导]
+\textbf{一、二分类切点输出（Chouldechova，2017）}
+
+设在亚组 $A = a$ 内，真实患病率为 $\pi_a = P(Y = 1 \mid A = a) \in (0, 1)$，切点分类器 $\hat{Y}$ 的假阳性率、假阴性率与阳性预测值记为 $\mathrm{FPR}_a$、$\mathrm{FNR}_a$ 与 $\mathrm{PPV}_a \in (0, 1)$。省略条件 $A = a$：
+\begin{align*}
+  \mathrm{PPV}_a &= \frac{P(\hat{Y}=1, Y=1)}{P(\hat{Y}=1, Y=1) + P(\hat{Y}=1, Y=0)} \tag*{\small （条件概率定义）} \\
+  &= \frac{\pi_a (1 - \mathrm{FNR}_a)}{\pi_a (1 - \mathrm{FNR}_a) + (1 - \pi_a)\mathrm{FPR}_a} \tag*{\small （乘法公式展开联合概率）} \\
+  \frac{1 - \mathrm{PPV}_a}{\mathrm{PPV}_a} &= \frac{(1 - \pi_a)\mathrm{FPR}_a}{\pi_a (1 - \mathrm{FNR}_a)} \tag*{\small （取倒数减 $1$ 整理）} \\
+  \mathrm{FPR}_a &= \frac{\pi_a}{1 - \pi_a}\cdot \frac{1 - \mathrm{PPV}_a}{\mathrm{PPV}_a}\cdot (1 - \mathrm{FNR}_a). \tag{31.4}
+\end{align*}
+若两组同时满足预测均等（$\mathrm{PPV}_a = \mathrm{PPV}_b = v \in (0, 1)$；若对二分类输出 $\hat{Y}$ 要求组内校准，这是必要条件。连续评分 $\hat{p}$ 组内校准时，按同一阈值切分后两组的 $\mathrm{PPV}$ 一般并不相等，见图 31.3）与均等几率（$\mathrm{FPR}_a = \mathrm{FPR}_b > 0$ 且 $\mathrm{FNR}_a = \mathrm{FNR}_b < 1$），两式相除必得
+\[
+  \frac{\pi_a}{1 - \pi_a} = \frac{\pi_b}{1 - \pi_b} \implies \pi_a = \pi_b. \tag*{\small （约去相等非零因子）}
+\]
+故只要 $\pi_a \ne \pi_b$ 且预测非完美，预测均等（即二分类输出的组内校准）与相等的 $\mathrm{FPR}$、$\mathrm{FNR}$ 不能同时成立。
+
+\medskip
+\textbf{二、连续概率评分输出（Kleinberg 等，2017，定理 1.1）}
+
+对连续预测概率 $\hat{p} \in [0, 1]$，记亚组 $a$ 内正类与负类期望评分 $\mu_{1,a} = \E[\hat{p} \mid Y = 1, A = a]$ 与 $\mu_{0,a} = \E[\hat{p} \mid Y = 0, A = a]$：
+\begin{align*}
+  \E[\hat{p} \mid A = a] &= \E\bigl[\E[Y \mid \hat{p}, A = a] \mid A = a\bigr] = \pi_a \tag*{\small （组内校准与重期望律）} \\
+  \E[\hat{p} \mid A = a] &= (1 - \pi_a)\mu_{0,a} + \pi_a \mu_{1,a} \tag*{\small （按 $Y \in \{0, 1\}$ 全期望展开）} \\
+  \mu_{0,a} &= \frac{\pi_a}{1 - \pi_a}(1 - \mu_{1,a}). \tag*{\small （联立移项整理）}
+\end{align*}
+若同时满足正类平衡（$\mu_{1,a} = \mu_{1,b} = \mu_1$）与负类平衡（$\mu_{0,a} = \mu_{0,b} = \mu_0$），则
+\[
+  \frac{\pi_a}{1 - \pi_a}(1 - \mu_1) = \frac{\pi_b}{1 - \pi_b}(1 - \mu_1). \tag*{\small （均等于共同的 $\mu_0$）}
+\]
+当 $\pi_a \ne \pi_b$ 时，仅当 $\mu_1 = 1$ 且 $\mu_0 = 0$（完美预测）上式才成立。Kleinberg 等（2017）定理 1.2 进一步表明，近似版本同样仅在近似等患病率或近似完美预测时可同时满足。
+\end{supderiv}
+
+式（31.4）中，$\pi_a / (1 - \pi_a)$ 是亚组 $a$ 的验前患病比值，$(1 - \mathrm{PPV}_a) / \mathrm{PPV}_a$ 是阳性预测后的非患病比值，$(1 - \mathrm{FNR}_a) / \mathrm{FPR}_a$ 即诊断试验阳性似然比 $\mathrm{LR}_+$。
+
+\subsubsection{数值示例与流行病学直观}
+
+参照 Paulus 与 Kent（2020）图 1，设两组各 $N = 100$ 人，低患病率组 $\pi_A = 20\%$（$20$ 例事件），高患病率组 $\pi_B = 30\%$（$30$ 例事件），预测工具在两组中诊断比值比相同（$\mathrm{DOR} \approx 16$）：
+
+\begin{enumerate}
+  \item \textbf{低患病率组 A}：灵敏度 $80\%$、特异度 $80\%$（$\mathrm{FNR} = \mathrm{FPR} = 20\%$），得 $\mathrm{TP} = 16, \mathrm{FN} = 4, \mathrm{FP} = 16, \mathrm{TN} = 64$，于是 $\mathrm{PPV}_A = 16/32 = 50.0\%$、$\mathrm{FOR}_A = 4/68 = 5.9\%$。
+  \item \textbf{高患病率组 B 维持误差率相等}：同样灵敏度 $80\%$、特异度 $80\%$，得 $\mathrm{TP} = 24, \mathrm{FN} = 6, \mathrm{FP} = 14, \mathrm{TN} = 56$，此时 $\mathrm{PPV}_B = 63.2\%$、$\mathrm{FOR}_B = 9.7\%$，同一高风险标签在两组代表的风险含义不同，破坏组内校准。
+  \item \textbf{高患病率组 B 维持校准一致（$\mathrm{PPV}_B \approx 50\%, \mathrm{FOR}_B \approx 6\%$）}：同等 $\mathrm{DOR} \approx 16$ 下变为 $\mathrm{TP} \approx 27, \mathrm{FN} \approx 3, \mathrm{FP} \approx 27, \mathrm{TN} \approx 43$（$\mathrm{PPV}_B = 50.0\%$、$\mathrm{FOR}_B = 6.5\%$）；B 组灵敏度升至 $90.0\%$（$\mathrm{FNR} = 10.0\%$），但假阳性率升至 $38.6\%$，几近 A 组（$20.0\%$）两倍（Paulus 与 Kent，2020）。
+\end{enumerate}
+
+图 31.3 进一步展示连续概率输出下的普遍规律：即使两组预测模型完全校准且区分度完全一致（$c = 0.80$），只要患病率不同（$\pi_A = 10\%$ 对 $\pi_B = 30\%$），在任意阈值 $p_t$ 下高患病率组都必然同时呈现更高灵敏度与更高假阳性率。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.92]{N31-impossibility.pdf}
+  \caption{两组患病率不同、均完全校准且区分度相同（$c = 0.80$）时的灵敏度与假阳性率分离（本讲义绘制，精确数值积分）。左图显示高患病率组 B（$\pi_B = 30\%$）风险分布相对低患病率组 A（$\pi_A = 10\%$）整体右移；在阈值 $p_t = 20\%$ 处，组 A 灵敏度 $47.0\%$、假阳性率 $10.4\%$（$\mathrm{PPV} = 33.4\%$），组 B 灵敏度 $85.7\%$、假阳性率 $44.6\%$（$\mathrm{PPV} = 45.2\%$）。右图在 $p_t \in [5\%, 50\%]$ 全区间内方向一致：维持组内校准时，$p_t = 20\%$ 处组 B 假阳性率为组 A 的 $4.29$ 倍，假阴性率则从 $53.0\%$ 降至 $14.3\%$。}
+\end{figure}
+
+\begin{supnote}[流行病学视角：不可能定理是诊断试验规律的逆向呈现]
+流行病学中，同一诊断试验（灵敏度与特异度固定）用于高患病率门诊人群时，阳性预测值（PPV）升高、阴性预测值（NPV）下降。算法公平性中的不可能定理正是该贝叶斯恒等式反过来读的结果：临床预测模型先要求预测概率在各亚组校准一致（固定预测值语义），再按统一阈值 $p_t$ 决策；当 $\pi_a \ne \pi_b$ 时，高患病率亚组有更多个体跨过阈值，必然表现为更高灵敏度（更低 $\mathrm{FNR}$）与更高假阳性率（更低特异度）。明白这一关系，就不会将纯由患病率差异引发的误差率不等误判为模型歧视，也清楚强行拉平误差率必以破坏亚组校准为代价。
+\end{supnote}
+
+\subsection{稀缺资源分配与无分配冲突的决策情景}
+
+当公平性准则无法兼得时，如何在校准与误差率平衡之间取舍取决于具体临床决策。Paulus 与 Kent（2020）提出核心区分：公平性冲突的紧迫性取决于决策是否具有\term{极性}{polarity}，即不同利益主体之间是否存在资源或利益冲突。
+
+\subsubsection{无分配冲突决策与极性决策的界分}
+
+分配正义争议源于各方诉求的潜在冲突；当各方利益一致时，核心任务是提升决策质量而非仲裁利益冲突。Paulus 与 Kent（2020）据此将临床预测决策分为三类（汇总见表 31.4）：
+
+\begin{enumerate}
+  \item \textbf{无分配冲突决策（非极性决策，non-polar decisions）}：医患利益一致，目标是准确估计个体的绝对风险以权衡检查或治疗利弊（第 16 章共同决策），如他汀一级预防、冠脉血运重建方式选择或前列腺穿刺决策。此处不存在患者间争夺固定名额的零和博弈，也不存在“分越高越好或越坏”的单向偏好。此时\textbf{亚组内良好校准与消除统计偏倚即是首要且充分的目标}；为迎合误差率均等而扭曲校准，会使个体治疗偏离最优阈值，直接损害临床净获益（16.2 节）。
+  \item \textbf{正向极性决策（positively polar decisions）}：预测用于\term{微观分配}{microallocation}稀缺医疗服务，得分越高越易获配有限名额，如器官移植排队、ICU 床位分诊、高危慢病管理项目与限额筛查。名额此消彼长，群体效率目标与弱势个体获取服务的诉求产生张力。
+  \item \textbf{负向极性决策（negatively polar decisions）}：高分触发强制或惩罚性措施，得分越低对个体越有利，如非自愿收治、儿童虐待筛查上报或强制隔离（结构类同 COMPAS）。高患病率弱势亚组即便模型完全校准，仍会承受数倍于优势组的假阳性率（31.4 节），令大量未发事件个体蒙受不必要限制。
+\end{enumerate}
+
+\subsubsection{极性情景下的两类缓解路径与伦理张力}
+
+极性情景中即便消除数据偏倚，公平争议依然存在。Paulus 与 Kent（2020）将应对策略归纳为两条底层逻辑不同的路径，对应法学中的\term{反分类原则}{anticlassification}（消除对受保护特征的差别对待）与\term{反从属原则}{antisubordination}（消除群体间结构性不平等结果）：
+
+\begin{itemize}
+  \item \textbf{输入导向路径（input-focused）}：限制建模输入，避免纳入敏感属性及其强代理变量，强调仅用具备明确临床因果机制的透明特征。但高维黑箱机器学习模型常能经由关联特征隐式重构种族等属性，令该路径难以完全实施（Paulus 与 Kent，2020）。
+  \item \textbf{输出导向路径（output-focused）}：不限制建模输入，转而用结果型指标约束输出，或通过后处理为不同亚组设定差异化阈值（如 Hardt 等 2016）来平衡分配率或误差率。其困境在于缺乏公认唯一准则，且往往以牺牲校准或拉低优势组性能为代价。
+\end{itemize}
+
+同一临床算法还可能同时服务于非极性与极性决策：例如估算肾小球滤过率（eGFR）既指导个体化用药剂量调整（非极性），又决定慢性肾脏病转诊与肾移植排队资格（正向极性），因此不能脱离具体临床工作流孤立评判公平性（Paulus 与 Kent，2020）。
+
+\begin{table}[htbp]
+  \centering
+  \caption{三类临床预测决策情景的特征、评价重点与公平性策略}
+  {\footnotesize
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+    \toprule
+    决策情景 & 利益结构 & 典型临床案例 & 首要统计指标 & 敏感属性与缓解策略 \\
+    \midrule
+    无分配冲突（非极性） & 医患利益一致，追求精准个体绝对风险 & 他汀一级预防、血运重建方式选择、前列腺活检 & 亚组校准（整体、斜率、平滑曲线）、区分度、亚组净获益 & 能改善亚组校准且无标签偏倚时，可审慎纳入敏感属性或机制替代变量 \\
+    正向极性 & 稀缺有益资源存在患者间竞争，高分易获配名额 & 器官移植排队、ICU 分诊、高危慢病管理、限额筛查 & 校准与容量约束下的亚组净获益（Pareto 前沿）、假阴性率 & 严查代理标签偏倚；经多方价值共识在群体效率与弱势倾斜间权衡 \\
+    负向极性 & 高分触发强制或惩罚措施，低分更有利 & 强制隔离、非自愿收治、儿童虐待上报 & 假阳性率（预测平等）与校准的显式权衡 & 严审输入与代理特征；披露高患病率组假阳性负担并设人工复核 \\
+    \bottomrule
+  \end{tabularx}}
+  \par\smallskip
+  {\small\raggedright 注：整理自 Paulus 与 Kent（2020）及 Benitez-Aurioles 等（2026）。\par}
+\end{table}
+
+\subsection{敏感属性是否应纳入预测模型}
+
+将种族、性别或社会经济变量从预测模型中全部剔除的\term{盲法公平}{fairness through unawareness}策略不仅往往无效，有时甚至适得其反（Hardt 等，2016；Paulus 与 Kent，2020；Benitez-Aurioles 等，2026）。是否纳入敏感属性须结合生物学机制、数据生成过程与临床后果综合权衡。
+
+\subsubsection{纳入与剔除的双向权衡}
+
+\textbf{纳入的潜在收益}在于避免少数亚组校准失灵：当敏感属性与未测量的遗传、环境或社会风险因素相关时，将其剔除会使模型参数向多数群体坍缩，低估或高估少数群体风险（Paulus 与 Kent，2020）。例如，Benitez-Aurioles 等（2026）在英国生物样本库 $2$ 型糖尿病模型中证实，剔除族裔会系统性低估亚裔与黑人发病风险；Zink、Obermeyer 与 Pierson（2024）亦表明，当少数群体记录噪声更大、数据质量更低时，纳入群体校正项有助于补偿数据质量差异引发的预测衰减。
+
+\textbf{纳入的潜在危害}在于将社会建构的种族标签本质化为固定生物学差异，难以适用于多族裔个体，且若开发数据含历史诊疗歧视或标签偏倚，模型系数会把不公惯例固化下来（Vyas、Eisenstein 与 Jones，2020）。Vyas 等（2020）梳理了十余个含种族校正项的常用临床算法，指出多项校正使少数族裔处于不利地位，如旧版剖宫产后经阴道试产（VBAC）计算器调低非裔与拉丁裔产妇成功概率，肾结石 STONE 评分给非黑人额外加分，而 eGFR 方程的种族系数更是引发了全美修订（Vyas 等，2020）。
+
+\subsubsection{两个里程碑式的临床修订案例}
+
+\paragraph{案例一：eGFR 方程去除种族系数（Inker 等，2021）}
+CKD-EPI 2009 年肌酐方程 $\mathrm{eGFR}_{\mathrm{cr}}(\mathrm{ASR})$ 对黑人乘以 $1.159$（2012 年肌酐--胱抑素 C 联合方程乘以 $1.080$），源于历史队列中同等实测 GFR 下黑人血清肌酐均值较高，但该乘数高估了黑人估算肾功能，可能延迟慢性肾脏病诊断、转诊与肾移植排队（Vyas 等，2020；Inker 等，2021）。
+
+Inker 等（2021）在原开发集（肌酐模型 $10$ 项研究 $8{,}254$ 人，黑人 $31.5\%$；联合模型 $13$ 项研究 $5{,}352$ 人，黑人 $39.7\%$）中构建无种族方程，并于 $12$ 项研究的独立外部验证集（$N = 4{,}050$，黑人 $14.3\%$）中以实测 GFR 为金标准比较了三类方案（表 31.5）：
+\begin{itemize}
+  \item \textbf{直接删去种族系数危害更大}：将 2009 方程黑人乘数硬改为 $1$（$\mathrm{eGFR}_{\mathrm{cr}}(\mathrm{ASR\text{-}NB})$），会使黑人实测 GFR 被严重低估中位数 $7.1\ \mathrm{mL/(min\cdot 1.73\,m^2)}$，组间差扩大至 $7.6$，分期正确一致率从 $63.2\%$ 降至 $59.2\%$，增加药物过度减量风险。
+  \item \textbf{无种族重拟合分担偏倚}：剔除种族后重新拟合的 2021 肌酐方程 $\mathrm{eGFR}_{\mathrm{cr}}(\mathrm{AS})$ 使黑人低估缩至 $3.6$、非黑人高估 $3.9$，两组 $P_{30}$（误差 $\le 30\%$ 比例）分别为 $87.2\%$ 与 $86.5\%$，达到临床可接受基准（$80\%$--$90\%$）。
+  \item \textbf{引入直接机制标志物是根本出路}：联合肌酐与受肌肉量影响更小的胱抑素 C 重拟合的无种族方程 $\mathrm{eGFR}_{\mathrm{cr\text{-}cys}}(\mathrm{AS})$，将黑人偏倚降至 $0.1$、非黑人 $-2.9$，组间差缩至 $3.0$，且两组 $P_{30}$ 均超 $90\%$（$90.5\%$ 对 $90.8\%$）。NKF-ASN 联合工作组据此推荐立即采用 2021 无种族肌酐方程并推广胱抑素 C 检测（Delgado 等，2021）。
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Inker 等（2021）外部验证集（$N = 4{,}050$）中含种族与无种族 eGFR 方程的亚组准确度}
+  {\footnotesize\setlength{\tabcolsep}{3.6pt}
+  \begin{tabular}{llllll}
+    \toprule
+    \multirow{2}{*}{标志物与方程} & \multicolumn{3}{c}{中位偏倚：实测 GFR $-$ eGFR（95\% CI）} & \multicolumn{2}{c}{$P_{30}$（\%）} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-6}
+     & 黑人（$579$） & 非黑人（$3{,}471$） & 组间差值 & 黑人 & 非黑人 \\
+    \midrule
+    \multicolumn{6}{l}{\emph{血清肌酐方程}} \\
+    $\mathrm{eGFR}_{\mathrm{cr}}(\mathrm{ASR})$（2009 含种族） & $-3.7$ ($-5.4, -1.8$) & $-0.5$ ($-0.9, 0.0$) & $-3.2$ ($-5.0, -1.3$) & 85.1 & 89.5 \\
+    $\mathrm{eGFR}_{\mathrm{cr}}(\mathrm{ASR\text{-}NB})$（删黑人系数） & $+7.1$ ($5.9, 8.8$) & $-0.5$ ($-0.9, 0.0$) & $+7.6$ ($6.1, 9.0$) & 86.4 & 89.5 \\
+    $\mathrm{eGFR}_{\mathrm{cr}}(\mathrm{AS})$（2021 无种族重拟合） & $+3.6$ ($1.8, 5.5$) & $-3.9$ ($-4.4, -3.4$) & $+7.6$ ($5.6, 9.5$) & 87.2 & 86.5 \\
+    \midrule
+    \multicolumn{6}{l}{\emph{血清肌酐--胱抑素 C 联合方程}} \\
+    $\mathrm{eGFR}_{\mathrm{cr\text{-}cys}}(\mathrm{ASR})$（2012 含种族） & $-2.5$ ($-3.7, -1.2$) & $-0.6$ ($-0.9, -0.2$) & $-1.9$ ($-3.2, -0.6$) & 88.6 & 92.4 \\
+    $\mathrm{eGFR}_{\mathrm{cr\text{-}cys}}(\mathrm{ASR\text{-}NB})$（删黑人系数） & $+3.4$ ($1.5, 4.5$) & $-0.6$ ($-0.9, -0.2$) & $+4.0$ ($2.6, 5.3$) & 90.8 & 92.4 \\
+    $\mathrm{eGFR}_{\mathrm{cr\text{-}cys}}(\mathrm{AS})$（2021 无种族重拟合） & $+0.1$ ($-0.9, 1.6$) & $-2.9$ ($-3.3, -2.5$) & $+3.0$ ($1.6, 4.4$) & 90.5 & 90.8 \\
+    \bottomrule
+  \end{tabular}}
+  \par\smallskip
+  {\small\raggedright 注：照录自 Inker 等（2021）表 3；偏倚单位 $\mathrm{mL/(min\cdot 1.73\,m^2)}$，正值表示低估实测 GFR，负值表示高估；$P_{30}$ 为估算值落在实测值 $\pm 30\%$ 内的比例。\par}
+\end{table}
+
+\paragraph{案例二：AHA PREVENT 心血管风险方程（Khan 等，2024）}
+AHA 2013 年汇总队列方程（PCE）按性别与黑/白种族分层，难以覆盖其他族裔。2024 年发布的 PREVENT 方程基于 $46$ 个数据集（开发 $25$ 个数据集 $N = 3{,}281{,}919$；验证 $21$ 个数据集 $N = 3{,}330{,}085$）采取差异化策略：\emph{保留性别分层}（反映明确生理与基线风险差异），\emph{去除种族}，同时引入 eGFR 及可选的尿白蛋白/肌酐比值（UACR）、HbA1c 与\term{社会剥夺指数}{social deprivation index, SDI}，并在各族裔亚组独立核查校准。外部验证中总心血管病中位 $c$ 统计量在女性与男性分别为 $0.794$ 与 $0.757$，校准斜率（按风险十分位，以观测风险对预测风险回归）为 $1.03$ 与 $0.94$（Khan 等，2024）。可见不同敏感属性不可一概而论，应区分生物学变量与社会结构代理，优先以直接生理指标和社会决定因素替代粗略人群标签。
+
+\subsubsection{敏感属性纳入与否的实操判据}
+
+综合上述文献，建模者可按五条判据审慎决策：
+\begin{enumerate}
+  \item \textbf{辨明决策极性}：非极性决策以亚组校准与净获益为重；极性决策须严防将历史歧视固化为差别对待。
+  \item \textbf{核查代理标签偏倚}：若结局本身低估弱势群体，首要任务是修正结局定义，不能靠纳入敏感属性放大偏倚。
+  \item \textbf{优先采用机制或社会替代变量}：以客观生物标志物（如胱抑素 C、eGFR）与可测社会决定因素（如剥夺指数、医保类型）替代粗略人群标签。
+  \item \textbf{在独立验证中定量比较}：不可直接将旧模型中敏感属性系数清零，应重拟合对比“无敏感属性”“含敏感属性”与“替代变量”模型在各亚组的校准与净获益。
+  \item \textbf{始终保留敏感属性用于审计}：即使模型不纳入敏感属性，数据集中也必须记录以支持外部验证与上线后监测（Matos 等，2026）。
+\end{enumerate}
+
+\subsection{亚组净获益框架与公平性决策曲线}
+
+第 16 章建立了以\term{净获益}{net benefit, NB}与\term{决策曲线分析}{decision curve analysis, DCA}为核心的临床效用评价体系（16.1.4 节；简版见《ESL》讲义卷一卷末专题，PDF 第 259 页）。传统机器学习公平性指标往往隐含严格平均主义，常靠降低优势亚组性能凑齐数值相等，而非改善弱势亚组健康，即\term{拉低效应}{levelling down}（Mittelstadt 等，2024；Benitez-Aurioles 等，2026）。Benitez-Aurioles 等（2026）据此将净获益拓展为\term{亚组净获益}{subgroup net benefit, sNB}框架。
+
+\subsubsection{传统净获益为何不足以比较亚组健康公平}
+
+回顾第 16 章（16.1.2 与 16.1.4 节）的期望效用推导（决策理论基础见《ESL》讲义卷一 2.4 节，PDF 第 19 页）。设样本量为 $N$，阈值 $p_t$（原文记作 $t^*$）下四类分类结果的效用为 $a, b, c, d$（真阴性效用 $d$ 最高，假阴性效用 $c$ 最低），最优阈值满足 $w = \frac{d - b}{a - c} = \frac{p_t}{1 - p_t}$。利用 $\mathrm{TP} + \mathrm{FN} = N\pi$ 与 $\mathrm{FP} + \mathrm{TN} = N(1 - \pi)$，总期望效用可写为（Benitez-Aurioles 等，2026）：
+\begin{equation}
+  U(p_t) = \frac{a - c}{N}\left(\mathrm{TP}(p_t) - \frac{p_t}{1 - p_t}\mathrm{FP}(p_t)\right) + (c - d)\pi + d.
+  \tag{31.5}
+\end{equation}
+传统净获益 $\mathrm{NB}(p_t) = \frac{1}{N}\bigl(\mathrm{TP}(p_t) - \frac{p_t}{1 - p_t}\mathrm{FP}(p_t)\bigr)$ 令 $a - c = 1$ 并略去了常数项 $(c - d)\pi + d$。在单一总体比较模型时该项不影响排序，但跨亚组比较健康公平时，\emph{$(c - d)\pi$ 随亚组患病率 $\pi$ 变化}：在“全部不治疗”下各组传统 $\mathrm{NB}$ 均为 $0$，没有反映高患病率弱势亚组沉重的基线疾病负担（Benitez-Aurioles 等，2026）。
+
+\subsubsection{亚组净获益定义、干预权重与可折叠性}
+
+为保留基线健康差距，Benitez-Aurioles 等（2026）将式（31.5）除以 $d - c$，令 $d = 1, c = 0$，以“未患病者相对未治疗患病者的健康价值”为 $1$ 个单位（真阴性当量），定义亚组 $g$ 的亚组净获益：
+\begin{equation}
+  \mathrm{sNB}_g(p_t) = 1 - \pi_g + \frac{\lambda_g}{N_g}\left(\mathrm{TP}_g(p_t) - \frac{p_t}{1 - p_t}\mathrm{FP}_g(p_t)\right) = 1 - \pi_g + \lambda_g\,\mathrm{NB}_g(p_t),
+  \tag{31.6}
+\end{equation}
+其中 $1 - \pi_g$ 为不治疗时的基线健康水平，$N_g, \mathrm{TP}_g, \mathrm{FP}_g$ 为亚组 $g$ 的样本量、真阳性数与假阳性数，权重 $\lambda_g = \frac{a_g - c_g}{d_g - c_g} \in [0, 1]$ 度量干预在真阳性患者中可挽回的相对健康损失，实务中可用干预对结局或死亡的\term{相对危险度降低}{relative risk reduction, RRR} 设定（$\lambda_g = \mathrm{RRR}_g$，如糖尿病生活方式干预 $0.58$、肺癌筛查 $0.20$）。$\mathrm{sNB}_g = 1$ 表示完全无疾病负担，$0$ 表示全员未治患病。
+
+\emph{数值例子}：设 $\lambda = 0.60, p_t = 15\%$，优势组 A（$\pi_A = 2\%$）与弱势组 B（$\pi_B = 6\%$）不治疗基线 $\mathrm{sNB}$ 为每万人 $9{,}800$ 对 $9{,}400$（差 $400$）。引入校准模型后若 $\mathrm{NB}_A = 0.002$、$\mathrm{NB}_B = 0.015$，按式（31.6）得
+\[
+  \mathrm{sNB}_A = 9{,}800 + 10{,}000 \times 0.60 \times 0.002 = 9{,}812, \qquad \mathrm{sNB}_B = 9{,}400 + 10{,}000 \times 0.60 \times 0.015 = 9{,}490.
+\]
+两组同时获益且健康差距由 $400$ 收窄至 $322$（净缩小 $78$/万人），避免了拉低效应。
+
+亚组净获益满足\term{可折叠性}{collapsibility}：合并规模为 $N_1, N_2$ 的亚组时，总体 $\mathrm{sNB}_{1+2}$ 等于各组按人数加权的平均（Benitez-Aurioles 等，2026）：
+\begin{equation}
+  \mathrm{sNB}_{1+2}(p_t) = \frac{N_1}{N_1 + N_2}\mathrm{sNB}_1(p_t) + \frac{N_2}{N_1 + N_2}\mathrm{sNB}_2(p_t).
+  \tag{31.7}
+\end{equation}
+式（31.7）导出了两条关键推论：\textbf{无资源约束时}，各亚组独立选用校准最优模型即可同时最大化最弱势亚组 $\mathrm{sNB}$（Rawls 式 $\max\min_g \mathrm{sNB}_g$）与总人群 $\mathrm{sNB}$，效率与公平并行不悖；\textbf{存在干预容量上限时}，提高总体 $\mathrm{sNB}$ 倾向于各组共用较高阈值，而倾斜提升弱势组 $\mathrm{sNB}$ 须适度降低弱势组阈值并抬高优势组阈值，所有非支配阈值组合构成效率--公平的\term{Pareto 前沿}{Pareto front}（Benitez-Aurioles 等，2026）。
+
+\subsubsection{英国生物样本库实证与模拟演示}
+
+Benitez-Aurioles 等（2026）在英国生物样本库用 $500$ 次自助法比较了无敏感属性模型（\code{LogNoSA}）、含敏感属性模型（\code{LogSingleSA}）与倾向评分加权集成模型（\code{LogMultiSA}）：
+\begin{itemize}
+  \item \textbf{2 型糖尿病 5 年预后}（$N = 477{,}558$；白人 $94.3\%$、亚裔 $2.1\%$、黑人 $1.6\%$、其他 $1.8\%$；$5$ 年发病率分别为亚裔 $6.2\%$、黑人 $4.3\%$、其他 $3.2\%$、白人 $2.0\%$；$p_t^* = 15\%, \lambda = 0.58$）。不治疗基线 $\mathrm{sNB}$（每万人）为白人 $9{,}801$、其他 $9{,}679$、黑人 $9{,}572$、亚裔 $9{,}380$。\code{LogSingleSA} 将四组升至 $9{,}808$、$9{,}690$、$9{,}597$ 与 $9{,}435$，使白人与亚裔差距缩小 $48$（$95\%$ CI: $32\text{--}66$），白人与其余三组均值差缩小 $24$（$13\text{--}33$）；而剔除族裔的 \code{LogNoSA} 使亚裔少获益 $32$（$16\text{--}49$）。
+  \item \textbf{肺癌 6 年筛查}（$N = 480{,}488$；按 Townsend 社会经济剥夺五分位分层，发病率 $0.2\%$--$0.7\%$；$p_t^* = 1.5\%, \lambda = 0.20$）。不筛查时首尾五分位 $\mathrm{sNB}$ 为 $9{,}975$ 对 $9{,}933$（差 $42$）；\code{LogSingleSA} 使最剥夺组增幅最大（$+5.0$，$95\%$ CI: $4.2\text{--}5.8$），差距缩至 $38$。当总筛查容量从自然覆盖率（$4.8\%$--$4.9\%$）收紧至 $3\%$ 与 $1\%$ 时，Pareto 前沿显示总体仅牺牲 $0.8$ 与 $0.7$/万人，即可为最剥夺组换取 $4.2$ 与 $2.8$/万人的额外提升（Benitez-Aurioles 等，2026）。
+\end{itemize}
+
+图 31.4 模拟演示了亚组净获益决策曲线与容量受限时的 Pareto 前沿。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.92]{N31-subgroup-dca.pdf}
+  \caption{亚组净获益（$\mathrm{sNB}$）决策曲线与资源约束下的效率--公平 Pareto 前沿（本讲义绘制，模拟数据，验证集 $n = 100{,}000$，A 组占 $80\%$、事件率 $3.00\%$，B 组占 $20\%$、事件率 $10.43\%$，$\lambda = 0.60$）。左图显示不治疗时两组基线差距为 $743.4$/万人（$9{,}699.9$ 对 $8{,}956.6$）；在 $p_t^* = 15\%$ 处，含敏感属性模型将两组升至 $9{,}711.0$ 与 $9{,}154.3$（差距收窄 $186.7$/万人），省略敏感属性则使 B 组少获益 $85.0$/万人（降至 $9{,}069.3$）。右图显示在 $3\%$ 容量上限（低于无约束覆盖率 $6.6\%$）下，从效率最优（总 $9{,}594.5$、B 组 $9{,}128.9$）移向公平优先（总 $9{,}592.1$、B 组 $9{,}145.3$），总体仅少 $2.3$/万人即可为 B 组多增 $16.4$/万人（差值按未舍入的数计算）。圆点为效率最优，方块为公平优先。}
+\end{figure}
+
+在 R 中可结合 \code{dcurves} 包分亚组计算传统净获益，并按式（31.6）换算亚组净获益：
+
+\begin{RCode}[示例代码]
+library(dcurves)
+# 按敏感属性亚组 g 计算传统净获益（NB）与亚组净获益（sNB，每万人真阴性当量）
+calc_snb <- function(dat, grp_val, pt = 0.15, lambda = 0.60) {
+  sub <- dat[dat$group == grp_val, ]
+  res <- as.data.frame(dca(y ~ pred_with_sa + pred_no_sa, data = sub,
+                           thresholds = seq(0.05, 0.35, by = 0.01))$dca)
+  res <- res[res$variable %in% c("pred_with_sa", "pred_no_sa", "none"), ]
+  pi_g <- mean(sub$y)
+  res$sNB_10k <- 10000 * (1 - pi_g + lambda * res$net_benefit)
+  res[abs(res$threshold - pt) < 1e-6, c("variable", "net_benefit", "sNB_10k")]
+}
+calc_snb(val_data, grp_val = "B", pt = 0.15, lambda = 0.60)
+\end{RCode}
+
+\subsection{建模、验证与报告中的公平性实践}
+
+公平性落地还须解决三项方法学问题：亚组验证样本量与精密度、亚组校准更新以及透明报告（Riley 等，2021，2024a，2024b；Collins 等，2024；Matos 等，2026）。
+
+\subsubsection{亚组样本量与校准估计精密度}
+
+第 19 章（19.8 节）与卷四第 25 章详述了外部验证样本量规划。在公平性审计中，少数亚组及交叉亚组样本量通常很小；忽视精密度易把随机波动误判为算法歧视，或因效能不足漏检真实校准偏倚（Matos 等，2026）。
+
+按 Riley 等（2021）式 4--5，以观测-期望比（$O/E$）度量亚组 $g$ 整体校准时，delta 法给出 $\ln(O/E)_g$ 的近似标准误与达到目标精密度所需的最小亚组样本量 $N_g$：
+\begin{equation}
+  \mathrm{SE}\bigl(\ln(O/E)_g\bigr) \approx \sqrt{\frac{1 - \pi_g}{O_g}} = \sqrt{\frac{1 - \pi_g}{N_g \pi_g}}, \qquad N_g = \frac{1 - \pi_g}{\pi_g \cdot \bigl[\mathrm{SE}_{\text{目标}}\bigl(\ln(O/E)_g\bigr)\bigr]^2},
+  \tag{31.8}
+\end{equation}
+其中 $\pi_g$ 为亚组预期事件率，$O_g = N_g \pi_g$ 为预期事件数；真实 $O/E = 1$ 时 $95\%$ 置信区间为 $\exp(\pm 1.96\,\mathrm{SE})$。校准斜率 $\hat{b}_g$ 的标准误由校准 logistic 回归的 Fisher 信息矩阵求逆得到（原理见《GLMLMM》讲义卷一 5.3--5.5 节，PDF 第 73--90 页），除事件数外还依赖线性预测子变异度（Riley 等，2021）。
+
+\emph{数值例子}：设 $\pi_g = 10\%$。若要求 $O/E = 1$ 时 $95\%$ 置信区间宽度 $\le 0.20$（$\mathrm{SE} \approx 0.051$），按式（31.8）单该亚组即需 $N_g \approx 3{,}469$ 例（约 $347$ 例事件）；若仅 $N_g = 300$（$30$ 例事件），则 $\mathrm{SE} \approx 0.173$，置信区间宽达 $0.71\text{--}1.40$（宽度 $0.69$），难以区分良好校准与 $30\%$ 偏倚。Riley 等（2024b）的示例（事件率 $43\%$）也表明，使校准斜率 $95\%$ 置信区间宽度 $\le 0.30$ 需 $949$ 例（$408$ 例事件），远高于传统“$100$ 例事件”经验底线。图 31.5 展示了亚组样本量对 $O/E$ 精密度与平滑校准曲线稳定性的影响。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.92]{N31-subgroup-samplesize.pdf}
+  \caption{亚组样本量对 $O/E$ 比估计精密度与平滑校准曲线稳定性的影响（本讲义绘制，左图为 Riley 等 2021 闭式表达式，右图为模拟数据）。左图显示 $\pi_g = 10\%, N_g = 300$ 时 $O/E = 1$ 的 $95\%$ 置信区间宽达 $0.69$（$0.71\text{--}1.40$）；达到宽度 $0.20$ 在 $\pi_g = 20\%, 10\%, 5\%$ 时分别需 $1{,}542$、$3{,}469$ 与 $7{,}324$ 例（放宽至 $0.40$ 且 $\pi_g = 10\%$ 时需 $876$ 例）。右图模拟完全校准模型（$\pi_g = 15\%, c = 0.78$）的 $40$ 次抽样：$N_g = 200$ 时斜率 $5\%$--$95\%$ 分位为 $0.79\text{--}1.46$，$\hat{p} = 40\%$ 处曲线摆动 $33\%$--$56\%$；增至 $N_g = 1{,}500$ 后斜率收窄至 $0.87\text{--}1.16$，曲线摆动收窄至 $36\%$--$44\%$。}
+\end{figure}
+
+\subsubsection{亚组校准评价与审慎模型更新}
+
+结合第 15、20--21 章与 Riley 等（2024a），公平性导向的验证与更新应遵循四项原则：
+\begin{enumerate}
+  \item \textbf{成套报告亚组指标与置信区间}：对预设亚组绘制带 $95\%$ 置信带的平滑校准曲线与亚组决策曲线，报告附置信区间的 $O/E$、整体校准截距、校准斜率、$c$ 统计量与 $\mathrm{sNB}$，避免仅凭总体指标或单一拟合优度 $P$ 值下结论（Riley 等，2024a；Matos 等，2026）。
+  \item \textbf{先查偏倚成因再分级更新}：先排查标签偏倚与测量异质性；确属风险或效应差异时，按第 20 章由简入繁原则优先行整体再校准（截距）或 logistic 再校准（截距与斜率），避免对小亚组贸然从头重拟合。
+  \item \textbf{小亚组向总体收缩}：亚组规模悬殊时，可借助第 21 章多层随机效应与经验贝叶斯收缩（原理见《GLMLMM》讲义卷三 8.6--8.7 节，PDF 第 155--194 页）或倾向评分加权策略，在偏倚与方差之间取得平衡。
+  \item \textbf{预设重点亚组}：依据已有的健康不平等证据在方案中预先指定核心亚组与关键交叉层（Benitez-Aurioles 等，2026），其余小亚组标明探索性质。
+\end{enumerate}
+
+在 R 中可用 \code{pmvalsampsize} 规划亚组外部验证样本量，并用 \code{rms::val.prob} 分亚组核查校准：
+
+\begin{RCode}[示例代码]
+library(pmvalsampsize)
+library(rms)
+# 1. 计算目标亚组（预期事件率 10%、c 统计量 0.78）外部验证最小样本量
+pmvalsampsize(type = "b", prevalence = 0.10, cstatistic = 0.78,
+              lpnormal = c(-2.65, 1.15),   # 须给出线性预测子的分布
+              oeciwidth = 0.40, csciwidth = 0.30, cstatciwidth = 0.10, seed = 1234)
+
+# 2. 分亚组绘制平滑校准曲线，提取 c 统计量、校准斜率和整体校准
+sub <- val_data[val_data$group == "B", ]
+cal_B <- val.prob(p = sub$pred_prob, y = sub$y, pl = TRUE, smooth = TRUE)
+cal_B[c("C (ROC)", "Slope", "Eavg")]
+coef(glm(y ~ offset(qlogis(pred_prob)), family = binomial, data = sub))  # 整体校准 a|b=1
+sum(sub$y) / sum(sub$pred_prob)                                         # O/E 比
+\end{RCode}
+
+\subsubsection{透明报告：TRIPOD+AI 中的公平性相关条目}
+
+2024 年发布的 TRIPOD+AI 报告规范包含 $27$ 项主条目（$52$ 项子条目），将公平性要求嵌入研究全流程（Collins 等，2024）。表 31.6 摘录了与公平性及亚组评价直接相关的核心条目（完整清单与 PROBAST+AI 详见卷四第 33 章）。Matos 等（2026）亦强调，公平性目标与亚组性能底线应由患者、临床医生与方法学者共同协商，而非算法开发者单方面决定。
+
+\begin{table}[htbp]
+  \centering
+  \caption{TRIPOD+AI 报告规范中与算法公平性及亚组评价直接相关的核心条目}
+  {\footnotesize
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{1.5cm} >{\raggedright\arraybackslash}p{1.1cm} >{\raggedright\arraybackslash}p{1.0cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    章节 & 条目号 & 适用 & 公平性相关报告要求（据 Collins 等 2024 表 2） \\
+    \midrule
+    引言 & 3c & D;E & 描述不同社会人口学群体之间已知的健康不平等现状 \\
+    数据 & 5a & D;E & 说明数据来源、选用理由及对目标人群的代表性 \\
+    数据准备 & 7 & D;E & 描述数据预处理与质控流程在相关社会人口学群体间是否一致 \\
+    结局 & 8a--8b & D;E & 说明结局选择理由与评估一致性；需主观判读时报告评估者资质与人口学特征 \\
+    预测因子 & 9c & D;E & 预测因子需主观判读时，报告评估者资质与人口学特征 \\
+    样本量 & 10 & D;E & 说明开发与评价样本量的依据（用于公平性评价时，宜补充关键亚组的精密度） \\
+    分析方法 & 12f & E & 描述评价后针对总体或特定社会人口学群体/场景的模型更新 \\
+    公平性 & 14 & D;E & \textbf{专项条目}：说明处理模型公平性所采用的全部方法及其理由 \\
+    患者参与 & 19 & D;E & 报告研究各阶段患者与公众参与情况（或声明无参与） \\
+    研究对象 & 20b--20c & D;E / E & 按数据来源与关键人口学群体报告基线、事件数与缺失差异；评价研究对比开发分布 \\
+    模型性能 & 23a & D;E & 报告带置信区间的模型性能估计值，\textbf{包括关键社会人口学亚组}，并辅以图形 \\
+    讨论 & 25--26 & D;E & 结合公平性议题解读结果（条目 25）；讨论代表性、样本量与缺失对偏倚和可推广性的影响（条目 26） \\
+    \bottomrule
+  \end{tabularx}}
+  \par\smallskip
+  {\small\raggedright 注：整理自 Collins 等（2024）表 2；D 适用于开发研究，E 适用于评价研究。完整清单与 PROBAST+AI 见卷四第 33 章。\par}
+\end{table}
+
+\subsubsection{中国临床情景下可考虑的分层维度}
+
+健康不平等的轴心因医疗体系与社会结构而异（Matos 等，2026）。在中国开展临床预测模型研究时，照搬欧美种族标签并无针对性，建议结合本土就医格局在方案阶段优先考虑四类分层维度（以下为方法学建议，各亚组实际性能差异须在具体数据中实证检验）：
+
+\begin{itemize}
+  \item \textbf{城乡居住地}（城市 vs 农村或城镇化层级）：城乡在早筛覆盖、基层首诊能力与随访可及性上的差异，易引发抽样代表性偏倚、监测敏感型检出偏倚及信息性失访。
+  \item \textbf{地理区域与医院层级}（东/中/西部；三甲医院 vs 县级及基层机构）：依托头部三甲医院回顾性数据开发的模型迁移至基层时，常因病例构成、检验标准与病历粒度差异发生校准漂移（衔接第 19、21 章）。
+  \item \textbf{医疗保障类型}（职工医保、居民医保、医疗救助、商保与自费）：报销比例与起付线直接影响住院意愿、高价检查利用与年度医疗支出；若以费用、住院频次或昂贵检验作代理结局或预测因子，易重演 31.1 节的标签偏倚。
+  \item \textbf{民族、性别、年龄与社会经济指标}（受教育程度、职业或地区发展水平）：多民族地区或具特定暴露差异的疾病需关注民族亚组校准；常规研究应核查性别、高龄及低受教育程度亚组及关键交叉层（如农村高龄女性），同时严格遵守隐私合规要求并如实报告小亚组置信区间宽度。
+\end{itemize}
+
+\subsection{小结}
+
+\begin{itemize}
+  \item \textbf{代理标签是隐蔽且强烈的偏倚源}：Obermeyer 等（2019）证明，即便不含种族且费用校准良好，以费用代替健康需求仍会低估就医受限群体病情；改用真实健康标签即可大幅纠偏。
+  \item \textbf{算法偏倚贯穿建模全流程}：抽样、标签、测量、差异化缺失、模型设定及部署反馈环与公平性漂移均可引发隐匿分层，须与本书各对应章节协同防控。
+  \item \textbf{公平性准则存在数学不可能定理}：Chouldechova（2017）与 Kleinberg 等（2017）证明，亚组患病率不等且预测非完美时，组内校准与相等假阳性率、假阴性率不可兼得，本质上是诊断试验预测值与患病率规律的逆向呈现。
+  \item \textbf{临床公平性指标应重视恰当性与临床效用}：Matos 等（2026）梳理的 $63$ 项指标中仅 $19$ 项专为医疗设计、逾半数依赖切点、仅 $1$ 项落脚临床效用；评价应以亚组校准、区分度、净获益与最低可接受性能为核心。
+  \item \textbf{决策极性决定评价侧重}：Paulus 与 Kent（2020）区分无分配冲突（非极性）与稀缺分配/惩罚（极性）情景；前者以亚组校准与个体净获益为首要目标，后者须在效率与分配正义间透明权衡。
+  \item \textbf{敏感属性不宜一概删除}：盲法剔除常致少数亚组校准恶化；eGFR 修订（Inker 等，2021）与 PREVENT（Khan 等，2024）示范了区分生物学变量与社会代理、重拟合检验及引入直接替代变量的正确路径。
+  \item \textbf{亚组净获益、样本量与 TRIPOD+AI 构成完整流程}：$\mathrm{sNB}$ 将基线疾病负担纳入决策曲线并在资源受限时用 Pareto 前沿量化权衡（Benitez-Aurioles 等，2026）；实务中须核算亚组 $O/E$ 与校准斜率精密度，并按 TRIPOD+AI 透明报告本土关键分层结果。
+\end{itemize}
+
+\begin{selftest}
+\begin{enumerate}
+  \item \textbf{代理标签与盲法公平}：某医院基于医保结算库开发“高危慢病随访”预测模型，以次年总费用排入前 $5\%$ 为结局，并删去“医保类型”和“城乡居住地”以期避免歧视。结合 Obermeyer 等（2019）分析该方案为何仍会造成系统性偏倚，应如何修正结局与外部验证设计。
+  \item \textbf{不可能定理与决策极性}：某二分类早筛工具用于 A（$\pi_A = 10\%$）、B（$\pi_B = 30\%$）两个亚组。已知 A 组 $\mathrm{PPV}_A = 40\%$、$\mathrm{FNR}_A = 30\%$，求 $\mathrm{FPR}_A$；若要求 B 组同时满足预测均等（$\mathrm{PPV}_B = 40\%$）与机会均等（$\mathrm{FNR}_B = 30\%$），按式（31.4）计算 $\mathrm{FPR}_B$ 并解释含义。进一步说明该模型分别用于自愿无创复查（非极性）与稀缺免费高端检查配额（正向极性）时指标取舍的差异。
+  \item \textbf{亚组净获益与验证样本量}：某心血管一级预防干预 $\lambda = 0.30$，阈值 $p_t = 10\%$。验证集中城市组（$N_1 = 4{,}000, \pi_1 = 5\%$）与农村组（$N_2 = 500, \pi_2 = 10\%$）的传统净获益为 $\mathrm{NB}_1 = 0.010$ 与 $\mathrm{NB}_2 = 0.025$。计算两组不治疗及采用模型后的 $\mathrm{sNB}$（每万人真阴性当量）以判断是否缩小健康差距；并用式（31.8）估算农村组在真实 $O/E = 1$ 时 $O/E$ 的 $95\%$ 置信区间，评价该样本量是否充足。
+\end{enumerate}
+\end{selftest}
+
+\subsection*{参考文献}
+
+\begin{comprefs}
+  \item Barocas S, Hardt M, Narayanan A. \emph{Fairness and Machine Learning: Limitations and Opportunities}. Cambridge, MA: MIT Press; 2023. (Open-access edition: \url{https://fairmlbook.org/})
+  \item Benitez-Aurioles J, Joules A, Brusini I, Peek N, Sperrin M. Understanding algorithmic fairness for clinical prediction in terms of subgroup net benefit and health equity. \emph{Epidemiology}. 2026;37(3):386--396. \url{https://doi.org/10.1097/EDE.0000000000001949}
+  \item Chouldechova A. Fair prediction with disparate impact: a study of bias in recidivism prediction instruments. \emph{Big Data}. 2017;5(2):153--163. \url{https://doi.org/10.1089/big.2016.0047}
+  \item Collins GS, Moons KGM, Dhiman P, et al. TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods. \emph{BMJ}. 2024;385:e078378. \url{https://doi.org/10.1136/bmj-2023-078378}
+  \item Delgado C, Baweja M, Crews DC, et al. A unifying approach for GFR estimation: recommendations of the NKF-ASN Task Force on reassessing the inclusion of race in diagnosing kidney disease. \emph{Journal of the American Society of Nephrology}. 2021;32(12):2994--3015. \url{https://doi.org/10.1681/ASN.2021070988}
+  \item Hardt M, Price E, Srebro N. Equality of opportunity in supervised learning. In: \emph{Advances in Neural Information Processing Systems (NIPS 2016)}. 2016;29:3315--3323. \url{https://doi.org/10.48550/arXiv.1610.02413}
+  \item Inker LA, Eneanya ND, Coresh J, et al. New creatinine- and cystatin C--based equations to estimate GFR without race. \emph{New England Journal of Medicine}. 2021;385(19):1737--1749. \url{https://doi.org/10.1056/NEJMoa2102953}
+  \item Khan SS, Matsushita K, Sang Y, et al. Development and validation of the American Heart Association's PREVENT equations. \emph{Circulation}. 2024;149(6):430--449. \url{https://doi.org/10.1161/CIRCULATIONAHA.123.067626}
+  \item Kleinberg J, Mullainathan S, Raghavan M. Inherent trade-offs in the fair determination of risk scores. In: \emph{8th Innovations in Theoretical Computer Science Conference (ITCS 2017)}, LIPIcs vol.\ 67. 2017;43:1--43:23. \url{https://doi.org/10.4230/LIPIcs.ITCS.2017.43}
+  \item Luijken K, Groenwold RHH, Van Calster B, Steyerberg EW, van Smeden M. Impact of predictor measurement heterogeneity across settings on the performance of prediction models: a measurement error perspective. \emph{Statistics in Medicine}. 2019;38(18):3444--3459. \url{https://doi.org/10.1002/sim.8183}
+  \item Matos J, Van Calster B, Celi LA, et al. Critical appraisal of fairness metrics for artificial intelligence-based clinical prediction models: a scoping review. \emph{The Lancet Digital Health}. 2026;8(7):101001. \url{https://doi.org/10.1016/j.landig.2026.101001}
+  \item Mittelstadt B, Wachter S, Russell C. The unfairness of fair machine learning: leveling down and strict egalitarianism by default. \emph{Michigan Technology Law Review}. 2024;30(1):1--55. \url{https://doi.org/10.36645/mtlr.30.1.unfairness}
+  \item Obermeyer Z, Powers B, Vogeli C, Mullainathan S. Dissecting racial bias in an algorithm used to manage the health of populations. \emph{Science}. 2019;366(6464):447--453. \url{https://doi.org/10.1126/science.aax2342}
+  \item Paulus JK, Kent DM. Predictably unequal: understanding and addressing concerns that algorithmic clinical prediction may increase health disparities. \emph{npj Digital Medicine}. 2020;3:99. \url{https://doi.org/10.1038/s41746-020-0304-9}
+  \item Riley RD, Debray TPA, Collins GS, et al. Minimum sample size for external validation of a clinical prediction model with a binary outcome. \emph{Statistics in Medicine}. 2021;40(19):4230--4251. \url{https://doi.org/10.1002/sim.9025}
+  \item Riley RD, Archer L, Snell KIE, et al. Evaluation of clinical prediction models (part 2): how to undertake an external validation study. \emph{BMJ}. 2024a;384:e074820. \url{https://doi.org/10.1136/bmj-2023-074820}
+  \item Riley RD, Snell KIE, Archer L, et al. Evaluation of clinical prediction models (part 3): calculating the sample size required for an external validation study. \emph{BMJ}. 2024b;384:e074821. \url{https://doi.org/10.1136/bmj-2023-074821}
+  \item Vyas DA, Eisenstein LG, Jones DS. Hidden in plain sight---reconsidering the use of race correction in clinical algorithms. \emph{New England Journal of Medicine}. 2020;383(9):874--882. \url{https://doi.org/10.1056/NEJMms2004740}
+  \item Zink A, Obermeyer Z, Pierson E. Race adjustments in clinical algorithms can help correct for racial disparities in data quality. \emph{Proceedings of the National Academy of Sciences}. 2024;121(34):e2402267121. \url{https://doi.org/10.1073/pnas.2402267121}
+\end{comprefs}

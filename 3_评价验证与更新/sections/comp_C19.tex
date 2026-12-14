@@ -1,0 +1,255 @@
+\compstart{Van Calster 等 2023}{不存在“已验证的预测模型”}{There is no such thing as a validated prediction model}
+
+\begin{supnote}[导读]
+第 19 章用模拟说明了病例构成和回归系数的差异如何影响外部效度。本文（作者之一是 Steyerberg）由此进一步：既然患者总体、测量方式和时间都会变化，任何模型都不能因为通过了一两次验证就被称为“已验证”；需要的是多场景验证、在使用地点的本地验证和持续监测。文末摘译 Luijken 等（2019）对预测因子测量差异的分析。
+\begin{itemize}
+  \item \textbf{对应主线}：理由 1 对应 19.1、19.3 节（病例构成）；理由 2 与文末摘译对应 19.1.3、19.5.2 节（系数不同）；理由 3 引出第 20 章（更新）和第 21 章（多中心差异）。
+  \item \textbf{记号与术语}：$O:E$ 比与校准斜率衡量校准；95\% 预测区间表示一个\textbf{新中心}的性能可能落在什么范围，比平均性能的置信区间宽。Luijken 等（2019）用 $X$ 表示精确测量、$W$ 表示实际测量，与第 19 章的 $X$、$Z$ 含义不同。
+  \item \textbf{阅读顺序}：先读三条理由及各自的实例，再读结论中的建议；文末摘译重点看原文表 5，并分清“测量误差”与“各场景之间测量方式不同”。
+\end{itemize}
+\end{supnote}
+
+\compsub{}{背景}
+
+临床预测模型整合多项患者与疾病特征，以估计诊断或预后结局。此类模型在医学各领域不断涌现，常见用途包括指导患者风险分层以及辅助为个体患者作出最优决策。预测模型在投入临床实践之前必须经过验证（Altman 等，2009；Steyerberg 和 Harrell，2016；Van Calster 等，2019a）。\term{内部验证}{internal validation}是指在开发模型所用的同一患者总体中检验模型，常用方法包括训练--测试拆分、交叉验证或自助法（bootstrap）（Steyerberg 等，2001）。与之相对，\term{外部验证}{external validation}是指在新的患者样本中检验模型；这类样本通常采自同一机构的不同时期（时间验证），或采自不同医疗机构和地区（地理验证）（Justice 等，1999；Altman 和 Royston，2000）。
+
+内部验证关注可重复性与过拟合，外部验证关注可迁移性。评估模型性能的可迁移性固然关键，但单次外部验证取得良好结果并不意味着模型普遍适用，也不足以宣称模型“外部有效”。相反，验证的目标应当是在众多医疗机构和不同时期持续评估性能，以最大限度认识模型的可迁移性。下文从三条理由出发，说明为何永远不可能断定某个模型“外部有效”，并主张避免使用这一提法。
+
+\compsub{理由 1}{患者总体存在差异}
+
+\paragraph{说明}
+在外部数据集中验证预测模型时，即使验证人群满足与开发人群相同的纳入与排除标准，两者的患者特征仍很可能存在差异。各国乃至各地区的医疗体系不尽相同，体系内部又包含不同层级的医院或诊所。因此，哪怕纳入与排除标准相近，不同中心之间在人口学特征、危险因素和疾病严重程度上的显著差异仍是常态，而非例外（Futoma 等，2020；Steyerberg 等，2019a）。当涉及不同层级的中心（如二级医院与三级医院），或验证数据采用了不同的纳入与排除标准时，此类差异往往更为突出。在三级医院开发的预测模型，其风险估计在地区医院的典型人群中可能不再有效，甚至在另一国家的三级医院中同样可能失效（Van Calster 等，2019b）。
+
+患者特征的差异不仅体现在平均水平上，也体现在分布的离散程度上。特征分布更为同质（即离散程度更小）的人群，模型的区分性能往往更低——例如表现为更低的 $c$ 统计量或受试者工作特征（ROC）曲线下面积。原因在于，当患者彼此更为相似时，模型输出的估计风险也趋于接近，从而更难将高风险患者与低风险患者区分开来（Riley 等，2016）。
+
+除区分性能外，校准性能同样决定预测模型的效度。校准指模型估计风险与相应观测事件比例之间的一致程度。一种常见的校准不良是估计风险平均偏高或偏低，即“整体校准”不佳；此外，与观测事件比例相比，估计风险还可能过于极端（过分接近 0 或 1）或不够极端（过分远离 0 或 1）（Van Calster 等，2019b）。校准不良会直接损害基于临床预测模型的医疗决策（Van Calster 和 Vickers，2015；Gulati 等，2022）。例如，若规定高级别前列腺癌风险至少达到 10\% 时建议活检，使用高估风险的模型便会导致大量不必要的活检。正因如此，校准不良堪称预测模型临床适用性的“阿喀琉斯之踵”（Van Calster 等，2019b）。
+
+\paragraph{实例}
+一项近期多中心队列研究对多个卵巢癌诊断预测模型开展了外部验证（Van Calster 等，2020）。该研究在 7 个国家的 17 家中心招募卵巢肿瘤患者，并将参与机构划分为肿瘤中心（三级医院内设的妇科肿瘤专科）与其他中心两类。在样本量最大的 9 家中心（$n \ge 166$）中，患者平均年龄介于 43 至 56 岁之间，标准差介于 14 至 19 岁之间（原文图 1）；最大病灶直径的中位数介于 49 至 70 mm 之间，四分位距介于 38 至 62 mm 之间\footnote{译注：原文图 2 中 Malmö 中心的四分位距为 37 mm，正文下限疑误。}（原文图 2）。即便仅比较同一国家内的同类中心——例如意大利的三家肿瘤中心（原文图 1 与原文图 2 顶行：Rome、Milan、Monza），这两个变量的分布依然各不相同。在全研究样本中，肿瘤中心恶性肿瘤患者占比为 26\%，其他中心为 10\%。所有受检模型在肿瘤中心的区分度均高于其他中心（$c$ 统计量范围：肿瘤中心 0.90--0.95，其他中心 0.85--0.93）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{C19-orig-1.jpg}
+  \caption*{\textbf{原文图 1}\quad 卵巢癌研究中 9 家最大中心的患者年龄分布。各中心分别给出直方图、核密度估计及均值（标准差）。}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \compfig{C19-orig-2.jpg}
+  \caption*{\textbf{原文图 2}\quad 卵巢癌研究中 9 家最大中心的最大病灶直径分布。各中心分别给出直方图、核密度估计及中位数（四分位距）。}
+\end{figure}
+
+另一项研究汇总了 16 个国家 24 个队列的个体参与者数据（IPD），对预测 2019 冠状病毒病（COVID-19）患者院内死亡率的 Wang 临床模型开展外部验证（De Jong 等，2022）。各队列中位样本量为 283（范围 25--25,056），患者平均年龄介于 45 至 71 岁，男性占比介于 45\% 至 74\%。合并性能估计值为：$c$ 统计量 0.77，观测-期望比（O:E 比）0.65，校准斜率 0.50。O:E 比小于 1 提示模型倾向于高估院内死亡风险，校准斜率小于 1 则提示估计风险过于极端（过分接近 0 或 1）。各队列间的性能异质性极大：$c$ 统计量的 95\% 预测区间为 0.63--0.87，O:E 比为 0.23--1.89，校准斜率为 0.34--0.66。95\% 预测区间反映了在新群（新中心或新队列）中评估该模型时预期可能出现的性能范围。
+
+此外，一项针对 104 个心血管疾病预测模型的外部验证研究报告，各模型在开发数据中的中位 $c$ 统计量为 0.76，在外部验证中降至 0.64（Gulati 等，2022）。校正患者特征差异后，中位 $c$ 统计量回升至 0.68。这表明外部验证中区分度下降的约三分之一归因于验证样本更为同质——该结果符合预期，因为这些外部验证使用了临床试验数据集，而临床试验人群通常比观察性数据集更具同质性。
+
+\compsub{理由 2}{预测因子或结局的测量存在差异}
+
+\paragraph{说明}
+预测因子与结局的测量方式或定义可能因多种原因而异，从而扭曲它们在模型中的含义。第一，测量所用设备可能来自不同厂商，规格与性能特征各不相同，典型例子包括量化生物标志物表达水平的检测试剂盒和采集医学影像的扫描仪。第二，测量结果可能依赖具体操作方法或测量时机，例如血压的测定。第三，部分测量带有高度主观性，临床医生的专业背景与临床经验起重要作用，模型性能因而会随执行观察的人员而波动。第四，生物标志物测量存在批内变异、分析变异以及个体内生物学变异（含周期性节律）（Ferraro 等，2016；White，2011）。第五，临床诊疗习惯（如用药或实验室检查开具的时机与种类）在不同医生和不同地域之间本就存在差异（Berndt 等，2015；Agniel 等，2018），而这类衍生变量正越来越多地进入基于电子健康记录（EHR）的预测建模研究。
+
+此类测量流程上的异质性（即\term{测量异质性}{measurement heterogeneity}）会影响模型性能（Luijken 等，2019，2020）。视开发与验证阶段测量差异的具体形式而定，模型的区分性能、尤其是校准性能可能受到严重损害。与直觉相反，验证阶段采用“更好”的测量——例如按比开发数据更严格的方案测量预测因子——未必改善模型性能，反而可能使其恶化（Luijken 等，2019，2020）。
+
+\paragraph{实例}
+一项研究利用多中心 6768 例患者的 17,587 张髋部 X 线片训练深度学习模型，以预测髋部骨折（Badgeley 等，2019）。在经随机训练--测试拆分得到的测试集（2256 例患者，5970 张 X 线片）上，模型的 $c$ 统计量为 0.78。按患者特征（年龄、性别、体质指数、近期跌倒史与疼痛）匹配测试集中的骨折与非骨折病例后，$c$ 统计量降至 0.67；若进一步纳入医院流程变量（包括扫描仪型号、扫描仪厂商与检查优先级）加以匹配，$c$ 统计量跌至 0.52。这一结果表明，扫描仪类型等流程变量会人为抬高髋部骨折的预测性能。
+
+Wells 评分用于计算疑似肺栓塞患者的验前概率（Wells 等，2000）。该模型包含“其他诊断的可能性低于肺栓塞”这一主观变量，易受观察者间变异影响。已有研究证实，Wells 评分整体的 kappa 值偏低（0.38、0.47），上述主观变量单独的 kappa 值也仅为 0.50（Fesmire 等，2011；Iles 等，2003）。
+
+一项关于老年住院患者谵妄预后模型的系统综述发现，所纳入的 27 项研究在谵妄评估工具与评估频次上差异悬殊（Lindroth 等，2018）。各研究使用的评估方式包括意识模糊评估法（Confusion Assessment Method, CAM）、简版 CAM、家属版 CAM、修订版谵妄评定量表 98（Delirium Rating Scale Revised 98）、护理谵妄筛查量表（Nursing Delirium Screening Scale）、谵妄评估量表（Delirium Assessment Scale）、纪念谵妄评估量表（Memorial Delirium Assessment Scale）、谵妄症状访谈（Delirium Symptom Interview）、病房护士观察以及回顾性病历查阅；评估频次从每日一次到每日多次不等。由此导致各研究报告的谵妄发生率相差极大。
+
+在一项胸部 X 线片肺炎标注研究中，7 位资深放射科医师受邀对 100 张胸片判读是否存在肺炎（Kim 等，2022）。这 100 张胸片按某深度学习模型的分类结果分层随机抽取（模型判为肺炎阳性与阴性各 50 张）。结果显示：52 例完全一致，24 例出现 1 份偏离标注，13 例出现 2 份偏离标注，11 例出现 3 份偏离标注\footnote{译注：原文误印作“11 experts”。}。医师间两两 kappa 统计量介于 0.38 至 0.80 之间，中位数为 0.59。
+
+Wynants 等（2013）评估了 19 家医院 2407 例接受手术的卵巢肿瘤患者的人口学与超声测量数据，每例患者由 40 位临床医生中的一位检查。研究者在校正肿瘤组织学类型后，计算测量方差中归因于医生间系统性差异的比例。在“患者是否正在使用激素治疗”这一二分类变量上，分析表明 20\% 的变异归因于执行评估的医生；各医生报告的使用激素治疗患者比例大致在 0\% 至 20\% 之间波动。后续对临床医生的问卷调查揭示，报告率较高的医生病史采集更为详尽，且医生之间对“激素治疗”的界定并不一致。
+
+在一项回顾性研究中，8 位放射科医师在 100 例肝细胞癌患者的磁共振成像（MRI）上，对 4 项预测微血管侵犯（MVI）的二分类影像特征评分，并按 5 级量表（确定阳性、可能阳性、不确定、可能阴性、确定阴性）评估 MVI 风险（Min 等，2020）。4 项影像特征的 kappa 值介于 0.42 至 0.47，MVI 风险评分的 kappa 值为 0.24；以组织病理学为参考标准，各医师 MVI 风险评分的 $c$ 统计量在 0.60 至 0.74 之间波动。
+
+\compsub{理由 3}{总体与测量随时间变化}
+
+\paragraph{说明}
+每个预测模型都有一个（通常隐性的）有效期（Reynard 等，2022）。在迅速演变的医学实践中，患者总体、诊疗规范、可用治疗手段、患者偏好以及测量与数据登记流程都在随时间不断变化（Nestor 等，2019）。疾病的基线风险同样预期会随时间推移而改变——例如期望寿命延长带来患者老龄化，生活方式和饮食结构演变，以及更有效、更具针对性的预防措施与健康信息日益普及。这些人群特征的时间演变不可避免，并可能引发预测模型的\term{性能漂移}{performance drift}，其中\term{校准漂移}{calibration drift}已有大量文献记载（Davis 等，2020）。因此，学界日益认识到预测模型需要定期更新（Jenkins 等，2021）。
+
+一个尤为棘手的问题是，将预后预测模型投入临床应用本身就可能令模型预测失效（Lenert 等，2019）。部署风险模型通常为了识别最能从干预中获益的患者；若模型的应用促使高风险患者接受有效干预，一部分患者的结局事件便得以预防。然而，原模型是在缺乏此类“模型诱发干预”的条件下建立的，因此其预测概率将不再准确——而我们永远无法观测若未施加干预原本会发生何种结局。此外，模型的部署还可能促使临床上提高模型所含预测因子的测量质量（Groenwold，2020）；这本身对诊疗有益，却可能扭曲既有模型预测的效度。
+
+\paragraph{实例}
+Davis 等（2017）利用 2003 年入住美国退伍军人事务部（VA）医院的患者数据，分别采用 logistic 回归、随机森林和神经网络等算法开发了医院获得性急性肾损伤预测模型，并在截至 2012 年（含）的同类住院患者数据上随时间验证。尽管各模型的区分度保持相对稳定（$c$ 统计量大致在 0.75 左右），但全部模型均出现明显的校准漂移：随时间推移，模型对急性肾损伤风险的高估愈发严重。同期患者总体发生了多方面偏移：事件发生率由 7.7\% 稳步下降至 6.2\%，入院年龄上升，合并癌症或糖尿病史的患者比例增加，多种药物的使用率亦有所提高。
+
+EuroSCORE 是用于预测心脏手术患者院内死亡率的经典模型。基于 2001 至 2011 年英国与爱尔兰 317,292 例心脏手术的数据，Hickey 等（2013）发现 EuroSCORE 持续高估院内死亡风险，且高估程度随时间不断加剧。研究初期，观测死亡率为 4.1\%，EuroSCORE 平均估计风险为 5.6\%；至研究末期，观测死亡率降至 2.8\%，平均估计风险却升至 7.6\%。与此同时，$c$ 统计量并未呈现系统性恶化，数值介于 0.79 至 0.85 之间。此外，多项预测因子（如平均年龄和近期心肌梗死患病率上升）及手术构成（如单纯冠状动脉旁路移植术比例下降）均出现时间演变。研究者还指出，麻醉、外科技术与术后监护的进步，可能使外科医生更愿意为患者实施手术。
+
+\begin{supfig}{同一个模型换了地点、时间和测量方式之后}
+\supgraphic[0.98]{C19-three-reasons.pdf}
+图 A、B 用正文数字绘制。A：COVID-19 死亡模型在 24 个队列中的合并性能（红点）与 95\% 预测区间（蓝线），后者表示换一家新医院可能遇到的范围，$O:E$ 比可以低到 0.23，也可以高到 1.89。B：EuroSCORE 的预测死亡率逐年升高，实际死亡率却在下降，$O:E$ 比由 0.73 降到 0.37，同期 $c$ 统计量并没有系统性变化。C 为模拟：开发时预测因子含中等测量误差，验证时若测得更粗糙，校准斜率降到 0.38；若测得\textbf{更精密}，斜率升到 1.93，模型同样失准。
+\end{supfig}
+
+\compsub{}{结论}
+
+前文从三条理由说明了为何预测模型永远谈不上真正通过验证。在特定地理位置、单一时间段、特定患者总体样本中开展的单次外部验证，只是一帧快照。它虽能提供模型在该特定场景、测量条件与时间语境下的性能信息，却不能据此宣称模型在超出该场景的范围同样具有可迁移性，也不应作出模型已成功“通过验证”的结论。此外，关于模型效度的许多宣称仅建立在围绕 $c$ 统计量的简单标准之上——例如以验证集 $c$ 统计量的 95\% 置信区间覆盖原报告点估计值，或以 $c$ 统计量点估计值超过某个预设界值（如 $> 0.7$ 或 $> 0.8$）即宣告模型“已验证”（Cook 等，2019；Fan 等，2006）。这类标准缺乏科学依据。
+
+当前预测研究应当转变重心：减少对开发新模型的过度投入，转而对有前景的既有模型开展更广泛、规范且报告透明的验证研究。我们建议在模型开发与外部验证中正视并接纳异质性，提出如下四条总体建议（Riley 等，2016；Steyerberg 等，2019b；Debray 等，2013，2019；Wynants 等，2018，2019；Austin 等，2016，2017）：
+
+\begin{enumerate}[label=\arabic*)]
+  \item 开发预测模型时，应考虑纳入多个场景或医疗机构，例如开展多中心研究或个体参与者数据（IPD）研究（Debray 等，2013，2019；Wynants 等，2018，2019）。在条件允许时：(a) 采用每次留出一项研究的内部--外部交叉验证量化性能异质性（Van Calster 等，2019a；Takada 等，2021）；(b) 标准化预测因子的定义或测量方案，以降低测量异质性；(c) 考察操作者引起的测量变异（Wynants 等，2013；Stiell 等，2010）；(d) 考虑将运行特征或总体层面特征作为预测因子纳入模型（例如中心类型；Wynants 等，2019）。
+
+  \item 验证预测模型时，纳入多个场景或机构有助于系统研究跨场景的性能异质性（Riley 等，2016；Steyerberg 等，2019b；Austin 等，2016，2017）。
+
+  \item 在模型开发与验证研究中均应采用恰当的统计方法和足够的样本量，并做到全面、透明地报告（Riley 等，2021）。遵循 TRIPOD 报告规范，并在适用时遵循新发布的聚集数据扩展版 TRIPOD-Cluster（Collins 等，2015；Moons 等，2015；Debray 等，2023a，2023b）。例如，应当清晰定义所有预测因子，并完整公开模型本身，以便其他研究者开展独立的外部验证（Van Calster 等，2019a）。
+
+  \item 在特定机构部署预测模型之前，建议开展\term{本地验证}{local validation}研究；同时考虑随时间持续监测模型性能，并考虑对模型实施（动态）更新，尤其是当校准出现问题时（Davis 等，2020；Jenkins 等，2021；Binuya 等，2022）。
+\end{enumerate}
+
+据此，我们质疑部分期刊要求模型开发论文必须附带“一项外部验证”的做法。除前文阐述的理由外，这一要求还可能诱发研究者仅选择性报告单一有利场景的结果。那么，验证是否永远不可能“足够好”？不妨设想一个模型：它已在数十个涵盖广泛场景的机构中基于近期数据接受外部验证，区分度与校准均表现良好，且机构间异质性有限。这无疑是重要且令人安心的证据。即便如此，依然无法百分之百保证该模型在下一个新机构中同样有效，更难以预知未来人群将如何变化。
+
+实践表明，校准通常比区分度更易受到地理与时间异质性的冲击（Van Calster 等，2019b；Gulati 等，2022；Van Calster 等，2020；De Jong 等，2022；Luijken 等，2020；Davis 等，2017；Hickey 等，2013；Austin 等，2017）。外部验证样本中的校准评估至少应与区分度评估同等受重视（Van Calster 等，2019b）。若校准曲线紧贴理想对角线且 95\% 置信区间狭窄，便可认为模型的风险估计至少在本次外部验证的特定语境下是恰当的。无论考察何种性能指标，有意义的评估都需要充分的样本量。经验法则提示，外部验证研究中结局例数较少的一类至少需包含 100 至 200 例（Collins 等，2016；Van Calster 等，2016），近期也提出了更精细的模型验证样本量计算方法（Riley 等，2021）。
+
+总之，由于预测模型在不同地域、不同场景以及不同时期必然面临性能异质性，临床预测模型永远不可能真正“通过验证”。这一认识要求我们将研究重心更多转向验证研究，依托规范的验证策略量化异质性、定期监测模型性能并适时更新模型（Davis 等，2020；Jenkins 等，2021），从而保障预测模型保持时效性，持续安全地支持医疗决策。
+
+\compsub{要点摘译}{Luijken 等 2019：跨场景预测因子测量异质性对预测模型性能的影响}
+
+模型外部验证性能下降通常归因于过拟合或病例构成差异，但开发与验证场景采用不同的预测因子测量流程（如标准测高对比自报身高、标准化多次血压对比常规血压、不同厂家试剂或影像阅片流程等）同样会损害样本外性能。Luijken 等（2019）从测量误差模型视角出发，结合解析推导与蒙特卡罗模拟，系统量化了跨场景测量异质性对 logistic 回归预测模型区分度、校准与整体准确度的影响。
+
+作者借鉴 Keogh 和 White（2014）的分类框架，以 $X$ 记\term{精确测量}{exact measurement}（如体重秤实测体重）、以 $W$ 记\term{务实测量}{pragmatic measurement}（如自报体重），在线性加性假定下建立一般测量误差模型\footnote{译注：原文式 (1) 左侧是条件期望，右侧却含随机误差项。个体层面的模型为：给定 $Y=y$ 时 $W=\psi_{Y=y}+\theta_{Y=y}X+\epsilon_{Y=y}$；取期望后误差项消失，且 $\E(X)$ 与 $\sigma_X^2$ 也应以 $Y=y$ 为条件。}：
+\[
+  \E(W \mid Y = y) = \psi_{Y=y} + \theta_{Y=y}\E(X) + \epsilon_{Y=y},\qquad
+  \mathrm{Var}(W \mid Y = y) = \theta_{Y=y}^2 \sigma_X^2 + \sigma_{\epsilon_{Y=y}}^2,
+\]
+其中 $\epsilon_{Y=y} \sim N(0, \sigma_{\epsilon_{Y=y}}^2)$。该式统摄三类误差：（1）\term{随机（经典）测量误差}{random or classical measurement error}（$\psi = 0, \theta = 1$，$\epsilon$ 独立于 $X, Y$），$W$ 均值无偏但精密度下降；（2）\term{系统测量误差}{systematic measurement error}（病例与非病例参数相同，$\psi \neq 0$ 为加性常数偏移，和（或）$\theta \neq 1$ 为乘性缩放）；（3）差异性测量误差（病例与非病例的 $\psi$、$\theta$ 或 $\sigma_\epsilon^2$ 不等，如未设盲回顾性研究中的回忆偏倚，或模型上线后仅对疑似高危者改用精密测量）。
+
+在样本内分析中，作者将 Khudyakov 等（2015）对 probit 模型的结果推广至 logistic 回归，结合 Austin 和 Steyerberg（2012）的双正态 $c$ 统计量近似与 Blattenberger 和 Lad（1985）、Spiegelhalter（1986）的 Brier 分数分解（校准分量加\term{精细度分量}{refinement component}）指出：以 $W$ 替代 $X$ 重估模型时，随机误差拉低 $c$ 统计量并增大精细度分量，系统误差在随机误差之外不改变 $c$ 统计量，差异性误差可双向改变区分度；但极大似然估计在开发集内始终保持弱校准（$a = 0,\ b = 1$）。然而在跨场景外部验证中，线性预测子为 $\mathrm{lp}_{\mathrm{transp}} = \hat{\alpha}_{x(D)} + \hat{\beta}_{x(D)} w_{iV}$（开发集系数配验证集测量值），不同于样本内重估的 $\mathrm{lp}_{\mathrm{re\text{-}est}} = \hat{\alpha}_{w(V)} + \hat{\beta}_{w(V)} w_{iV}$。大样本模拟（$N = 1{,}000{,}000$）与 Brier 分数分解证实：引发校准不良的并非测量误差本身，而是跨场景测量异质性。
+
+作者随后开展覆盖 432 种情景的有限样本蒙特卡罗模拟（单变量非差异 54 种、单变量差异性误差 54 种，以及两变量一因子异质和两因子均异质各 162 种，相关性 $\rho_{X_1 X_2} \in \{0, 0.5, 0.9\}$）。数据生成模型真实 $c$ 统计量约 0.80；每次生成开发集与验证集各 $n = 2000$（约 1000 例事件），重复 10,000 次。开发集服从随机测量误差（$\psi_D = 0, \theta_D = 1.0, \sigma_{\epsilon(D)} \in \{0.5, 1.0, 2.0\}$），验证集组合 $\psi_V \in \{0, 0.25\}$、$\theta_V \in \{0.5, 1.0, 2.0\}$ 与 $\sigma_{\epsilon(V)} \in \{0.5, 1.0, 2.0\}$。单变量核心结果见原文表 3，总体规律汇总于原文表 5。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 3}\quad 单预测因子 logistic 回归模型在跨场景测量异质性下的样本外预测性能（Luijken 等，2019）}
+{\footnotesize\renewcommand{\arraystretch}{0.95}%
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+\multirow{2}{*}{测量方差关系} & \multirow{2}{*}{验证集测量结构} & \multicolumn{2}{c}{$c$ 统计量} & \multirow{2}{*}{校准斜率} & \multirow{2}{*}{整体校准（$\times 10$）} & \multicolumn{2}{c}{Brier 分数} \\
+\cmidrule(lr){3-4}\cmidrule(lr){7-8}
+ &  & 开发 & 验证 &  &  & 开发 & 验证 \\
+\midrule
+\multirow{6}{*}{$\sigma_{\epsilon(D)}^2 < \sigma_{\epsilon(V)}^2$}
+ & $\psi = 0,\ \theta = 0.5$ & 0.745 (0.033) & 0.590 (0.034) & 0.247 (0.153) & $-0.002$ (0.006) & 0.204 (0.012) & 0.281 (0.033) \\
+ & $\psi = 0,\ \theta = 1.0$ & 0.745 (0.033) & 0.655 (0.045) & 0.380 (0.180) & $0.008$ (0.014) & 0.204 (0.012) & 0.257 (0.031) \\
+ & $\psi = 0,\ \theta = 2.0$ & 0.745 (0.033) & 0.726 (0.033) & 0.428 (0.125) & $-0.009$ (0.003) & 0.204 (0.012) & 0.232 (0.023) \\
+ & $\psi = 0.25,\ \theta = 0.5$ & 0.745 (0.033) & 0.589 (0.034) & 0.247 (0.153) & $-2.202$ (0.643) & 0.204 (0.012) & 0.283 (0.032) \\
+ & $\psi = 0.25,\ \theta = 1.0$ & 0.745 (0.033) & 0.655 (0.045) & 0.380 (0.180) & $-2.210$ (0.652) & 0.204 (0.012) & 0.258 (0.031) \\
+ & $\psi = 0.25,\ \theta = 2.0$ & 0.745 (0.033) & 0.726 (0.033) & 0.428 (0.125) & $-2.205$ (0.651) & 0.204 (0.012) & 0.233 (0.023) \\
+\midrule
+\multirow{6}{*}{$\sigma_{\epsilon(D)}^2 = \sigma_{\epsilon(V)}^2$}
+ & $\psi = 0,\ \theta = 0.5$ & 0.700 (0.068) & 0.635 (0.069) & 0.812 (0.291) & $0.001$ (0.006) & 0.217 (0.020) & 0.235 (0.015) \\
+ & $\psi = 0,\ \theta = 1.0$ & 0.700 (0.068) & 0.700 (0.068) & 1.000 (0.000) & $0.001$ (0.008) & 0.217 (0.020) & 0.218 (0.020) \\
+ & $\psi = 0,\ \theta = 2.0$ & 0.700 (0.068) & 0.753 (0.042) & 0.955 (0.377) & $-0.002$ (0.013) & 0.217 (0.020) & 0.204 (0.014) \\
+ & $\psi = 0.25,\ \theta = 0.5$ & 0.700 (0.068) & 0.635 (0.069) & 0.811 (0.293) & $-1.529$ (1.027) & 0.217 (0.020) & 0.237 (0.014) \\
+ & $\psi = 0.25,\ \theta = 1.0$ & 0.700 (0.068) & 0.700 (0.068) & 1.002 (0.002) & $-1.530$ (1.033) & 0.217 (0.020) & 0.219 (0.019) \\
+ & $\psi = 0.25,\ \theta = 2.0$ & 0.700 (0.068) & 0.753 (0.042) & 0.955 (0.377) & $-1.526$ (1.024) & 0.217 (0.020) & 0.205 (0.013) \\
+\midrule
+\multirow{6}{*}{$\sigma_{\epsilon(D)}^2 > \sigma_{\epsilon(V)}^2$}
+ & $\psi = 0,\ \theta = 0.5$ & 0.655 (0.045) & 0.681 (0.045) & 3.147 (1.991) & $0.003$ (0.007) & 0.230 (0.011) & 0.234 (0.009) \\
+ & $\psi = 0,\ \theta = 1.0$ & 0.655 (0.045) & 0.745 (0.034) & 3.106 (1.563) & $0.000$ (0.006) & 0.230 (0.011) & 0.220 (0.014) \\
+ & $\psi = 0,\ \theta = 2.0$ & 0.655 (0.045) & 0.781 (0.014) & 2.160 (0.969) & $0.005$ (0.009) & 0.230 (0.011) & 0.203 (0.013) \\
+ & $\psi = 0.25,\ \theta = 0.5$ & 0.655 (0.045) & 0.681 (0.045) & 3.156 (2.001) & $-0.846$ (0.528) & 0.230 (0.011) & 0.235 (0.008) \\
+ & $\psi = 0.25,\ \theta = 1.0$ & 0.655 (0.045) & 0.745 (0.034) & 3.102 (1.559) & $-0.846$ (0.532) & 0.230 (0.011) & 0.221 (0.013) \\
+ & $\psi = 0.25,\ \theta = 2.0$ & 0.655 (0.045) & 0.781 (0.014) & 2.159 (0.967) & $-0.851$ (0.535) & 0.230 (0.011) & 0.203 (0.013) \\
+\bottomrule
+\end{tabular}}}
+\par\smallskip
+{\small\raggedright 注：括号内为标准差；$c$ 统计量、整体校准与 Brier 分数为 10,000 次重复的均值，校准斜率为中位数。开发集与验证集样本量均为 $n = 2000$，开发集服从随机测量误差模型（$\psi_D = 0, \theta_D = 1.0$），其校准斜率恒为 1.0 (0.0)，表中略去；整体校准数值已乘以 10。\par}
+\end{table}
+
+模拟显示，仅当两地测量误差结构一致（$\sigma_{\epsilon(D)}^2 = \sigma_{\epsilon(V)}^2, \psi = 0, \theta = 1.0$）时性能稳定（$c = 0.700, b = 1.000$）。若验证集测量精密度更低（$\sigma_{\epsilon(D)}^2 < \sigma_{\epsilon(V)}^2$），单变量 $c$ 统计量由 0.745 降至 0.589--0.726，Brier 分数由 0.204 升至 0.232--0.283，中位校准斜率跌至 0.247--0.428（预测概率过于极端，类似过拟合）。相反，若验证集测量\emph{更精密}（$\sigma_{\epsilon(D)}^2 > \sigma_{\epsilon(V)}^2$），$c$ 统计量虽由 0.655 升至 0.681--0.781、Brier 分数由 0.230 变为 0.203--0.235（除 $\theta = 0.5$ 时略升至 0.234--0.235 外均下降），中位校准斜率却高达 2.159--3.156（预测概率过度向患病率聚拢，类似欠拟合）。加性偏移（$\psi_V = 0.25$）导致系统性高估风险（整体校准截距 $a$ 约 $-0.221$ 至 $-0.085$），而乘性缩放（$\theta_V = 0.5$ 或 $2.0$）会放大或部分抵消随机异质性的效应。在 4 种差异性测量情景中（默认 $\sigma_\epsilon^2 = 1.0$，病例组设 $\sigma_{\epsilon_1}^2 = 0.5$ 或 $2.0$），外部验证均出现校准不良：例如开发集病例测量更不精密（$\sigma_{\epsilon_1(D)}^2 = 2.0$）而验证集非差异测量时，$c$ 统计量由 0.655 升至 0.707，但中位校准斜率达 1.856；反之验证集病例测量更不精密（$\sigma_{\epsilon_1(V)}^2 = 2.0$）时，$c$ 统计量由 0.706 降至 0.655，中位校准斜率跌至 0.547。两变量模型规律相同，且至少一因子测量一致时受损较轻。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 5}\quad 主要发现：一般跨场景测量异质性情景对验证集预测性能的影响（Luijken 等，2019）}
+{\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+\multicolumn{2}{l}{\multirow{2}{*}{验证集预测因子测量相对开发集的变化}} & \multicolumn{4}{c}{验证集预测性能} \\
+\cmidrule(lr){3-6}
+ &  & 区分度 & 整体校准 & 校准斜率 & 整体准确度 \\
+\midrule
+精密度更低 & $\sigma_{\epsilon(D)}^2 < \sigma_{\epsilon(V)}^2$ & 恶化 & --- & $b < 1$ & 恶化 \\
+精密度更高 & $\sigma_{\epsilon(D)}^2 > \sigma_{\epsilon(V)}^2$ & 改善 & --- & $b > 1$ & 改善 \\
+与真值线性关联更弱，同时 & & & & & \\
+\quad -- 精密度更低 & $\theta_V < 1.0,\ \sigma_{\epsilon(D)}^2 < \sigma_{\epsilon(V)}^2$ & 更剧烈恶化 & --- & 更偏离的 $b < 1$ & 更剧烈恶化 \\
+\quad -- 精密度更高 & $\theta_V < 1.0,\ \sigma_{\epsilon(D)}^2 > \sigma_{\epsilon(V)}^2$ & 改善减弱 & --- & 更偏离的 $b > 1$ & 改善减弱 \\
+与真值线性关联更强，同时 & & & & & \\
+\quad -- 精密度更低 & $\theta_V > 1.0,\ \sigma_{\epsilon(D)}^2 < \sigma_{\epsilon(V)}^2$ & 恶化减轻 & --- & 偏离减轻的 $b < 1$ & 恶化减轻 \\
+\quad -- 精密度更高 & $\theta_V > 1.0,\ \sigma_{\epsilon(D)}^2 > \sigma_{\epsilon(V)}^2$ & 更显著改善 & --- & 偏离减轻的 $b > 1$ & 更显著改善 \\
+相对开发集平移正常数 & $\psi_V > 0$ & --- & $a < 0$ & --- & --- \\
+\bottomrule
+\end{tabular}}}
+\par\smallskip
+{\small\raggedright 注：开发集假定服从随机测量误差模型（$\psi_D = 0, \theta_D = 1.0$）；“---”表示基本无影响。按同样逻辑，表中模式可推广至病例与非病例测量方式不同的差异性测量情形（$\psi_1 \neq \psi_0$、$\theta_1 \neq \theta_0$ 或 $\sigma_{\epsilon_1}^2 \neq \sigma_{\epsilon_0}^2$）。\par}
+\end{table}
+
+综上，预测模型的可推广性根本上依赖于测量结构的可迁移性。由于测量异质性同时改变回归系数与线性预测子离散度，仅靠统计指标难以将其与人群病例构成差异剥离，事后借残差组内相关（RICC；Wynants 等，2013）或测量误差校正法（Keogh 和 White，2014）也难以完全补救。因此，模型开发与验证应尽量采用与目标临床场景一致的常规测量流程，避免盲目追求高度理想化的低误差开发数据或未经审视的现成数据，鉴于既往预测研究普遍忽视并漏报测量误差（Whittle 等，2018），应按 TRIPOD 规范（Collins 等，2015）详尽报告测量方式及跨场景偏离。
+
+\compsub{}{参考文献}
+
+\begin{comprefs}
+  \item Agniel D, Kohane IS, Weber GM. Biases in electronic health record data due to processes within the healthcare system: retrospective observational study. \emph{BMJ}. 2018;360:k1479. doi:\nolinkurl{10.1136/bmj.k1479}.
+  \item Altman DG, Royston P. What do we mean by validating a prognostic model? \emph{Stat Med}. 2000;19:453--473. doi:\nolinkurl{10.1002/(SICI)1097-0258(20000229)19:4<453::AID-SIM350>3.0.CO;2-5}.
+  \item Altman DG, Vergouwe Y, Royston P, Moons KGM. Prognosis and prognostic research: validating a prognostic model. \emph{BMJ}. 2009;338:b605. doi:\nolinkurl{10.1136/bmj.b605}.
+  \item Austin PC, Steyerberg EW. Interpreting the concordance statistic of a logistic regression model: relation to the variance and odds ratio of a continuous explanatory variable. \emph{BMC Med Res Methodol}. 2012;12:82. doi:\nolinkurl{10.1186/1471-2288-12-82}.
+  \item Austin PC, van Klaveren D, Vergouwe Y, Nieboer D, Lee DS, Steyerberg EW. Geographic and temporal validity of prediction models: different approaches were useful to examine model performance. \emph{J Clin Epidemiol}. 2016;79:76--85. doi:\nolinkurl{10.1016/j.jclinepi.2016.05.007}.
+  \item Austin PC, van Klaveren D, Vergouwe Y, Nieboer D, Lee DS, Steyerberg EW. Validation of prediction models: examining temporal and geographic stability of baseline risk and estimated covariate effects. \emph{Diagn Progn Res}. 2017;1:12. doi:\nolinkurl{10.1186/s41512-017-0012-3}.
+  \item Badgeley MA, Zech JR, Oakden-Rayner L, Glicksberg BS, Liu M, Gale W, et al. Deep learning predicts hip fracture using confounding patient and healthcare variables. \emph{npj Digit Med}. 2019;2:31. doi:\nolinkurl{10.1038/s41746-019-0105-1}.
+  \item Berndt ER, Gibbons RS, Kolotilin A, Taub AL. The heterogeneity of concentrated prescribing behavior: Theory and evidence from antipsychotics. \emph{J Health Econ}. 2015;40:26--39. doi:\nolinkurl{10.1016/j.jhealeco.2014.11.003}.
+  \item Binuya MAE, Engelhardt EG, Schats W, Schmidt MK, Steyerberg EW. Methodological guidance for the evaluation and updating of clinical prediction models: a systematic review. \emph{BMC Med Res Methodol}. 2022;22:316. doi:\nolinkurl{10.1186/s12874-022-01801-8}.
+  \item Blattenberger G, Lad F. Separating the Brier score into calibration and refinement components: a graphical exposition. \emph{Am Stat}. 1985;39(1):26--32.
+  \item Collins GS, Ogundimu EO, Altman DG. Sample size considerations for the external validation of a multivariable prognostic model: a resampling study. \emph{Stat Med}. 2016;35:214--226. doi:\nolinkurl{10.1002/sim.6787}.
+  \item Collins GS, Reitsma JB, Altman DG, Moons KGM. Transparent reporting of a multivariable prediction model for Individual Prognosis or Diagnosis (TRIPOD): the TRIPOD statement. \emph{J Clin Epidemiol}. 2015;68:134--143. doi:\nolinkurl{10.1016/j.jclinepi.2014.11.010}.
+  \item Cook G, Royle KL, Pawlyn C, Hockaday A, Shah V, Kaiser MF, et al. A clinical prediction model for outcome and therapy delivery in transplant-ineligible patients with myeloma (UK Myeloma Research Alliance Risk Profile): a development and validation study. \emph{Lancet Haematol}. 2019;6:e154--e166. doi:\nolinkurl{10.1016/S2352-3026(18)30220-5}.
+  \item Davis SE, Greevy RA Jr, Lasko TA, Walsh CG, Matheny ME. Detection of calibration drift in clinical prediction models to inform model updating. \emph{J Biomed Inform}. 2020;112:103611. doi:\nolinkurl{10.1016/j.jbi.2020.103611}.
+  \item Davis SE, Lasko TA, Chen G, Siew ED, Matheny ME. Calibration drift in regression and machine learning models for acute kidney injury. \emph{J Am Med Inform Assoc}. 2017;24:1052--1061. doi:\nolinkurl{10.1093/jamia/ocx030}.
+  \item De Jong VMT, Rousset RZ, Antonio-Villa NE, Buenen AG, Van Calster B, Bello-Chavolla OY, et al. Clinical prediction models for mortality in patients with covid-19: external validation and individual participant data meta-analysis. \emph{BMJ}. 2022;378:e069881. doi:\nolinkurl{10.1136/bmj-2021-069881}.
+  \item Debray TPA, Collins GS, Riley RD, Snell KIE, Van Calster B, Reitsma JB, et al. Transparent reporting of multivariable prediction models developed or validated using clustered data: TRIPOD-Cluster checklist. \emph{BMJ}. 2023a;380:e071018. doi:\nolinkurl{10.1136/bmj-2022-071018}.
+  \item Debray TPA, Collins GS, Riley RD, Snell KIE, Van Calster B, Reitsma JB, et al. Transparent reporting of multivariable prediction models developed or validated using clustered data (TRIPOD-Cluster): explanation and elaboration. \emph{BMJ}. 2023b;380:e071058. doi:\nolinkurl{10.1136/bmj-2022-071058}.
+  \item Debray TPA, Damen JAAG, Riley RD, Snell K, Reitsma JB, Hooft L, et al. A framework for meta-analysis of prediction model studies with binary and time-to-event outcomes. \emph{Stat Methods Med Res}. 2019;28:2768--2786. doi:\nolinkurl{10.1177/0962280218785504}.
+  \item Debray TPA, Moons KGM, Ahmed I, Koffijberg H, Riley RD. A framework for developing, implementing, and evaluating clinical prediction models in an individual participant data meta-analysis. \emph{Stat Med}. 2013;32:3158--3180. doi:\nolinkurl{10.1002/sim.5732}.
+  \item Fan J, Upadhye S, Worster A. Understanding receiver operating characteristic (ROC) curves. \emph{CJEM}. 2006;8:19--20. doi:\nolinkurl{10.1017/S1481803500013336}.
+  \item Ferraro S, Borille S, Carnevale A, Frusciante E, Bassani N, Panteghini M. Verification of the harmonization of human epididymis protein 4 assays. \emph{Clin Chem Lab Med}. 2016;54:1635--1643. doi:\nolinkurl{10.1515/cclm-2015-1142}.
+  \item Fesmire FM, Brown MD, Espinosa JA, Shih RD, Silvers SM, Wolf SJ, et al. Critical issues in the evaluation and management of adult patients presenting to the emergency department with suspected pulmonary embolism. \emph{Ann Emerg Med}. 2011;57:628--652.e75. doi:\nolinkurl{10.1016/j.annemergmed.2011.01.020}.
+  \item Futoma J, Simons M, Panch T, Doshi-Velez F, Celi LA. The myth of generalisability in clinical research and machine learning in health care. \emph{Lancet Digit Health}. 2020;2:e489--e492. doi:\nolinkurl{10.1016/S2589-7500(20)30186-2}.
+  \item Groenwold RHH. Informative missingness in electronic health record systems: the curse of knowing. \emph{Diagn Progn Res}. 2020;4:8. doi:\nolinkurl{10.1186/s41512-020-00077-0}.
+  \item Gulati G, Upshaw J, Wessler BS, Brazil RJ, Nelson J, van Klaveren D, et al. Generalizability of Cardiovascular Disease Clinical Prediction Models: 158 Independent External Validations of 104 Unique Models. \emph{Circ Cardiovasc Qual Outcomes}. 2022;15:e008487. doi:\nolinkurl{10.1161/CIRCOUTCOMES.121.008487}.
+  \item Hickey GL, Grant SW, Murphy GJ, Bhabra M, Pagano D, McAllister K, et al. Dynamic trends in cardiac surgery: why the logistic EuroSCORE is no longer suitable for contemporary cardiac surgery and implications for future risk models. \emph{Eur J Cardiothorac Surg}. 2013;43:1146--1152. doi:\nolinkurl{10.1093/ejcts/ezs584}.
+  \item Iles S, Hodges AM, Darley JR, Frampton C, Epton M, Beckert LEL, et al. Clinical experience and pre-test probability scores in the diagnosis of pulmonary embolism. \emph{QJM}. 2003;96:211--215. doi:\nolinkurl{10.1093/qjmed/hcg027}.
+  \item Jenkins DA, Martin GP, Sperrin M, Riley RD, Debray TPA, Collins GS, et al. Continual updating and monitoring of clinical prediction models: time for dynamic prediction systems? \emph{Diagn Progn Res}. 2021;5:1. doi:\nolinkurl{10.1186/s41512-020-00090-3}.
+  \item Justice AC, Covinsky KE, Berlin JA. Assessing the generalizability of prognostic information. \emph{Ann Intern Med}. 1999;130:515--524. doi:\nolinkurl{10.7326/0003-4819-130-6-199903160-00016}.
+  \item Keogh RH, White IR. A toolkit for measurement error correction, with a focus on nutritional epidemiology. \emph{Stat Med}. 2014;33(12):2137--2155. doi:\nolinkurl{10.1002/sim.6095}.
+  \item Khudyakov P, Gorfine M, Zucker D, Spiegelman D. The impact of covariate measurement error on risk prediction. \emph{Stat Med}. 2015;34(15):2353--2367. doi:\nolinkurl{10.1002/sim.6498}.
+  \item Kim D, Chung J, Choi J, Succi MD, Conklin J, Figueiro Longo MG, et al. Accurate auto-labeling of chest X-ray images based on quantitative similarity to an explainable AI model. \emph{Nat Commun}. 2022;13:1867. doi:\nolinkurl{10.1038/s41467-022-29437-8}.
+  \item Lenert MC, Matheny ME, Walsh CG. Prognostic models will be victims of their own success, unless... \emph{J Am Med Inform Assoc}. 2019;26:1645--1650. doi:\nolinkurl{10.1093/jamia/ocz145}.
+  \item Lindroth H, Bratzke L, Purvis R, Brown R, Coburn M, Mrkobrada M, et al. Systematic review of prediction models for delirium in the older adult inpatient. \emph{BMJ Open}. 2018;8:e019223. doi:\nolinkurl{10.1136/bmjopen-2017-019223}.
+  \item Luijken K, Groenwold RHH, Van Calster B, Steyerberg EW, van Smeden M. Impact of predictor measurement heterogeneity across settings on the performance of prediction models: A measurement error perspective. \emph{Stat Med}. 2019;38(18):3444--3459. doi:\nolinkurl{10.1002/sim.8183}.
+  \item Luijken K, Wynants L, van Smeden M, Van Calster B, Steyerberg EW, Groenwold RHH. Changing predictor measurement procedures affected the performance of prediction models in clinical examples. \emph{J Clin Epidemiol}. 2020;119:7--18. doi:\nolinkurl{10.1016/j.jclinepi.2019.11.001}.
+  \item Min JH, Lee MW, Park HS, Lee DH, Park HJ, Lim S, et al. Interobserver Variability and Diagnostic Performance of Gadoxetic Acid-enhanced MRI for Predicting Microvascular Invasion in Hepatocellular Carcinoma. \emph{Radiology}. 2020;297:573--581. doi:\nolinkurl{10.1148/radiol.2020201940}.
+  \item Moons KGM, Altman DG, Reitsma JB, Ioannidis JPA, Macaskill P, Steyerberg EW, et al. Transparent Reporting of a multivariable prediction model for Individual Prognosis or Diagnosis (TRIPOD): explanation and elaboration. \emph{Ann Intern Med}. 2015;162:W1--W73. doi:\nolinkurl{10.7326/M14-0698}.
+  \item Nestor B, McDermott MBA, Boag W, Berner G, Naumann T, Hughes MC, et al. Feature robustness in non-stationary health records: caveats to deployable model performance in common clinical machine learning tasks. \emph{Proc Mach Learn Res}. 2019;106:1--23.
+  \item Reynard C, Jenkins D, Martin GP, Kontopantelis E, Body R. Is your clinical prediction model past its sell by date? \emph{Emerg Med J}. 2022;39:956--958. doi:\nolinkurl{10.1136/emermed-2021-212224}.
+  \item Riley RD, Debray TPA, Collins GS, Archer L, Ensor J, van Smeden M, et al. Minimum sample size for external validation of a clinical prediction model with a binary outcome. \emph{Stat Med}. 2021;40:4230--4251. doi:\nolinkurl{10.1002/sim.9025}.
+  \item Riley RD, Ensor J, Snell KIE, Debray TPA, Altman DG, Moons KGM, et al. External validation of clinical prediction models using big datasets from e-health records or IPD meta-analysis: opportunities and challenges. \emph{BMJ}. 2016;353:i3140. doi:\nolinkurl{10.1136/bmj.i3140}.
+  \item Spiegelhalter DJ. Probabilistic prediction in patient management and clinical trials. \emph{Stat Med}. 1986;5(5):421--433. doi:\nolinkurl{10.1002/sim.4780050506}.
+  \item Steyerberg EW, Harrell FE Jr. Prediction models need appropriate internal, internal-external, and external validation. \emph{J Clin Epidemiol}. 2016;69:245--247. doi:\nolinkurl{10.1016/j.jclinepi.2015.04.005}.
+  \item Steyerberg EW, Harrell FE Jr, Borsboom GJJM, Eijkemans MJC, Vergouwe Y, Habbema JDF. Internal validation of predictive models: efficiency of some procedures for logistic regression analysis. \emph{J Clin Epidemiol}. 2001;54:774--781. doi:\nolinkurl{10.1016/S0895-4356(01)00341-9}.
+  \item Steyerberg EW, Nieboer D, Debray TPA, van Houwelingen HC. Assessment of heterogeneity in an individual participant data meta-analysis of prediction models: an overview and illustration. \emph{Stat Med}. 2019b;38:4290--4309. doi:\nolinkurl{10.1002/sim.8296}.
+  \item Steyerberg EW, Wiegers E, Sewalt C, Buki A, Citerio G, De Keyser V, et al. Case-mix, care pathways, and outcomes in patients with traumatic brain injury in CENTER-TBI: a European prospective, multicentre, longitudinal, cohort study. \emph{Lancet Neurol}. 2019a;18:923--934. doi:\nolinkurl{10.1016/S1474-4422(19)30232-7}.
+  \item Stiell IG, Clement CM, O'Connor A, Davies B, Leclair C, Sheehan P, et al. Multicentre prospective validation of use of the Canadian C-Spine Rule by triage nurses in the emergency department. \emph{CMAJ}. 2010;182:1173--1179. doi:\nolinkurl{10.1503/cmaj.091430}.
+  \item Takada T, Nijman S, Denaxas S, Snell KIE, Uijl A, Nguyen TL, et al. Internal-external cross-validation helped to evaluate the generalizability of prediction models in large clustered datasets. \emph{J Clin Epidemiol}. 2021;137:83--91. doi:\nolinkurl{10.1016/j.jclinepi.2021.03.025}.
+  \item Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW. Calibration: the Achilles heel of predictive analytics. \emph{BMC Med}. 2019b;17:230. doi:\nolinkurl{10.1186/s12916-019-1466-7}.
+  \item Van Calster B, Nieboer D, Vergouwe Y, De Cock B, Pencina MJ, Steyerberg EW. A calibration hierarchy for risk models was defined: from utopia to empirical data. \emph{J Clin Epidemiol}. 2016;74:167--176. doi:\nolinkurl{10.1016/j.jclinepi.2015.12.005}.
+  \item Van Calster B, Steyerberg EW, Wynants L, van Smeden M. There is no such thing as a validated prediction model. \emph{BMC Med}. 2023;21:70. doi:\nolinkurl{10.1186/s12916-023-02779-w}.
+  \item Van Calster B, Valentin L, Froyman W, Landolfo C, Ceusters J, Testa AC, et al. Validation of models to diagnose ovarian cancer in patients managed surgically or conservatively: multicentre cohort study. \emph{BMJ}. 2020;370:m2614. doi:\nolinkurl{10.1136/bmj.m2614}.
+  \item Van Calster B, Vickers AJ. Calibration of risk prediction models: impact on decision-analytic performance. \emph{Med Decis Making}. 2015;35:162--169. doi:\nolinkurl{10.1177/0272989X14547233}.
+  \item Van Calster B, Wynants L, Timmerman D, Steyerberg EW, Collins GS. Predictive analytics in health care: how can we know it works? \emph{J Am Med Inform Assoc}. 2019a;26:1651--1654. doi:\nolinkurl{10.1093/jamia/ocz130}.
+  \item Wells PS, Anderson DR, Rodger M, Ginsberg JS, Kearon C, Gent M, et al. Derivation of a simple clinical model to categorize patients probability of pulmonary embolism: increasing the models utility with the SimpliRED D-dimer. \emph{Thromb Haemost}. 2000;83:416--420. doi:\nolinkurl{10.1055/s-0037-1613830}.
+  \item White E. Measurement error in biomarkers: sources, assessment and impact on studies. \emph{IARC Sci Publ}. 2011;163:143--161.
+  \item Whittle R, Peat G, Belcher J, Collins GS, Riley RD. Measurement error and timing of predictor values for multivariable risk prediction models are poorly reported. \emph{J Clin Epidemiol}. 2018;102:38--49. doi:\nolinkurl{10.1016/j.jclinepi.2018.05.008}.
+  \item Wynants L, Kent DM, Timmerman D, Lundquist CM, Van Calster B. Untapped potential of multicenter studies: a review of cardiovascular risk prediction models revealed inappropriate analyses and wide variation in reporting. \emph{Diagn Progn Res}. 2019;3:6. doi:\nolinkurl{10.1186/s41512-019-0046-9}.
+  \item Wynants L, Timmerman D, Bourne T, Van Huffel S, Van Calster B. Screening for data clustering in multicenter studies: the residual intraclass correlation. \emph{BMC Med Res Methodol}. 2013;13:128. doi:\nolinkurl{10.1186/1471-2288-13-128}.
+  \item Wynants L, Vergouwe Y, Van Huffel S, Timmerman D, Van Calster B. Does ignoring clustering in multicenter data influence the performance of prediction models? A simulation study. \emph{Stat Methods Med Res}. 2018;27:1723--1736. doi:\nolinkurl{10.1177/0962280216668555}.
+\end{comprefs}

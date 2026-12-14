@@ -1,0 +1,489 @@
+\compstart{McLernon 等 2023}{生存结局预测模型的性能与临床效用评价：Cox 比例风险模型实用指南}{Assessing Performance and Clinical Usefulness in Prediction Models With Survival Outcomes: Practical Guidance for Cox Proportional Hazards Models}
+
+\begin{supnote}[导读]
+第 23 章用 SMART 研究演示了 Cox 模型的建立与内部验证，对删失数据下的校准、整体性能和决策曲线着墨不多。本文是 STRATOS 倡议两个专题组合作的实用指南，用乳腺癌术后的实例给出完整的评价流程：校准、区分度、整体预测误差和净获益，内部验证与外部验证各怎样做。
+\begin{itemize}
+  \item \textbf{对应主线}：15.2.11 节（生存结局的区分能力）、15.3.6 节（生存预测的校准）、15.1.4 节（整体性能）、第 16 章（净获益）和 23.7 节。
+  \item \textbf{记号与术语}：$\mathit{PI}=X\beta$ 为预后指数，即原书的线性预测子 $\mathit{lp}$。IPCW 是删失概率逆加权。$(1-\mathrm{KM})/\mathrm{AvgP}$ 是固定时间点的 $O/E$ 比：分子为 Kaplan--Meier 估计的事件概率，分母为平均预测风险。
+  \item \textbf{阅读顺序}：先分清“固定时间点”与“整个时间范围”两类指标，再对照原文表 3 看各指标在开发集与验证集上的变化，最后把原文表 4 当作报告时的核对清单。
+\end{itemize}
+\end{supnote}
+
+\compsub{}{引言}
+
+生存结局预测模型有助于临床医生估计患者发生未来结局的风险（即概率）。此处“生存”结局泛指任何预后性或事件发生时间结局，例如死亡、疾病进展或复发。未来事件的风险估计可支持高风险患者的医患共同决策、协助管理患者预期，或在临床试验中按病情严重程度对患者分层（Hemingway 等，2013；Meretoja 等，2017）。
+
+模型开发完成后，通常先针对潜在总体评估性能，即利用开发数据集开展内部验证，常用方法包括交叉验证和自助法（bootstrap）（Steyerberg 和 Harrell，2016）。外部验证则用于评估模型在合理相关总体中的性能，需要借助场景、时间或地点可能不同的独立数据集（Altman 和 Royston，2000；Justice 等，1999）。
+
+二分类结局预测模型（常以 logistic 回归开发）的性能评价已有充分指南（Steyerberg 等，2010；Van Calster 等，2016；Collins 等，2015）。相比之下，生存模型的验证更具挑战性，原因在于存在删失观测——研究期间部分患者的结局尚未确定。例如，在评估 5 年生存率时，部分参与者随访不足 5 年且尚未发生目标事件。此外，预测性能既可在全部观测随访时间范围内评估，也可仅针对固定时间窗终点是否发生事件评估。本文源于国际“强化观察性研究分析思维”（STRATOS）倡议（Sauerbrei 等，2014），在既有生存模型评价方法学文献（Crowson 等，2016；Rahman 等，2017；Royston 和 Altman，2013）基础上，给出评估生存模型区分度、校准与临床效用的实用指南。下文以预测乳腺癌患者 5 年无复发生存的 Cox 模型为例，并说明纳入新预后生物标志物（孕激素受体）后如何评价预测能力与临床决策的改善。
+
+\paragraph{术语表}
+\begin{itemize}
+  \item \textbf{患者（patients）}：亦可称为参与者或个体；本文按乳腺癌案例语境统称“患者”。
+  \item \textbf{事件（event）}：亦可称为结局或失效；本案例中指乳腺癌复发或死亡。
+  \item \textbf{删失（censoring）}：本文仅指右删失，包括患者达到随访终点（或预测时间窗终点）仍存活的行政删失，以及患者在预测时间窗结束前因失访等原因导致事件状态未知的情形。
+  \item \textbf{风险估计（risk estimates）}：由所开发模型估计的在某一特定时间点或多个时间点前发生目标事件的概率；必须在新患者中评估这些风险估计的性能。
+  \item \textbf{表观验证（apparent validation）}：在开发模型所用的同一数据集（本案例为 Rotterdam 乳腺癌数据集）上评估模型性能。表观验证结果通常偏乐观，即使针对同一总体的新个体，也属于有偏估计。
+  \item \textbf{内部验证（internal validation）}：针对模型开发所源自的同一潜在总体评估性能，用于校正表观验证中的乐观度。
+  \item \textbf{乐观度（optimism）}：表观性能与潜在总体中真实性能之差。
+  \item \textbf{外部验证（external validation）}：在与开发人群不同的患者中评估模型性能；这些患者可能来自不同地区、不同时期，或处于更早/更晚的疾病分期。外部验证是检验模型普适性的必要环节。
+\end{itemize}
+
+\compsub{}{方法与案例研究}
+
+\paragraph{概述}
+验证预测模型需考察四个维度：校准（预测风险与观测结局频率的符合程度）、区分度（模型区分发生结局与未发生结局患者的能力）、整体性能（同时涵盖区分度与校准）以及临床效用。下文先讨论生存模型评价的三项关键问题，再结合乳腺癌案例介绍 Cox 比例风险模型的预测、验证指标计算与临床效用评价。
+
+\paragraph{验证生存模型时的三项关键问题}
+与二分类模型相比，生存模型的验证存在三项核心差异。第一，须依据临床实际应用确定预测时间窗，外部验证数据集的随访时长必须足以覆盖该疾病特异的时间窗（Stocken 等，2008）。
+
+第二，须明确评价对象是仅关注固定时间点（时间窗终点），还是覆盖时间窗内的全部随访时间范围。本案例以入组后 5 年为上限。固定时间点方法评价模型预测事件在时间窗终点之前或之后发生的能力；但在许多临床情景中，不仅患者 5 年时是否死亡很关键，其存活 1 年还是 4 年同样重要。本文对两种情景均给出评价指标。
+
+第三，Cox 比例风险模型是分析生存数据的标准方法（Mallett 等，2010）。由 Cox 模型生成个体预测时，需要基线生存函数 $S_0(t)$ 以及个体相对基线的偏离量 $Xb$。基线生存函数指所有预测因子取均值或取 0（分类预测因子取参照类别）时，在整个研究随访期内的预测生存概率分布。不同统计软件对基线生存的默认定义不同，使用前须核实；本案例采用预测因子取 0 作为基线。$S_0(t)$ 曲线类似于线性回归或 logistic 回归中的截距项。其余个体相对基线风险的偏离由各回归系数估计值 $b$ 与对应预测因子取值 $X$ 的乘积之和给出，即\term{预后指数}{prognostic index, PI}（$Xb$），随后将 $\mathit{PI}$ 与 $S_0(t)$ 代入生存函数公式计算个体生存概率。在外部数据集中开展完整验证，必须同时获取开发模型的回归系数 $b$ 与基线危险率函数；然而许多已发表研究并未报告基线危险率函数（Royston 和 Altman，2013），原因之一在于统计软件常将其设为可选输出。完整验证意味着所有风险估计均直接来自既有模型，而非在外部数据上以任何形式重拟合模型。
+
+\paragraph{案例研究说明}
+开发队列来自荷兰 Rotterdam 于 1978--1993 年接受原发乳腺癌手术的患者（随访至 2007 年），排除不符合条件者后共纳入 2982 例（Foekens 等，2000；Sauerbrei 等，2007）。结局为无复发生存，定义为从初次手术至复发或死亡的时间。最长随访时间为 19.3 年，累计发生 1713 起事件，采用反向 Kaplan--Meier 法估计的中位潜在随访时间为 9.3 年（Schemper 和 Smith，1996）。在 5 年随访期内，2982 例患者中有 1275 例复发或死亡，126 例删失。外部验证队列为德国乳腺癌研究组（German Breast Cancer Study Group）的 686 例淋巴结阳性原发乳腺癌患者（Schumacher 等，1994），5 年内共发生 285 起复发或死亡事件，280 例在 5 年前删失。鉴于 5 年无复发生存是临床关键里程碑，本文选取 5 年作为预测时间窗；开发队列与验证队列的中位生存时间分别约为 6.7 年和 4.9 年。外部验证集包含与开发集相同的预测因子，这是外部验证的必要前提。两队列病例构成存在明显差异（原文表 1）：Rotterdam 开发队列与德国验证队列中，肿瘤大小 $\le 20\text{ mm}$、$21\text{--}50\text{ mm}$ 和 $>50\text{ mm}$ 者分别占 46.5\%、43.3\%、10.2\% 与 26.2\%、66.0\%、7.7\%；中位阳性淋巴结数（IQR）分别为 1（0--4）枚与 3（1--7）枚；肿瘤 3 级比例分别为 73.4\% 与 23.5\%；中位年龄（IQR）分别为 54（45--65）岁与 53（46--61）岁；中位孕激素受体（PGR）水平（IQR）分别为 41（4--198）$\text{fmol/mg}$ 与 33（7--132）$\text{fmol/mg}$。
+
+\paragraph{案例研究中的模型开发}
+参考 Nottingham 预后指数（Haybittle 等，1982），本文在 Rotterdam 开发集中以 Cox 回归拟合无复发生存模型，纳入 3 个预测因子：阳性淋巴结数、肿瘤大小（$\le 20\text{ mm}$、$21\text{--}50\text{ mm}$、$>50\text{ mm}$）和病理分级（1--2 级或 3 级）。尽管对连续变量分类通常不是好做法（Royston 等，2006），但 Rotterdam 数据集中未提供连续型肿瘤大小。阳性淋巴结数采用含 3 个结点的限制性立方样条（RCS）拟合，以处理其与生存之间潜在的非线性关系。鉴于关注 5 年风险，本文在 5 年处施加行政删失，即将最长随访时间截断至 5 年。Cox 模型假定各预测因子在不同水平下的危险率在随访期间成比例；虽然 Grambsch--Therneau 全局检验提示存在一定非比例风险证据（$P = 0.001$），但绘制各预测因子时变系数随时间变化的图形后显示非比例程度较弱，故略去这一轻微偏离（Therneau 和 Grambsch，2000；Harrell，2015；Steyerberg，2019）。
+
+依据原文表 2（不含 PGR 的模型中，肿瘤 $21\text{--}50\text{ mm}$ 与 $>50\text{ mm}$ 相对 $\le 20\text{ mm}$ 的危险率比［HR］分别为 1.41［95\% CI 1.24--1.60］与 1.77［1.48--2.13］，肿瘤 3 级相对 1--2 级的 HR 为 1.44［1.25--1.65］，淋巴结数第 25 百分位数［0 枚］相对第 75 百分位数［4 枚］的四分位距 HR 为 0.42［0.36--0.48］），不含 PGR 模型的预后指数为：
+\begin{align*}
+  \mathit{PI} &= 0.342 \times \mathbf{1}(\text{肿瘤大小 } 21\text{--}50\text{ mm}) + 0.574 \times \mathbf{1}(\text{肿瘤大小} > 50\text{ mm}) \\
+              &\quad + 0.304 \times \mathrm{nodes} - 0.811 \times \mathrm{nodes1} + 0.362 \times \mathbf{1}(\text{分级} = 3),
+\end{align*}
+其中 $\mathrm{nodes1}$ 为淋巴结数的限制性立方样条项：
+\[
+  \mathrm{nodes1} = \max\left(\frac{\mathrm{nodes}}{4.33},\, 0\right)^3 + \frac{\max\left(\frac{\mathrm{nodes} - 9}{4.33},\, 0\right)^3 - 9 \times \max\left(\frac{\mathrm{nodes} - 1}{4.33},\, 0\right)^3}{8}.
+\]
+由此可得 5 年事件风险：
+\[
+  1 - S(5;\,\mathit{PI}) = 1 - S(5)^{\exp(\mathit{PI})} = 1 - 0.804^{\exp(\mathit{PI})}.
+\]
+5 年基线生存概率 0.804 对应三个预测因子均取参照类别（$\mathit{PI} = 0$，$\exp(\mathit{PI}) = 1$）的情形。因此，一名肿瘤 $\le 20\text{ mm}$、无淋巴结转移且分级低于 3 级的女性，其 5 年内复发或死亡的估计风险为 $(1 - 0.804) \times 100\% = 19.6\%$。
+
+纳入 PGR（同样采用 3 结点限制性立方样条）后的扩展模型中，肿瘤 $21\text{--}50\text{ mm}$、$>50\text{ mm}$、淋巴结数（0 枚 vs.\ 4 枚）、肿瘤 3 级与 PGR 水平（第 25 百分位数 $4\text{ fmol/mg}$ vs.\ 第 75 百分位数 $198\text{ fmol/mg}$）的 HR（95\% CI）分别为 1.38（1.21--1.57）、1.74（1.45--2.09）、0.41（0.36--0.48）、1.36（1.18--1.56）与 1.46（1.27--1.68），其预后指数与 5 年生存概率为：
+\begin{align*}
+  \mathit{PI} &= 0.320 \times \mathbf{1}(\text{肿瘤大小 } 21\text{--}50\text{ mm}) + 0.554 \times \mathbf{1}(\text{肿瘤大小} > 50\text{ mm}) \\
+              &\quad + 0.305 \times \mathrm{nodes} - 0.820 \times \mathrm{nodes1} + 0.305 \times \mathbf{1}(\text{分级} = 3) - 0.003 \times \mathrm{PGR} + 0.013 \times \mathrm{PGR1},
+\end{align*}
+其中
+\[
+  \mathrm{PGR1} = \max\left(\frac{\mathrm{PGR}}{61.81},\, 0\right)^3 + \frac{41 \times \max\left(\frac{\mathrm{PGR} - 486}{61.81},\, 0\right)^3 - 486 \times \max\left(\frac{\mathrm{PGR} - 41}{61.81},\, 0\right)^3}{445},
+\]
+5 年生存概率为 $S(5) = 0.761^{\exp(\mathit{PI})}$，5 年基线生存估计值为 0.761。
+
+\paragraph{性能评价框架与验证场景}
+开发或验证预后模型的研究者应遵循 TRIPOD 报告规范（Collins 等，2015；Moons 等，2015）。由于表观验证往往偏乐观，必须开展内部验证，常用方法为自助法：从开发数据中有放回随机抽样（例如 500 次），在每个自助样本中重复开发模型，计算自助样本性能与原始样本测试性能之差的均值，以此估计原模型的乐观度（Harrell，2015；Steyerberg，2019）。由于模型的最终目的是用于可能来自略有不同场景的新患者，外部验证同样重要（Altman 和 Royston，2000）。
+
+验证生存风险预测模型主要有两类研究场景。第一类为开发新模型的研究者：至少应通过交叉验证或自助法完成内部验证；若拥有多家医院的数据，可按医院逐一留出开展内部--外部验证（Steyerberg 和 Harrell，2016），以估计地理可迁移性（Justice 等，1999）。第二类为对既有预测模型开展外部验证的研究者：此时必须掌握原模型的完整设定；若原研究报告了目标时间点的基线风险，即可评估固定时间点校准；若提供了完整基线危险率函数或各时间点的预测生存曲线，则可在全部时间范围内评估性能（Royston 和 Altman，2013）。本案例中不含与含 PGR 模型在开发集和外部验证集上的各项性能指标汇总见原文表 3。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 3}\quad 乳腺癌模型（不含与含 PGR）在开发集（$n = 2982$）与验证集（$n = 686$）中 5 年结局的预测性能}
+{\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllllll}
+\toprule
+\multirow{2}{*}{性能指标} & \multicolumn{2}{c}{表观验证} & \multicolumn{2}{c}{内部验证：乐观度校正性能} & \multicolumn{2}{c}{外部验证} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & 不含 PGR & 含 PGR & 不含 PGR & 含 PGR & 不含 PGR & 含 PGR \\
+\midrule
+\multicolumn{7}{l}{\textbf{校准}} \\
+\quad 时间范围 & & & & & & \\
+\qquad 均值校准（$O/E$） & 1 & 1 & 0.998 & 0.997 & \makecell[l]{$O = 285$；$E = 280.4$\\1.02（0.91--1.14）} & \makecell[l]{$O = 285$；$E = 288.8$\\0.99（0.88--1.11）} \\
+\qquad 弱校准（斜率） & 1 & 1 & 0.989 & 0.989 & 1.03（0.80--1.27） & 1.11（0.89--1.33） \\
+\quad 固定时间点 & & & & & & \\
+\qquad 均值校准（$[1 - \mathrm{KM}]/\mathrm{AvgP}$） & 1 & 1 & 0.996 & 0.996 & \makecell[l]{$1 - \mathrm{KM} = 0.51$；$\mathrm{AvgP} = 0.50$\\1.02（0.91--1.14）$^*$} & \makecell[l]{$1 - \mathrm{KM} = 0.51$；$\mathrm{AvgP} = 0.51$\\0.99（0.89--1.12）$^*$} \\
+\qquad 弱校准（斜率） & 1 & 1 & 0.989 & 0.986 & 1.06（0.82--1.30） & 1.14（0.92--1.37） \\
+\qquad ICI & NA & NA & NA & NA & 0.030（0.015--0.064）$^\dagger$ & 0.025（0.011--0.061）$^\dagger$ \\
+\qquad E50 & NA & NA & NA & NA & 0.026（0.009--0.066）$^\dagger$ & 0.023（0.007--0.063）$^\dagger$ \\
+\qquad E90 & NA & NA & NA & NA & 0.075（0.030--0.140）$^\dagger$ & 0.053（0.020--0.113）$^\dagger$ \\
+\multicolumn{7}{l}{\textbf{区分度}} \\
+\quad 时间范围 & & & & & & \\
+\qquad Harrell $c$ 统计量 & 0.682（0.667--0.697） & 0.689（0.674--0.704） & 0.681 & 0.687 & 0.652（0.620--0.685） & 0.675（0.643--0.706） \\
+\qquad Uno $c$ 统计量 & 0.682（0.667--0.697） & 0.688（0.673--0.703） & 0.681 & 0.686 & 0.634（0.595--0.676） & 0.657（0.617--0.697） \\
+\quad 固定时间点 & & & & & & \\
+\qquad AUROC（IPCW） & 0.721（0.702--0.741） & 0.727（0.708--0.747） & 0.720 & 0.725 & 0.678（0.619--0.737） & 0.704（0.648--0.761） \\
+\multicolumn{7}{l}{\textbf{整体性能}} \\
+\quad Brier 分数 & 0.207（0.201--0.213）$^\dagger$ & 0.206（0.199--0.212）$^\dagger$ & 0.208 & 0.207 & 0.225（0.210--0.242）$^\dagger$ & 0.217（0.204--0.235）$^\dagger$ \\
+\quad 尺度化 Brier 分数（\%） & 15.5（12.9--18.2）$^\dagger$ & 16.1（13.4--18.8）$^\dagger$ & 15.2 & 15.7 & 10.1（2.9--16.0）$^\dagger$ & 13.1（5.9--18.5）$^\dagger$ \\
+\multicolumn{7}{l}{\textbf{临床效用}} \\
+\quad \makecell[l]{23\% 阈值下模型净获益与\\全部治疗净获益之差} & $0.267 - 0.262 = 0.005$ & $0.273 - 0.262 = 0.010$ & NA & NA & $0.362 - 0.362 = 0$ & $0.359 - 0.362 = -0.002$ \\
+\bottomrule
+\end{tabular}}}
+
+\smallskip
+{\footnotesize 注：AUROC = ROC 曲线下面积；AvgP = 5 年平均预测风险；$E$ = 5 年内期望事件数；E50 = 观测概率与预测概率绝对差的中位数；E90 = 观测概率与预测概率绝对差的第 90 百分位数；ICI = 积分校准指数；IPCW = 逆概率删失加权；KM = 原文表注作 5 年事件率的 Kaplan--Meier 估计（表格中 $1 - \mathrm{KM}$ 为观测事件率）；NA = 不适用；$O$ = 5 年内观测事件数；PGR = 孕激素受体（原文表注作孕激素）。\\
+$^*$ 固定时间点均值校准的 95\% CI 按原文公式 $(\mathrm{KM}/\mathrm{AvgP}) \times \exp(\pm 1.96 \times \sqrt{1/285})$ 计算（此处 $\mathrm{KM}$ 应为 $1-\mathrm{KM}$，即观测事件率）。\\
+$^\dagger$ 整体性能与校准指标的 95\% CI 通过 500 次有放回非参数自助法计算，取第 2.5 与第 97.5 百分位数作为下限和上限。}
+\end{table}
+
+\compsub{}{校准}
+
+校准衡量模型预测值与目标人群中实际结局频率之间的符合程度（Van Calster 等，2016；Crowson 等，2016），是外部验证的核心环节：需将开发集得到的 Cox 模型直接应用于验证集（Steyerberg 和 Harrell，2016；Van Calster 等，2019）。在目标时间点 $t$ 之前发生删失的患者会带来困难，因为其时间点 $t$ 的真实结局未知。针对固定时间点校准，可插补 $t$ 前删失患者的结局，或采用加权法处理；针对时间范围校准，则评估直至时间 $t$ 的预测风险，理想情况下需获取截至 $t$ 的全部（至少多个）时间点上的基线风险。下文沿用 Van Calster 等（2016）的四级校准层次框架，依次介绍严格程度递增的固定时间点校准检验。
+
+\paragraph{第 1 级：均值校准}
+均值校准（即整体校准）衡量外部验证数据集中预测与观测事件比例的整体一致度，用于识别系统性低估或高估。固定时间点均值校准为观测事件比例\footnote{译注：原文误作“观测生存比例”。}与平均预测风险之比。在外部验证集中，5 年发生事件的 Kaplan--Meier 估计值为 51\%，平均预测风险为 50\%，二者之比为 $0.51 / 0.50 = 1.02$（95\% CI 0.91--1.14，见原文表 3）。若该比值接近 1 且置信区间较窄，则表明均值校准令人满意（Pfeiffer 等，2013；Riley 等，2022）。
+
+\paragraph{第 2 级：弱校准}
+均值校准良好并不意味着观测结局与预测风险在整个风险谱上都一致。更严格的弱校准通过两个参数比较观测结局比例与预测概率：完美的弱校准要求均值校准（观测-期望比）等于 1，且观测结局对预测风险拟合直线的校准斜率也等于 1。当校准斜率小于 1 时，低预测风险偏低而高预测风险偏高（预测过于极端）；当校准斜率大于 1 时，低预测风险偏高而高预测风险偏低（Van Calster 等，2019）。
+
+对固定时间点评估弱校准时，在 5 年行政删失后的外部数据上拟合一个\term{二次 Cox 模型}{secondary Cox model}，以开发模型的预后指数 $\mathit{PI}$ 作为唯一协变量。该二次模型中 $\mathit{PI}$ 的回归系数即为校准斜率。本案例 5 年风险的校准斜率为 1.06（95\% CI 0.82--1.30），提示弱校准良好。
+
+\paragraph{第 3 级：中等校准}
+中等校准（亦称\term{局部校准}{calibration-in-the-small}）关注在具有相同预测风险的患者中，观测结局率是否等于预测风险（Steyerberg 等，2010）。与仅用直线汇总对数危险率的弱校准不同，中等校准通过绘制平滑校准曲线来评估：具体步骤为（1）用开发模型计算外部验证集中每名患者的 5 年预测风险 $\hat p$；（2）对 $\hat p$ 取互补双对数变换 $\log\{-\log(1-\hat p)\}$，使之与生存结局的关系更接近线性，从而减少限制性立方样条所需的结点数；（3）将该变换量以限制性立方样条形式纳入外部数据的二次 Cox 模型，所得 5 年预测风险即可作为含删失数据的观测事件率代理值，与原模型预测风险作图比较（Austin 等，2020）。本案例的外部验证平滑校准曲线紧贴 $45^\circ$ 理想校准参考线，且 95\% 置信带全程覆盖参考线，提示校准良好。图形评估还可辅以积分校准指数（ICI）、观测与预测概率绝对差的中位数（E50）及第 90 百分位数（E90）等汇总指标（Austin 等，2020；见原文表 3，不含 PGR 模型分别为 0.030、0.026 和 0.075）。
+
+\paragraph{第 4 级：强校准}
+强校准要求对验证数据中每一种预测因子取值组合，模型预测风险均与观测事件率一致。受限于样本量及连续预测因子的存在，强校准带有理想化色彩，实践中几乎无法检验（Van Calster 等，2016）。
+
+\compsub{}{区分度}
+
+区分度衡量模型预测值将高风险患者与低风险患者分开的能力：发生事件更早的患者应当获得更高的预测风险。核心指标为一致性统计量（$c$ 统计量）。在 Cox 模型中，估计 $c$ 统计量无需基线危险率函数。依据评价视角不同，$c$ 统计量分为固定时间点与时间范围两类变体。
+
+\paragraph{固定时间点区分度}
+固定时间点区分度定义为：随机抽取一名在时间 $t$ 前发生事件的患者和一名在时间 $t$ 时仍无事件的患者，前者估计风险高于后者的概率。对应的 $c$ 统计量即固定时间点 ROC 曲线下面积（AUROC），与二分类结局指标类似，且不考虑时间 $t$ 之前各事件发生的先后顺序。然而，在 5 年前删失的验证集患者中，模型可给出 5 年估计风险，但实际 5 年结局未知。Uno 等（2007）提出采用\term{逆概率删失加权}{inverse probability of censoring weighting, IPCW}，将删失个体的权重重新分配给随访时间更长的患者；亦有其他估计方法可供选择（Blanche 等，2013）。
+
+本案例中，以 IPCW 计算的 5 年风险 AUROC 在开发集表观验证为 0.72（95\% CI 0.70--0.74；精确值 0.721），经 500 次自助重抽样内部验证几乎无乐观度（0.720），外部验证略有下降，为 0.68（95\% CI 0.62--0.74；精确值 0.678，见原文表 3）。这意味着随机选取一名 5 年内发生事件者与一名 5 年无事件者，前者获得更高预测风险的概率为 68\%。
+
+\paragraph{时间范围区分度}
+时间范围区分度定义为：随机抽取两名患者，生存时间较长者获得更好预测生存（即更低事件风险）的概率（Harrell 等，1984）。采用删失加权的 Uno $c$ 统计量（Uno 等，2011）评价 5 年内复发或死亡，表观验证为 0.68（95\% CI 0.67--0.70；精确值 0.682），内部验证为 0.68（精确值 0.681），外部验证为 0.63（95\% CI 0.60--0.68；精确值 0.634，见原文表 3）。衡量整体性能的 Brier 分数及尺度化 Brier 分数同样列于原文表 3（外部验证分别为 0.225 与 10.1\%）。
+
+\compsub{}{临床效用}
+
+区分度与校准均属统计指标，仅凭二者不足以判断模型是否具有临床效用、能否改善临床决策，例如筛选高风险患者接受额外治疗（Localio 和 Goodman，2012；Van Calster 等，2018；Vickers 等，2008；Vickers 和 Elkin，2006；Kerr 等，2016）。
+
+例如，临床上可考虑对 5 年复发或死亡风险超过 20\% 的乳腺癌患者提供辅助化疗。5 年内会发生复发或死亡且预测风险 $\ge 20\%$ 的患者从治疗中获益，属于真阳性（TP）；5 年内不会发生事件但预测风险 $\ge 20\%$ 的患者则承受了不必要治疗的危害，属于假阳性（FP）。风险阈值的设定取决于临床情境：若不必要治疗（假阳性决策）的危害较小，可接受较多患者接受治疗，宜设较低阈值；若过度治疗危害较大（如化疗毒性），则应设较高阈值。风险阈值的比值等于危害/获益比 $w$：在 20\% 阈值下，$w = 20\% : 80\% = 1 : 4 = 0.25$。选定阈值后，净获益定义为真阳性与加权假阳性之差（Vickers 和 Elkin，2006）：
+\[
+  \text{净获益} = \frac{\mathrm{TP} - w \times \mathrm{FP}}{N},
+\]
+其中 $w$ 为危害/获益比，$N$ 为患者总数。在含删失的生存数据中，净获益可在任意选定时间窗处计算（Vickers 等，2008）。
+
+由于不同决策者与临床情境对治疗获益和危害的权衡不同，仅评估单一阈值往往过于局限，应在临床可接受的合理阈值范围内计算净获益，并绘成决策曲线（Vickers 等，2016）。借此可将不同预测模型与两种默认策略——“全部治疗”和“全部不治疗”——直接比较（Kerr 等，2016；Vickers 等，2019）。
+
+依据前期研究（Karapanagiotis 等，2018），本案例针对辅助化疗决策重点考察 14\%--23\% 的阈值区间。在开发集中，23\% 阈值（$w = 23/77$）下原模型得到 41.2\% 的真阳性（1229/2982）和 48.5\% 的假阳性（1446/2982），净获益为 0.27（精确值 0.267）。这表示每 100 例患者在扣除假阳性惩罚后净得 27 例真阳性，相当于在 23\% 阈值下取得 27 例真阳性且无一例假阳性。该净获益仅略高于“全部治疗”策略（0.262，差值 0.005）；模型净获益高于所有默认策略，才表明其能为临床决策带来附加价值。开发集决策曲线显示，在 14\% 阈值下无论是否纳入 PGR 均不优于全部治疗，而从 16\% 阈值起含 PGR 模型开始优于全部治疗及原模型。然而在外部验证集中，原模型与含 PGR 模型在整个 14\%--23\% 可接受阈值范围内均未取得高于全部治疗策略的净获益（23\% 阈值下分别为 0.362 与 0.359，相对全部治疗 0.362 之差为 0 与 $-0.002$）。由此可知，在此外部验证情境下，该模型并不适用于支持辅助化疗决策。
+
+\compsub{}{加入新标志物的模型扩展}
+
+当代医学研究普遍关注新增生物标志物（分子、遗传或影像标志物）能否提升既有预测模型的性能（Steyerberg 等，2012）。在独立数据集上开展外部验证是比较纳入与未纳入新标志物模型的最佳途径。
+
+本案例将初次手术时测定的孕激素受体（PGR）加入原 Cox 模型（见原文表 3）。外部验证结果显示：固定时间点区分度（IPCW AUROC）由 0.678 升至 0.704（增幅 0.026），时间范围区分度（Uno $c$ 统计量）由 0.634 升至 0.657（增幅 0.023），尺度化 Brier 分数由 10.1\% 升至 13.1\%，但在 23\% 风险阈值下净获益并未改善（由 0.362 变为 0.359，相对全部治疗的差值为 $-0.002$）。全部统计分析在 SAS 9.4 与 R 4.1.2 中完成，配套代码公开于 \code{https://github.com/danielegiardiello/Prediction\_performance\_survival}。
+
+\compsub{}{讨论与建议}
+
+本文系统阐述了 Cox 比例风险模型在开发与验证阶段的统计性能与临床效用评价方法，并明确区分了特定时间点（如 5 年生存）与全部随访时间范围两类视角。由于临床医生与患者通常关注给定时期内的预后，特定时间点预测在实践中尤为常见。文中介绍的区分度与固定时间点校准方法亦可直接推广至参数生存模型（如 Weibull 模型）或更灵活的生存建模方法（Ng 等，2018；Perera 和 Dwivedi，2020；Gardiner，2018；Royston 等，2004）。
+
+在乳腺癌案例中，内部验证显示所有指标的乐观度均极小，这归因于样本量相对预测因子数量十分充足（Harrell 等，1996）。外部验证性能略有下降符合预期，既反映预后效应的轻微差异，也源于病例构成与删失分布的不同（van Klaveren 等，2016）。本文未展开讨论预测因子缺失问题——生存分析中的缺失值处理比二分类结局更为复杂（Keogh 和 Morris，2018）。应避免剔除含缺失值的患者，也不要把缺失指示变量纳入模型（Carroll 等，2020），多重插补通常是较为恰当的策略（Sterne 等，2009）。
+
+删失是生存模型性能评价的核心难点。若删失仅来自时间窗终点（行政删失），非信息性删失假定通常较为合理；但若存在失访，删失可能依赖于模型预测因子或其他患者特征。此时宜采用逆概率删失加权，或可处理协变量依赖删失的伪观测等扩展方法（Overgaard 等，2019；Binder 等，2014）。
+
+\paragraph{实用建议}
+最核心的报告建议是：模型开发研究必须同时报告多个（理想情况下全部）时间点的基线风险以及回归系数或危险率比，以便他人在外部数据集中开展规范的校准评价（原文表 4）。校准方面推荐绘制平滑校准曲线评估中等校准；若模型用于支持临床决策，应借助决策曲线分析报告净获益（Vickers 等，2016）。区分度与校准固然必要，但不足以确立临床效用：即便模型区分度很高，决策阈值也可能落在模型预测风险范围之外；此外，校准不良的模型还会拉低净获益并导致更差的临床决策（Van Calster 和 Vickers，2015）。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 4}\quad 生存结局预测模型性能评价与报告建议}
+{\small
+\begin{tabular}{p{2.8cm}p{11.6cm}}
+\toprule
+类别 & 建议内容 \\
+\midrule
+性能评价 & 若研究者仅关注模型在单个或多个特定时间点的性能，推荐采用固定时间点方法；若关注全部时间点上的整体表现，推荐采用时间范围方法。为使评价更完整，也可同时报告两类指标。\\
+ & 外部数据集中评估校准时，中等校准（含平滑校准曲线）不可或缺，并辅以均值校准与弱校准汇总指标。\\
+ & 区分度评价中，固定时间点（Uno 等，2007）与时间范围（Uno 等，2011）均可采用 Uno 等的删失加权方法。\\
+ & 整体性能推荐报告尺度化 Brier 分数，其含义类似于 $R^2$ 类指标。\\
+\midrule
+临床效用 & 若预测模型用于支持临床决策，建议开展决策曲线分析，在临床合理的阈值范围内评估净获益。\\
+\midrule
+新增标志物的增量价值 & 纳入新标志物后，应报告区分度与尺度化 Brier 分数的改善幅度，比较校准曲线，并在临床阈值范围内对比净获益变化。\\
+\midrule
+论文发表与报告 & 报告模型开发结果时，必须给出基线风险，理想情况下提供包含完整基线危险率函数的数据链接，以便他人按特定时间点或时间范围开展验证；同时报告模型回归系数或危险率比。基线风险与回归系数是独立外部验证缺一不可的要素。\\
+ & 遵循 TRIPOD 清单透明报告预测模型的开发与验证过程。\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{局限与进一步研究}
+本文未涵盖解释变异或需获益例数（Liu 等，2019）等其他性能与临床效用指标，在特定情境下它们同样具有价值。未来方法学工作应重点面向生存模型的扩展情形，例如竞争风险（Schoop 等，2011；Wolbers 等，2009；van Geloven 等，2022）与动态预测（Bansal 和 Heagerty，2019；Rizopoulos 等，2017）。在多中心预后建模中，还可能涉及中心特异的基线生存曲线，以及在个体患者数据 meta 分析中量化研究间异质性（Steyerberg 等，2019）。总之，遵循本文与 TRIPOD 建议，完整报告区分度、校准、整体性能及决策曲线净获益，有助于读者与应用研究者准确评估生存预测模型的真实价值。
+
+\compsub{}{参考文献}
+\begin{comprefs}
+  \item Altman DG, Royston P. What do we mean by validating a prognostic model. Stat Med. 2000;19:453-73.
+  \item Austin PC, Harrell FE Jr, van Klaveren D. Graphical calibration curves and the integrated calibration index (ICI) for survival models. Stat Med. 2020;39:2714-2742. doi:\nolinkurl{10.1002/sim.8570}
+  \item Bansal A, Heagerty PJ. A comparison of landmark methods and time-dependent ROC methods to evaluate the time-varying performance of prognostic markers for survival outcomes. Diagn Progn Res. 2019;3:14. doi:\nolinkurl{10.1186/s41512-019-0057-6}
+  \item Binder N, Gerds TA, Andersen PK. Pseudo-observations for competing risks with covariate dependent censoring. Lifetime Data Anal. 2014;20:303-15. doi:\nolinkurl{10.1007/s10985-013-9247-7}
+  \item Blanche P, Dartigues JF, Jacqmin-Gadda H. Review and comparison of ROC curve estimators for a time-dependent outcome with marker-dependent censoring. Biom J. 2013;55:687-704. doi:\nolinkurl{10.1002/bimj.201200045}
+  \item Carroll OU, Morris TP, Keogh RH. How are missing data in covariates handled in observational time-to-event studies in oncology? A systematic review. BMC Med Res Methodol. 2020;20:134. doi:\nolinkurl{10.1186/s12874-020-01018-7}
+  \item Collins GS, Reitsma JB, Altman DG, et al. Transparent Reporting of a multivariable prediction model for Individual Prognosis or Diagnosis (TRIPOD): the TRIPOD statement. Ann Intern Med. 2015;162:55-63. doi:\nolinkurl{10.7326/M14-0697}
+  \item Crowson CS, Atkinson EJ, Therneau TM. Assessing calibration of prognostic risk scores. Stat Methods Med Res. 2016;25:1692-706. doi:\nolinkurl{10.1177/0962280213497434}
+  \item Foekens JA, Peters HA, Look MP, et al. The urokinase system of plasminogen activation and prognosis in 2780 breast cancer patients. Cancer Res. 2000;60:636-43.
+  \item Gardiner JC. Evaluating the accuracy of clinical prediction models for binary and survival outcomes. In: Proceedings of the SAS Global Forum 2018. SAS Institute; 2018.
+  \item Harrell FE Jr. Regression Modeling Strategies: With Applications to Linear Models, Logistic and Ordinal Regression, and Survival Analysis. 2nd ed. Springer; 2015.
+  \item Harrell FE Jr, Lee KL, Califf RM, et al. Regression modelling strategies for improved prognostic prediction. Stat Med. 1984;3:143-52.
+  \item Harrell FE Jr, Lee KL, Mark DB. Multivariable prognostic models: issues in developing models, evaluating assumptions and adequacy, and measuring and reducing errors. Stat Med. 1996;15:361-87.
+  \item Haybittle JL, Blamey RW, Elston CW, et al. A prognostic index in primary breast cancer. Br J Cancer. 1982;45:361-6.
+  \item Hemingway H, Croft P, Perel P, et al; PROGRESS Group. Prognosis research strategy (PROGRESS) 1: a framework for researching clinical outcomes. BMJ. 2013;346:e5595. doi:\nolinkurl{10.1136/bmj.e5595}
+  \item Justice AC, Covinsky KE, Berlin JA. Assessing the generalizability of prognostic information. Ann Intern Med. 1999;130:515-24.
+  \item Karapanagiotis S, Pharoah PDP, Jackson CH, et al. Development and external validation of prediction models for 10-year survival of invasive breast cancer. Comparison with PREDICT and CancerMath. Clin Cancer Res. 2018;24:2110-2115. doi:\nolinkurl{10.1158/1078-0432.CCR-17-3542}
+  \item Keogh RH, Morris TP. Multiple imputation in Cox regression when there are time-varying effects of covariates. Stat Med. 2018;37:3661-3678. doi:\nolinkurl{10.1002/sim.7842}
+  \item Kerr KF, Brown MD, Zhu K, et al. Assessing the clinical impact of risk prediction models with decision curves: guidance for correct interpretation and appropriate use. J Clin Oncol. 2016;34:2534-40. doi:\nolinkurl{10.1200/JCO.2015.65.5654}
+  \item Liu VX, Bates DW, Wiens J, et al. The number needed to benefit: estimating the value of predictive analytics in healthcare. J Am Med Inform Assoc. 2019;26:1655-1659. doi:\nolinkurl{10.1093/jamia/ocz088}
+  \item Localio AR, Goodman S. Beyond the usual prediction accuracy metrics: reporting results for clinical decision making. Ann Intern Med. 2012;157:294-5. doi:\nolinkurl{10.7326/0003-4819-157-4-201208210-00014}
+  \item Mallett S, Royston P, Dutton S, et al. Reporting methods in studies developing prognostic models in cancer: a review. BMC Med. 2010;8:20. doi:\nolinkurl{10.1186/1741-7015-8-20}
+  \item Meretoja TJ, Andersen KG, Bruce J, et al. Clinical prediction model and tool for assessing risk of persistent pain after breast cancer surgery. J Clin Oncol. 2017;35:1660-1667. doi:\nolinkurl{10.1200/JCO.2016.70.3413}
+  \item Moons KG, Altman DG, Reitsma JB, et al. Transparent Reporting of a multivariable prediction model for Individual Prognosis or Diagnosis (TRIPOD): explanation and elaboration. Ann Intern Med. 2015;162:W1-73. doi:\nolinkurl{10.7326/M14-0698}
+  \item Ng R, Kornas K, Sutradhar R, et al. The current application of the Royston-Parmar model for prognostic modeling in health research: a scoping review. Diagn Progn Res. 2018;2:4. doi:\nolinkurl{10.1186/s41512-018-0026-5}
+  \item Overgaard M, Parner ET, Pedersen J. Pseudo-observations under covariate-dependent censoring. J Stat Plan Inference. 2019;202:112-22. doi:\nolinkurl{10.1016/J.JSPI.2019.02.003}
+  \item Perera M, Dwivedi AK. Statistical issues and methods in designing and analyzing survival studies. Cancer Rep (Hoboken). 2020;3:e1176. doi:\nolinkurl{10.1002/cnr2.1176}
+  \item Pfeiffer RM, Park Y, Kreimer AR, et al. Risk prediction for breast, endometrial, and ovarian cancer in white women aged 50 y or older: derivation and validation from population-based cohort studies. PLoS Med. 2013;10:e1001492. doi:\nolinkurl{10.1371/journal.pmed.1001492}
+  \item Rahman MS, Ambler G, Choodari-Oskooei B, et al. Review and evaluation of performance measures for survival prediction models in external validation settings. BMC Med Res Methodol. 2017;17:60. doi:\nolinkurl{10.1186/s12874-017-0336-2}
+  \item Riley RD, Collins GS, Ensor J, et al. Minimum sample size calculations for external validation of a clinical prediction model with a time-to-event outcome. Stat Med. 2022;41:1280-1295. doi:\nolinkurl{10.1002/sim.9275}
+  \item Rizopoulos D, Molenberghs G, Lesaffre EMEH. Dynamic predictions with time-dependent covariates in survival analysis using joint modeling and landmarking. Biom J. 2017;59:1261-1276. doi:\nolinkurl{10.1002/bimj.201600238}
+  \item Royston P, Altman DG. External validation of a Cox prognostic model: principles and methods. BMC Med Res Methodol. 2013;13:33. doi:\nolinkurl{10.1186/1471-2288-13-33}
+  \item Royston P, Altman DG, Sauerbrei W. Dichotomizing continuous predictors in multiple regression: a bad idea. Stat Med. 2006;25:127-41.
+  \item Royston P, Parmar MK, Sylvester R. Construction and validation of a prognostic model across several studies, with an application in superficial bladder cancer. Stat Med. 2004;23:907-26.
+  \item Sauerbrei W, Abrahamowicz M, Altman DG, et al; STRATOS initiative. STRengthening analytical thinking for observational studies: the STRATOS initiative. Stat Med. 2014;33:5413-32. doi:\nolinkurl{10.1002/sim.6265}
+  \item Sauerbrei W, Royston P, Look M. A new proposal for multivariable modelling of time-varying effects in survival data based on fractional polynomial time-transformation. Biom J. 2007;49:453-73.
+  \item Schemper M, Smith TL. A note on quantifying follow-up in studies of failure time. Control Clin Trials. 1996;17:343-6.
+  \item Schoop R, Beyersmann J, Schumacher M, et al. Quantifying the predictive accuracy of time-to-event models in the presence of competing risks. Biom J. 2011;53:88-112. doi:\nolinkurl{10.1002/bimj.201000073}
+  \item Schumacher M, Bastert G, Bojar H, et al. Randomized $2 \times 2$ trial evaluating hormonal treatment and the duration of chemotherapy in node-positive breast cancer patients. German Breast Cancer Study Group. J Clin Oncol. 1994;12:2086-93.
+  \item Sterne JA, White IR, Carlin JB, et al. Multiple imputation for missing data in epidemiological and clinical research: potential and pitfalls. BMJ. 2009;338:b2393. doi:\nolinkurl{10.1136/bmj.b2393}
+  \item Steyerberg EW. Clinical Prediction Models: A Practical Approach to Development, Validation, and Updating. 2nd ed. Springer; 2019.
+  \item Steyerberg EW, Harrell FE Jr. Prediction models need appropriate internal, internal-external, and external validation. J Clin Epidemiol. 2016;69:245-7. doi:\nolinkurl{10.1016/j.jclinepi.2015.04.005}
+  \item Steyerberg EW, Nieboer D, Debray TPA, et al. Assessment of heterogeneity in an individual participant data meta-analysis of prediction models: An overview and illustration. Stat Med. 2019;38:4290-4309. doi:\nolinkurl{10.1002/sim.8296}
+  \item Steyerberg EW, Pencina MJ, Lingsma HF, et al. Assessing the incremental value of diagnostic and prognostic markers: a review and illustration. Eur J Clin Invest. 2012;42:216-28. doi:\nolinkurl{10.1111/j.1365-2362.2011.02562.x}
+  \item Steyerberg EW, Vickers AJ, Cook NR, et al. Assessing the performance of prediction models: a framework for traditional and novel measures. Epidemiology. 2010;21:128-38. doi:\nolinkurl{10.1097/EDE.0b013e3181c30fb2}
+  \item Stocken DD, Hassan AB, Altman DG, et al. Modelling prognostic factors in advanced pancreatic cancer. Br J Cancer. 2008;99:883-93. doi:\nolinkurl{10.1038/sj.bjc.6604568}
+  \item Therneau TM, Grambsch PM. Modeling Survival Data: Extending the Cox Model. Springer; 2000.
+  \item Uno H, Cai T, Pencina MJ, et al. On the C-statistics for evaluating overall adequacy of risk prediction procedures with censored survival data. Stat Med. 2011;30:1105-17. doi:\nolinkurl{10.1002/sim.4154}
+  \item Uno H, Cai T, Tian L, et al. Evaluating prediction rules for $t$-year survivors with censored regression models. J Am Stat Assoc. 2007;102:527-37. doi:\nolinkurl{10.1198/016214507000000149}
+  \item Van Calster B, McLernon DJ, van Smeden M, et al; STRATOS initiative. Calibration: the Achilles heel of predictive analytics. BMC Med. 2019;17:230. doi:\nolinkurl{10.1186/s12916-019-1466-7}
+  \item Van Calster B, Nieboer D, Vergouwe Y, et al. A calibration hierarchy for risk models was defined: from utopia to empirical data. J Clin Epidemiol. 2016;74:167-76. doi:\nolinkurl{10.1016/j.jclinepi.2015.12.005}
+  \item Van Calster B, Vickers AJ. Calibration of risk prediction models: impact on decision-analytic performance. Med Decis Making. 2015;35:162-9. doi:\nolinkurl{10.1177/0272989X14547233}
+  \item Van Calster B, Wynants L, Verbeek JFM, et al. Reporting and interpreting decision curve analysis: a guide for investigators. Eur Urol. 2018;74:796-804. doi:\nolinkurl{10.1016/j.eururo.2018.08.038}
+  \item van Geloven N, Giardiello D, Bonneville EF, et al; STRATOS initiative. Validation of prediction models in the presence of competing risks: a guide through modern methods. BMJ. 2022;377:e069249. doi:\nolinkurl{10.1136/bmj-2021-069249}
+  \item van Klaveren D, Gönen M, Steyerberg EW, et al. A new concordance measure for risk prediction models in external validation settings. Stat Med. 2016;35:4136-52. doi:\nolinkurl{10.1002/sim.6997}
+  \item Vickers AJ, Cronin AM, Elkin EB, et al. Extensions to decision curve analysis, a novel method for evaluating diagnostic tests, prediction models and molecular markers. BMC Med Inform Decis Mak. 2008;8:53. doi:\nolinkurl{10.1186/1472-6947-8-53}
+  \item Vickers AJ, Elkin EB. Decision curve analysis: a novel method for evaluating prediction models. Med Decis Making. 2006;26:565-74.
+  \item Vickers AJ, Van Calster B, Steyerberg EW. Net benefit approaches to the evaluation of prediction models, molecular markers, and diagnostic tests. BMJ. 2016;352:i6. doi:\nolinkurl{10.1136/bmj.i6}
+  \item Vickers AJ, van Calster B, Steyerberg EW. A simple, step-by-step guide to interpreting decision curve analysis. Diagn Progn Res. 2019;3:18. doi:\nolinkurl{10.1186/s41512-019-0064-7}
+  \item Wolbers M, Koller MT, Witteman JC, et al. Prognostic models with competing risks: methods and application to coronary risk prediction. Epidemiology. 2009;20:555-61. doi:\nolinkurl{10.1097/EDE.0b013e3181a39056}
+\end{comprefs}
+
+\compstart{van Geloven 等 2022}{存在竞争风险时的预测模型验证：现代方法指南}{Validation of prediction models in the presence of competing risks: a guide through modern methods}
+
+\begin{supnote}[导读]
+第 23 章的结局是复合终点，没有处理竞争事件。本文是上一篇的姊妹篇，讨论患者可能先因其他原因死亡时，怎样验证预测某一类事件的模型。若把竞争事件当作普通删失，观测风险会被高估，校准评价也随之失真。
+\begin{itemize}
+  \item \textbf{对应主线}：4.6 节（竞争风险模型）与 23.1.1 节的补充图；校准、区分度和决策曲线的一般概念见第 15、16 章。竞争风险本身可参看《生存分析》讲义。
+  \item \textbf{记号与术语}：预测目标是累积发生率，即绝对风险。校准截距与斜率在互补双对数（cloglog）尺度上估计，不是第 15 章的 logit 尺度。$\mathrm{C/D\ AUC}_t$ 是时间点 $t$ 的累积/动态 AUC，以尚未发生事件或已发生竞争事件者为对照。
+  \item \textbf{阅读顺序}：先看专栏 1、专栏 2 中删失与竞争事件的区别，以及伪观测、平滑回归、IPCW 三种处理思路，再用原文表 2 查各指标的含义与 R 函数。
+\end{itemize}
+\end{supnote}
+
+\compsub{}{引言}
+
+预测模型在向患者交代预后以及实施风险分层方面作用关键（Moons 等，2009）。临床上常需预测给定时期内的非致死性不良事件，例如乳腺癌确诊后 5 年内的复发。随着常见病研究人群中老年与多病共存患者比例不断上升，患者往往先经历其他事件，从而阻止目标事件发生（Koller 等，2012）。例如，曾患乳腺癌的患者若死于心血管疾病，便不再可能发生乳腺癌复发。
+
+在此类情景下，预测模型应以不良事件的累积发生率（即绝对风险，Pfeiffer 和 Gail，2020）为目标——定义为在特定时间点前发生目标事件、且此前未发生任何竞争事件的概率。在乳腺癌案例中，5 年复发累积发生率指考虑 5 年内死亡者不再复发前提下的 5 年复发风险。模型开发时若忽略竞争事件，会高估累积发生率（Putter 等，2007），且竞争事件风险越高，高估越严重。更为关键的是，模型验证时若忽略竞争事件，将扭曲对模型性能的认识，在校准方面尤为突出。
+
+近期针对一项国际推荐的肾衰竭预测模型的验证便揭示了这一扭曲：在晚期慢性肾脏病（CKD）患者中，该模型系统性高估了 5 年肾衰竭绝对风险，平均绝对高估达 10 个百分点，在最高风险组高达 37 个百分点；这可能导致过度治疗，最终证明该模型不适用于该人群。由于此前的验证研究忽略了死亡这一竞争事件，这一严重高估长期未能被发现（Ramspek 等，2021a，2021b）。
+
+二分类与普通事件发生时间结局的模型验证已有成熟指南（Steyerberg，2019；Royston 和 Altman，2013；Riley 等，2019；McLernon 等，2022），但存在竞争风险时的验证方法分散于大量偏技术性的文献中，阻碍了临床研究者的应用。本文受 STRATOS 倡议委托（Sauerbrei 等，2014），面向非统计学专业读者提供一份现代竞争风险性能指标的简明指南，涵盖校准、区分度、整体预测误差及决策曲线分析的计算与解释，并以乳腺癌模型与公开数据及 R 代码（\code{https://github.com/survival-lumc/ValidationCompRisks}）作示范。
+
+\paragraph{专栏 1：术语表}
+\begin{itemize}
+  \item \textbf{患者（patients）}：亦可指个体或参与者；本文沿用乳腺癌案例表述，统称“患者”。
+  \item \textbf{竞争风险（competing risks）}：存在多种相互竞争率先发生的事件类型；本案例中为乳腺癌复发与复发前死亡。
+  \item \textbf{主要事件（primary event）}：假定其中一类事件为关注的主要目标事件；本案例中为乳腺癌复发。
+  \item \textbf{预测时间窗（prediction horizon）}：模型作出预测所对应的固定时长；本案例关注 5 年风险。
+  \item \textbf{累积发生率（cumulative incidence）}：在计入发生竞争事件者永不再发生主要事件的前提下，个体在预测时间窗内发生主要事件的绝对风险。
+  \item \textbf{主要事件指示变量（primary event indicator）}：患者在预测时间窗终点的主要事件状态。若患者在该时间点或之前发生主要事件，取值为 1；取值为 0 则表示患者在预测时间窗终点前未发生任何事件，或已在该时间点或之前发生竞争事件。
+  \item \textbf{删失（censoring）}：患者在预测时间窗终点的事件状态未知（例如因提前失访）。
+  \item \textbf{观测结局比例（observed outcome proportion）}：观测到的发生主要事件的患者比例。无删失时等于主要事件指示变量之和除以总人数；存在删失时须在计入不完整观测的前提下加以估计，其对应潜在的真实累积发生率。
+  \item \textbf{风险估计（risk estimates）}：由既有预测模型给出的累积发生率估计值。通常重点关注截至单个或少数几个时间点的风险，并需在新患者中评估其性能。
+\end{itemize}
+
+\compsub{}{适用场景}
+
+本文假定预测模型业已开发完毕，且原报告提供的信息足以针对新患者计算目标时间点的累积发生率（绝对风险）。本文重在外部验证，但同样的性能指标结合自助法或交叉验证后，也可用于内部验证（Steyerberg 和 Harrell，2016）。通常关注主要事件在某一特定时间点前发生的预测性能；若临床上关注多个时间点，可在各时间点分别评估，或在截至最末时间点的时间范围内评估。
+
+\compsub{}{乳腺癌案例研究}
+
+本案例采用基于荷兰 FOCUS 队列（连续入组的 $\ge 65$ 岁乳腺癌患者）开发的简化竞争风险模型，预测确诊后 5 年内乳腺癌复发的累积发生率。开发时采用特定原因 Cox 比例风险回归，纳入 4 个预测因子：确诊年龄、肿瘤大小、淋巴结状态和激素受体状态。原文表 1 显示，年龄（第 75 百分位数 80 岁 vs.\ 第 25 百分位数 69 岁）对复发的特定原因危险率比（95\% CI）为 1.18（0.90--1.55），对他因死亡则高达 3.41（2.76--4.24）；肿瘤大小（$3.0\text{ cm}$ vs.\ $1.4\text{ cm}$）对两者分别为 1.49（1.25--1.78）与 1.46（1.26--1.70）；淋巴结阳性对阴性分别为 1.66（1.18--2.35）与 1.20（0.91--1.60）；激素受体阴性（ER$-$/PR$-$）对阳性（ER$+$ 和/或 PR$+$）分别为 1.90（1.31--2.78）与 1.27（0.90--1.80）。在线性预测子总体均值处，复发与他因死亡的 5 年基线累积发生率分别为 0.14 与 0.18。为新患者计算 5 年复发绝对风险时，须先将其各预测因子分别乘以两种事件的特定原因对数危险率比，再与对应的特定原因基线危险率结合，并在 0 至 5 年间积分组合两种特定原因危险率。
+
+外部验证数据独立取自荷兰癌症登记库（Netherlands Cancer Registry），筛选 2003--2009 年确诊、年龄 $\ge 70$ 岁、接受原发乳腺手术且未接受新辅助治疗的患者，并从中随机抽取 1000 例以便公开共享个体患者数据。5 年随访期内，这 1000 例患者中共发生 103 例复发与 187 例非复发死亡。
+
+\compsub{}{竞争风险下的预测模型性能评价指标}
+
+下文从校准、区分度、整体预测误差与决策曲线分析四个方面阐述竞争风险下的性能指标及其在乳腺癌案例中的结果，各指标解释与推荐 R 包函数汇总见原文表 2。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 2}\quad 竞争风险结局预测模型性能评价指标及推荐 R 包概览}
+{\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{p{3.1cm}p{8.4cm}p{3.8cm}}
+\toprule
+验证维度与性能指标 & 指标解释 & 推荐 R 包（函数） \\
+\midrule
+\multicolumn{3}{l}{\textbf{校准}} \\
+\quad 校准图 & 每个估计风险（或风险分组）与观测结局比例的接近程度 & \code{riskRegression} (\code{plotCalibration}) \\
+\quad $O/E$ 比 & 估计风险与整体观测结局比例的接近程度；整体观测结局比例与平均估计风险之比 & 见 GitHub$^*$ \\
+\quad 校准截距 & 估计风险与整体观测结局比例的接近程度；以估计风险为偏移量、在对数累积危险率尺度上对观测结局回归所得截距 & 见 GitHub$^*$ \\
+\quad 校准斜率 & 估计风险是否过于极端（拉得过开）或过于保守（趋于同质）；在对数累积危险率尺度上观测结局对估计风险回归所得斜率 & 见 GitHub$^*$ \\
+\midrule
+\multicolumn{3}{l}{\textbf{区分度}} \\
+\quad $c$ 指数 & 模型将较早发生主要事件者与其他人分开的能力 & \code{pec} (\code{cindex}) \\
+\quad $\text{C/D AUC}_t$ & 模型将在特定时间点前发生主要事件者与未发生者分开的能力 & \code{timeROC} (\code{timeROC}) \\
+\quad $\text{C/D AUC}_t$ 曲线 & 截至目标时间点的每个时间点上计算的 $\text{C/D AUC}_t$ & 见 GitHub$^*$ \\
+\midrule
+\multicolumn{3}{l}{\textbf{预测误差}} \\
+\quad Brier 分数 & 估计风险与观测主要事件指示变量的接近程度，即二者之差的均方 & \code{riskRegression} (\code{Score}) \\
+\quad 尺度化 Brier 分数 & 相比零模型，Brier 分数降低的百分比 & \code{riskRegression} (\code{Score}) \\
+\midrule
+\multicolumn{3}{l}{\textbf{决策曲线分析}} \\
+\quad 净获益 & 在给定风险阈值下，正确归类高风险者与错误归类高风险者的加权差值 & 见 GitHub$^*$ \\
+\quad 决策曲线 & 净获益随合理风险阈值区间变化的曲线 & 见 GitHub$^*$ \\
+\bottomrule
+\end{tabular}}}
+
+\smallskip
+{\footnotesize 注：$O/E$ 比 = 观测-期望比；$\text{C/D AUC}_t$ = 累积/动态 ROC 曲线下面积；$c$ 指数 = 一致性指数。$^*$ 见 \code{https://github.com/survival-lumc/ValidationCompRisks}。}
+\end{table}
+
+\paragraph{校准}
+校准反映观测结局比例与模型风险估计之间的一致程度。例如，乳腺癌队列中模型预测的 5 年平均复发绝对风险为 14\%；若模型平均校准良好，则在验证集中应观测到约 14\% 的患者在 5 年内复发。理想情况下，模型不仅应在总体平均水平上校准良好（即整体校准），更应在整个预测风险区间内保持一致。
+
+\emph{校准图}通过比较相同估计风险患者中的观测结局与预测风险，呈现校准的细致特征：将目标时间点的观测结局比例对估计风险作图，偏离 $45^\circ$ 对角线即提示校准不良。常见做法是按估计风险将患者分为人数近似相等的若干组（如按十分位数分 10 组），再将各组观测结局比例对估计风险作图。难点在于如何在计算观测结局比例时同时处理删失数据与竞争事件。分组法下可采用\term{Aalen--Johansen 估计量}{Aalen--Johansen estimator}估计各组观测结局比例（Aalen 和 Johansen，1978；Kattan 等，2004；Wolbers 等，2009）。但由于分组法存在人为划界和信息损失之弊，建议在校准图中加入平滑曲线（Harrell，2015）。
+
+获取平滑校准曲线主要有两种技术（详见专栏 2）。第一种是\term{伪观测}{pseudo-observations}法：用伪观测替代主要事件指示变量，从而为所有患者（包括删失者）构造观测事件指示变量的代理值（Andersen 和 Perme，2010），随后对验证集观测结局比例与模型估计风险拟合非参数平滑器（如线性 loess 平滑器）（Gerds 等，2014；Royston，2014）。第二种是灵活回归平滑法，通过拟合灵活回归模型（如 Fine--Gray 模型结合限制性立方样条）的预测值绘制平滑曲线（Austin 等，2020，2022）。两种方法所得曲线均受平滑强度影响——前者取决于跨度（span），后者取决于模型灵活度（如样条结点数）（Gerds 等，2014；Austin 等，2022）。平滑曲线仅应在观测到的预测风险范围内绘制，切忌外推。本案例基于伪观测法（线性 loess 平滑器，跨度 0.33）绘制的 5 年复发累积发生率校准图显示，验证队列在较低预测风险区间内存在预测风险偏高现象；灵活回归法所得曲线呈现相似的高估趋势。
+
+\paragraph{专栏 2：存在删失时估计竞争风险性能指标的技术}
+\begin{itemize}
+  \item \textbf{伪观测（pseudo-observations）}：以伪观测作为每名患者主要事件指示变量的代理值，定义为基于全部患者计算的预测时间窗累积发生率估计值与剔除该患者后计算的同一估计值之间的加权差。其优势在于使删失患者（主要事件指示变量未知）同样拥有伪观测值，从而直接参与观测结局比例计算。
+  \item \textbf{灵活回归模型平滑（smoothing using a flexible regression model）}：以主要事件为结局，对风险估计值的互补双对数变换采用限制性立方样条回归以刻画非线性关系，并通过指定结点个数与位置控制平滑程度。Austin 等（2020，2022）建议在此步骤使用 Fine--Gray 模型，从而为包含删失者在内的全部患者估计观测结局比例。
+  \item \textbf{逆概率删失加权（IPCW）}：通过提高与删失患者特征相似但随访时间更长个体的权重（即对留在随访中概率较低的观测赋更高权重），构造未发生删失时的假想总体。权重由以删失为结局的生存模型估计，每个观测按其未删失概率的倒数加权。
+\end{itemize}
+
+\emph{校准的数值汇总}方面，最简便的整体校准指标是特定时间点的观测-期望比（$O/E$ 比）：$O/E = 1$ 表示整体校准完美，$<1$ 提示模型平均预测过高，$>1$ 提示平均预测过低。存在竞争事件时，$O/E$ 比按 Aalen--Johansen 估计量（Aalen 和 Johansen，1978）得到的观测结局比例除以模型平均估计风险计算。另一种数值汇总方法是在对数累积危险率尺度上借助伪观测计算校准截距与校准斜率，类似于普通生存模型（Royston，2014）：若平均风险估计等于观测结局比例，校准截距为 0；若预测因子在验证集中的真实效应强度与原模型一致，校准斜率为 1。校准截距与斜率还可用于将既有模型再校准以适应新人群（Van Houwelingen 和 Thorogood，1995；Steyerberg 等，2004）。
+
+在乳腺癌外部验证队列中，5 年复发累积发生率的平均估计风险略偏高，$O/E$ 比为 0.81（95\% CI 0.62--0.99）；校准截距为 $-0.15$（95\% CI $-0.36$--$0.05$），印证了高估现象——例如当模型估计风险为 14\% 时，对应观测结局比例为 $1 - 0.86^{\exp(-0.15)} = 12\%$。校准斜率为 1.22（95\% CI 0.84--1.60），虽提示预测略偏保守（趋于同质），但置信区间过宽，尚不能作出确切结论。
+
+\paragraph{区分度：$c$ 指数与 ROC 曲线下面积}
+除了校准良好，实用预测模型还应具备区分度，即对更早发生主要事件的患者赋予更高的风险估计。在某一时间范围内评价区分度的常用指标为 $c$ 指数（一致性指数）。它考察所有\term{可比较对}{examinable pairs}（至少一方在预测时间窗内发生事件，且另一方未在该事件之前删失）中预测风险排序与实际事件先后一致的比例（Harrell 等，1982）；已有文献提出对研究特异删失机制依赖更弱的改进版本（Uno 等，2011；Gerds 等，2013）。$c$ 指数取值范围为 0.5（无区分能力）至 1.0（完美区分）。
+
+在竞争风险情境下，文献讨论过两种比较对定义（Wolbers 等，2014）。若评价目标为累积发生率，本文建议比较满足如下条件的患者对：一方在预测时间窗内发生主要事件，另一方则更晚发生主要事件或发生竞争事件；当前者拥有更高估计风险时，该对记为一致。存在删失时，可采用逆概率删失加权估计 $c$ 指数（Wolbers 等，2014；Robins 和 Rotnitzky，1992；见专栏 2）。
+
+若仅关注事件在单一目标时间点（如 5 年复发风险）前是否发生，而不关心时间窗内的发生先后，可采用\term{累积/动态 ROC 曲线下面积}{cumulative/dynamic area under the receiver operating characteristic curve, $\text{C/D AUC}_t$}（Blanche 等，2019）。其计算思路与 $c$ 指数类似，但仅比较一名 5 年内复发患者与另一名 5 年后复发或发生竞争事件（非复发死亡）的患者（Saha 和 Heagerty，2010；Zheng 等，2012；Blanche 等，2013），而不计入两名均在 5 年内复发（如分别于第 2 年和第 3 年复发）患者之间的排序。$\text{C/D AUC}_t$ 亦可在多个时间点计算并绘成曲线。
+
+乳腺癌验证队列中，截至 5 年随访时间范围的 $c$ 指数为 0.71（95\% CI 0.67--0.76），5 年处的 $\text{C/D AUC}_t$ 同样为 0.71（95\% CI 0.66--0.77）；随时间推移，$\mathrm{AUC}_t$ 呈轻微下降趋势且置信区间较宽。
+
+\begin{supfig}{五年时的结局状态与三种处理删失的思路}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\scriptsize,>={Stealth[length=2mm,width=1.5mm]}]
+\definecolor{oiBlue}{RGB}{0,114,178}\definecolor{oiRed}{RGB}{213,94,0}\definecolor{oiGreen}{RGB}{0,158,115}
+\fill[black!4] (2.2,0.35) rectangle (7.2,5.35);
+\draw[->] (2.2,0.35) -- (8.9,0.35) node[right] {年};
+\foreach \t in {0,1,2,3,4,5}{\draw (2.2+\t,0.35) -- ++(0,-0.08) node[below] {\t};}
+\draw[dashed,thick] (7.2,0.35) -- (7.2,5.55) node[above] {预测时间窗};
+\foreach \y/\n/\x in {4.85/甲/4.9,3.95/乙/5.6,3.05/丙/8.4,2.15/丁/8.1,1.25/戊/4.2}{\node[anchor=east] at (2.05,\y) {患者\n}; \draw[very thick,black!60] (2.2,\y) -- (\x,\y);}
+\fill[oiRed] (4.9,4.85) circle (0.11) node[right=3pt,text=oiRed] {复发};
+\node[regular polygon,regular polygon sides=4,fill=oiBlue,inner sep=1.9pt,label={[text=oiBlue]right:死亡}] at (5.6,3.95) {};
+\draw[->,very thick,black!60] (8.3,3.05) -- (8.6,3.05);
+\fill[oiRed] (8.1,2.15) circle (0.11);
+\draw[very thick,black!70] (4.2,1.08) -- (4.2,1.42) node[right=1pt,yshift=-5pt] {失访（删失）};
+\node[font=\sffamily\scriptsize\bfseries] at (9.95,5.75) {5 年状态}; \node[font=\sffamily\scriptsize\bfseries] at (12.7,5.75) {在评价中的角色};
+\foreach \y/\s/\r in {4.85/{1}/{发生主要事件},3.95/{0}/{竞争事件：不会再复发，\\归入“未发生”，不是删失},3.05/{0}/{无事件},2.15/{0}/{5 年后才复发，仍为未发生},1.25/{\textcolor{oiGreen}{未知}}/{\textcolor{oiGreen}{状态未知，需要处理}}}{\node at (9.95,\y) {\s}; \node[align=left,anchor=west,text width=3.9cm] at (10.75,\y) {\r};}
+\draw[black!25] (0.9,0.0-0.35) -- (14.7,-0.35);
+\foreach \x/\h/\b in {2.75/伪观测/{给每名患者算一个代理值，\\删失者也有，再作平滑或回归},7.45/平滑回归/{以模型预测风险为自变量，\\拟合 Fine--Gray 等模型},12.15/删失概率逆加权/{删失者不计入，由随访较久\\的相似患者加权代表}}{\node[draw=oiGreen,fill=oiGreen!6,rounded corners=2pt,align=center,text width=4.2cm,inner sep=4pt] at (\x,-1.15) {\textbf{\h}\\[1pt]\b};}
+\end{tikzpicture}
+\end{center}
+乙在复发前死亡，5 年内确定没有复发，状态记 0，不能当作删失；当作删失，等于假设乙以后仍可能复发，观测风险因此被高估。真正未知的只有戊。绿框为三种处理删失的思路：伪观测与平滑回归用于画校准曲线，删失概率逆加权用于 $c$ 指数、AUC 和 Brier 分数。没有竞争事件时（上一篇的情形），只需处理戊这类患者。
+\end{supfig}
+
+\paragraph{整体预测误差}
+整体模型性能综合反映校准与区分度，衡量模型预测患者在特定时间点前是否发生主要事件的总体准确度。Brier 分数汇总事件指示变量与风险估计之差的平方（Brier，1950；Graf 等，1999；Gerds 和 Schumacher，2006）。在竞争风险下，Brier 分数为预测时间窗终点的主要事件指示变量与该时间点绝对风险估计之差的均方（Gerds 等，2014；Schoop 等，2011），可借加权技术或伪观测处理删失（Schoop 等，2011；Cortese 等，2013；见专栏 2）。
+
+在总体事件发生率为 50\% 的数据集中，Brier 分数介于 0（完美模型）与 0.25（无信息模型）之间；但当总体事件率较低时，无信息模型的最大 Brier 分数也随之降低，使绝对数值不易解释。因此提出尺度化 Brier 分数：
+\[
+  \text{尺度化 Brier 分数} = 1 - \frac{\text{模型 Brier 分数}}{\text{零模型 Brier 分数}}
+\]
+（Graf 等，1999；Steyerberg 等，2010；van Houwelingen 和 Putter，2011；Kattan 和 Gerds，2018）。零模型（不含任何协变量）对所有个体赋予相同的边际风险，在竞争风险下由 Aalen--Johansen 估计量给出（Aalen 和 Johansen，1978）。尺度化 Brier 分数可按 $R^2$ 类指标解读，代表模型所解释的零模型预测误差比例：100\% 表示完美模型，0\% 表示无效模型，低于 0\% 则表示模型有害——其预测比对所有患者均预测平均风险的零模型更偏离观测数据。
+
+乳腺癌验证队列中，Brier 分数（越低越好）为 0.09（95\% CI 0.04--0.13）；尺度化 Brier 分数（越高越好）为 5.7\%（95\% CI 1.6\%--8.2\%），即仅解释了 5.7\% 的预测误差，整体解释比例相当低。
+
+\paragraph{决策曲线分析}
+前述区分度、校准与整体预测误差均不能直接回答模型应用于临床实践时是否利大于弊（临床效用）（Vickers 和 Elkin，2006；Vickers 等，2016）。利用风险模型指导决策必须选定风险阈值：预测风险超过该阈值的患者接受额外临床干预。此举既带来合理干预（针对原本会发生复发的患者），也会造成不必要干预（针对本不会复发的患者）。净获益基于合理干预比例减去经加权的不必要干预比例计算（见专栏 3）。权重由所选阈值决定：阈值越低，说明决策者越看重合理干预、越能容忍不必要干预。阈值的选择取决于对干预获益与危害的权衡：高效且副作用小的干预适用较低阈值。鉴于不同医生和患者偏好各异，应在合理阈值范围内绘制决策曲线（Vickers 和 Elkin，2006；Vickers 等，2008），并与“全部治疗”和“全部不治疗”两种参照方案对比。
+
+\paragraph{专栏 3：竞争风险数据的净获益}
+\begin{itemize}
+  \item 假定医生认为：为治疗 1 例原本在 5 年内复发的患者（如给予辅助全身治疗），最多可接受 4 例患者承受不必要治疗。这意味着至少 20\% 的治疗应属合理，对应 20\% 的风险阈值。
+  \item 预测模型的获益定义为被正确归类为高风险的患者比例。存在竞争事件时，等于估计风险 $\ge 20\%$ 患者亚组中复发的累积发生率乘以全部患者中风险 $\ge 20\%$ 的比例。
+  \item 使用模型的危害定义为被错误归类为高风险的患者比例。存在竞争事件时，等于估计风险超过 20\% 患者亚组中（$1 - \text{复发累积发生率}$）乘以风险超过该阈值的患者比例（Vickers 等，2008）。
+  \item 净获益等于获益减去加权后的危害。权重由风险阈值确定：要求至少 20\%（五分之一）的治疗合理，即认为一次不必要治疗的危害仅为一次合理治疗获益的四分之一，故权重为 $1/4$（Vickers 和 Elkin，2006；Kerr 等，2016；Pauker 和 Kassirer，1980）。
+\end{itemize}
+
+乳腺癌外部验证队列中，在 20\% 风险阈值下模型的净获益为 0.014（每 1000 例患者净获益 14 例）：模型正确识别出 34 例若不治疗则会复发的患者（获益），同时错误标记了 81 例导致过度治疗的患者（危害）；按 20\% 阈值隐含的 $1/4$ 权重扣除加权危害后，每 1000 例患者可得 $34 - (81 \div 4) = 14$ 例净获益患者。净获益大于 0 且高于各参照方案，表明模型有望为临床决策增添价值。但在决定是否投入临床实施时，还需权衡成本及获取模型变量的难易度（本案例 4 个变量均可常规获取，而其他场景下的协变量可能昂贵或具侵入性）；更决定性的临床效用证据有赖于正式的影响试验（Steyerberg 等，2013）。
+
+\compsub{}{结语}
+
+本文系统梳理了存在竞争风险时全面评估预测模型性能的核心指标。此类评估通常依赖专门技术处理删失数据，如逆概率删失加权或伪观测法；现有的免费统计软件已能便捷实现全部方法。只要已发表的事件发生时间模型报告了足够信息、允许为新患者计算目标时间点的绝对风险，便可采用本文方法加以验证。
+
+特定情境下还可选用其他指标，例如同时评估多种或全部竞争事件的预测绝对风险（Van Hoorde 等，2015；Ding 等，2021）。此外，除 $c$ 指数与 $\mathrm{AUC}_t$ 曲线外，本文主要围绕单一目标时间点展开（契合多数临床预测问题），但多项指标均可推广至多个时间点或全部随访时间范围。最后，可靠的性能评估往往需要较大样本量（Vergouwe 等，2005；Collins 等，2016；Pavlou 等，2021）。本文所述指标既覆盖完整风险分布的统计性能（校准、区分度、整体性能），又兼顾以改善患者结局为目标的决策分析视角，与 TRIPOD 报告规范（Collins 等，2015）保持一致，适用于日益增多的竞争风险预测模型研究。
+
+\compsub{}{参考文献}
+\begin{comprefs}
+  \item Aalen OO, Johansen S. An Empirical Transition Matrix for Non-Homogeneous Markov Chains Based on Censored Observations. Scand J Stat. 1978;5:141-50.
+  \item Andersen PK, Perme MP. Pseudo-observations in survival analysis. Stat Methods Med Res. 2010;19:71-99. doi:\nolinkurl{10.1177/0962280209105020}
+  \item Austin PC, Harrell FE Jr, van Klaveren D. Graphical calibration curves and the integrated calibration index (ICI) for survival models. Stat Med. 2020;39:2714-42. doi:\nolinkurl{10.1002/sim.8570}
+  \item Austin PC, Putter H, Giardiello D, van Klaveren D. Graphical calibration curves and the integrated calibration index (ICI) for competing risk models. Diagn Progn Res. 2022;6:2. doi:\nolinkurl{10.1186/s41512-021-00114-6}
+  \item Blanche P, Dartigues J-F, Jacqmin-Gadda H. Estimating and comparing time-dependent areas under receiver operating characteristic curves for censored event times with competing risks. Stat Med. 2013;32:5381-97. doi:\nolinkurl{10.1002/sim.5958}
+  \item Blanche P, Kattan MW, Gerds TA. The c-index is not proper for the evaluation of $t$-year predicted risks. Biostatistics. 2019;20:347-57. doi:\nolinkurl{10.1093/biostatistics/kxy006}
+  \item Brier GW. Verification of forecasts expressed in terms of probability. Mon Weather Rev. 1950;78:1-3. doi:10.1175/1520-0493(1950)078\textless{}0001:VOFEIT\textgreater{}2.0.CO;2
+  \item Collins GS, Ogundimu EO, Altman DG. Sample size considerations for the external validation of a multivariable prognostic model: a resampling study. Stat Med. 2016;35:214-26. doi:\nolinkurl{10.1002/sim.6787}
+  \item Collins GS, Reitsma JB, Altman DG, Moons KG. Transparent reporting of a multivariable prediction model for individual prognosis or diagnosis (TRIPOD): the TRIPOD statement. BMJ. 2015;350:g7594. doi:\nolinkurl{10.1136/bmj.g7594}
+  \item Cortese G, Gerds TA, Andersen PK. Comparing predictions among competing risks models with time-dependent covariates. Stat Med. 2013;32:3089-101. doi:\nolinkurl{10.1002/sim.5773}
+  \item Ding M, Ning J, Li R. Evaluation of competing risks prediction models using polytomous discrimination index. Can J Stat. 2021. doi:\nolinkurl{10.1002/cjs.11583}
+  \item Gerds TA, Andersen PK, Kattan MW. Calibration plots for risk prediction models in the presence of competing risks. Stat Med. 2014;33:3191-203. doi:\nolinkurl{10.1002/sim.6152}
+  \item Gerds TA, Kattan MW, Schumacher M, Yu C. Estimating a time-dependent concordance index for survival prediction models with covariate dependent censoring. Stat Med. 2013;32:2173-84. doi:\nolinkurl{10.1002/sim.5681}
+  \item Gerds TA, Schumacher M. Consistent estimation of the expected Brier score in general survival models with right-censored event times. Biom J. 2006;48:1029-40. doi:\nolinkurl{10.1002/bimj.200610301}
+  \item Graf E, Schmoor C, Sauerbrei W, Schumacher M. Assessment and comparison of prognostic classification schemes for survival data. Stat Med. 1999;18:2529-45. doi:10.1002/(SICI)1097-0258(19990915/30)18:17/18\textless{}2529::AID-SIM274\textgreater{}3.0.CO;2-5
+  \item Harrell FE Jr. Regression modeling strategies: with applications to linear models, logistic and ordinal regression, and survival analysis. 2nd ed. Springer; 2015. doi:\nolinkurl{10.1007/978-3-319-19425-7}
+  \item Harrell FE Jr, Califf RM, Pryor DB, Lee KL, Rosati RA. Evaluating the yield of medical tests. JAMA. 1982;247:2543-6. doi:\nolinkurl{10.1001/jama.1982.03320430047030}
+  \item Kattan MW, Gerds TA. The index of prediction accuracy: an intuitive measure useful for evaluating risk prediction models. Diagn Progn Res. 2018;2:7. doi:\nolinkurl{10.1186/s41512-018-0029-2}
+  \item Kattan MW, Giri D, Panageas KS, et al. A tool for predicting breast carcinoma mortality in women who do not receive adjuvant therapy. Cancer. 2004;101:2509-15. doi:\nolinkurl{10.1002/cncr.20635}
+  \item Kerr KF, Brown MD, Zhu K, Janes H. Assessing the clinical impact of risk prediction models with decision curves: guidance for correct interpretation and appropriate use. J Clin Oncol. 2016;34:2534-40. doi:\nolinkurl{10.1200/JCO.2015.65.5654}
+  \item Koller MT, Raatz H, Steyerberg EW, Wolbers M. Competing risks and the clinical community: irrelevance or ignorance? Stat Med. 2012;31:1089-97. doi:\nolinkurl{10.1002/sim.4384}
+  \item McLernon DJ, Giardiello D, van Calster B, et al. Assessing performance in prediction models with survival outcomes: practical guidance. medRxiv. 2022. doi:\nolinkurl{10.1101/2022.03.17.22272411}
+  \item Moons KGM, Royston P, Vergouwe Y, Grobbee DE, Altman DG. Prognosis and prognostic research: what, why, and how? BMJ. 2009;338:b375. doi:\nolinkurl{10.1136/bmj.b375}
+  \item Pauker SG, Kassirer JP. The threshold approach to clinical decision making. N Engl J Med. 1980;302:1109-17. doi:\nolinkurl{10.1056/NEJM198005153022003}
+  \item Pavlou M, Qu C, Omar RZ, et al. Estimation of required sample size for external validation of risk models for binary outcomes. Stat Methods Med Res. 2021;30:2187-206. doi:\nolinkurl{10.1177/09622802211007522}
+  \item Pfeiffer RM, Gail MH. Absolute risk: methods and applications in clinical management and public health. CRC Press; 2020.
+  \item Putter H, Fiocco M, Geskus RB. Tutorial in biostatistics: competing risks and multi-state models. Stat Med. 2007;26:2389-430. doi:\nolinkurl{10.1002/sim.2712}
+  \item Ramspek CL, Evans M, Wanner C, et al; EQUAL Study Investigators. Kidney failure prediction models: a comprehensive external validation study in patients with advanced CKD. J Am Soc Nephrol. 2021a;32:1174-86. doi:\nolinkurl{10.1681/ASN.2020071077}
+  \item Ramspek CL, Teece L, Snell KIE, et al. Lessons learnt when accounting for competing events in the external validation of time-to-event prognostic models. Int J Epidemiol. 2021b;dyab256. doi:\nolinkurl{10.1093/ije/dyab256}
+  \item Riley RD, van der Windt D, Croft P, et al. Prognosis research in healthcare: concepts, methods, and impact. Oxford University Press; 2019.
+  \item Robins JM, Rotnitzky A. Recovery of information and adjustment for dependent censoring using surrogate markers. In: Jewell NP, Dietz K, Farewell VT, eds. AIDS Epidemiology: Methodological Issues. Birkhäuser; 1992:297-331. doi:\nolinkurl{10.1007/978-1-4757-1229-2_14}
+  \item Royston P. Tools for checking calibration of a Cox model in external validation: approach based on individual event probabilities. Stata J. 2014;14:738-55. doi:10.1177/\allowbreak 1536867X1401400403
+  \item Royston P, Altman DG. External validation of a Cox prognostic model: principles and methods. BMC Med Res Methodol. 2013;13:33. doi:\nolinkurl{10.1186/1471-2288-13-33}
+  \item Saha P, Heagerty PJ. Time-dependent predictive accuracy in the presence of competing risks. Biometrics. 2010;66:999-1011. doi:\nolinkurl{10.1111/j.1541-0420.2009.01375.x}
+  \item Sauerbrei W, Abrahamowicz M, Altman DG, le Cessie S, Carpenter J; STRATOS initiative. STRengthening analytical thinking for observational studies: the STRATOS initiative. Stat Med. 2014;33:5413-32. doi:\nolinkurl{10.1002/sim.6265}
+  \item Schoop R, Beyersmann J, Schumacher M, Binder H. Quantifying the predictive accuracy of time-to-event models in the presence of competing risks. Biom J. 2011;53:88-112. doi:\nolinkurl{10.1002/bimj.201000073}
+  \item Steyerberg EW. Clinical prediction models: a practical approach to development, validation, and updating. 2nd ed. Springer; 2019. doi:\nolinkurl{10.1007/978-3-030-16399-0}
+  \item Steyerberg EW, Borsboom GJJM, van Houwelingen HC, Eijkemans MJ, Habbema JD. Validation and updating of predictive logistic regression models: a study on sample size and shrinkage. Stat Med. 2004;23:2567-86. doi:\nolinkurl{10.1002/sim.1844}
+  \item Steyerberg EW, Harrell FE Jr. Prediction models need appropriate internal, internal-external, and external validation. J Clin Epidemiol. 2016;69:245-7. doi:\nolinkurl{10.1016/j.jclinepi.2015.04.005}
+  \item Steyerberg EW, Moons KGM, van der Windt DA, et al; PROGRESS Group. Prognosis research strategy (PROGRESS) 3: prognostic model research. PLoS Med. 2013;10:e1001381. doi:\nolinkurl{10.1371/journal.pmed.1001381}
+  \item Steyerberg EW, Vickers AJ, Cook NR, et al. Assessing the performance of prediction models: a framework for traditional and novel measures. Epidemiology. 2010;21:128-38. doi:\nolinkurl{10.1097/EDE.0b013e3181c30fb2}
+  \item Uno H, Cai T, Pencina MJ, D'Agostino RB, Wei LJ. On the C-statistics for evaluating overall adequacy of risk prediction procedures with censored survival data. Stat Med. 2011;30:1105-17. doi:\nolinkurl{10.1002/sim.4154}
+  \item Van Hoorde K, Van Huffel S, Timmerman D, Bourne T, Van Calster B. A spline-based tool to assess and visualize the calibration of multiclass risk predictions. J Biomed Inform. 2015;54:283-93. doi:\nolinkurl{10.1016/j.jbi.2014.12.016}
+  \item van Houwelingen H, Putter H. Dynamic Prediction in Clinical Survival Analysis. CRC Press; 2011. doi:\nolinkurl{10.1201/b11311}
+  \item Van Houwelingen HC, Thorogood J. Construction, validation and updating of a prognostic model for kidney graft survival. Stat Med. 1995;14:1999-2008. doi:\nolinkurl{10.1002/sim.4780141806}
+  \item Vergouwe Y, Steyerberg EW, Eijkemans MJC, Habbema JD. Substantial effective sample sizes were required for external validation studies of predictive logistic regression models. J Clin Epidemiol. 2005;58:475-83. doi:\nolinkurl{10.1016/j.jclinepi.2004.06.017}
+  \item Vickers AJ, Cronin AM, Elkin EB, Gonen M. Extensions to decision curve analysis, a novel method for evaluating diagnostic tests, prediction models and molecular markers. BMC Med Inform Decis Mak. 2008;8:53. doi:\nolinkurl{10.1186/1472-6947-8-53}
+  \item Vickers AJ, Elkin EB. Decision curve analysis: a novel method for evaluating prediction models. Med Decis Making. 2006;26:565-74. doi:\nolinkurl{10.1177/0272989X06295361}
+  \item Vickers AJ, Van Calster B, Steyerberg EW. Net benefit approaches to the evaluation of prediction models, molecular markers, and diagnostic tests. BMJ. 2016;352:i6. doi:\nolinkurl{10.1136/bmj.i6}
+  \item Wolbers M, Blanche P, Koller MT, Witteman JC, Gerds TA. Concordance for prognostic models with competing risks. Biostatistics. 2014;15:526-39. doi:\nolinkurl{10.1093/biostatistics/kxt059}
+  \item Wolbers M, Koller MT, Witteman JCM, Steyerberg EW. Prognostic models with competing risks: methods and application to coronary risk prediction. Epidemiology. 2009;20:555-61. doi:\nolinkurl{10.1097/EDE.0b013e3181a39056}
+  \item Zheng Y, Cai T, Jin Y, Feng Z. Evaluating prognostic accuracy of biomarkers under competing risk. Biometrics. 2012;68:388-96. doi:\nolinkurl{10.1111/j.1541-0420.2011.01671.x}
+\end{comprefs}

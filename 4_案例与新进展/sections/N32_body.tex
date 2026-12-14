@@ -1,0 +1,558 @@
+\section{预测模型研究的系统综述与 meta 分析}
+
+\begin{supnote}[导读]
+同一临床问题往往已有数十乃至数百个已发表预测模型，但单个开发或外部验证研究样本有限、场景单一，难以判断哪一模型在新医院中表现可靠。本章围绕预测模型研究的系统检索、数据提取、偏倚评价、性能统计量恢复与随机效应 meta 分析展开，衔接主线第 14、15、17、19、21 与 24 章。方法与规范主要取材自 Moons 等（2014）、Geersing 等（2012）、Debray 等（2017、2018、2019）、Riley 等（2016）及 Snell 等（2023）。记号上，原书第 15、19 章将观测与期望事件数之比记作 $\mathrm{O/E}$（部分文献如 Riley 等，2016 记作 $\mathrm{E/O}$），本章按 Debray 等（2019）统一记作 $\mathrm{O:E}$，区分度统一记作 $c$ 统计量，并以 $\theta_i$ 与 $\tau^2$ 分别表示第 $i$ 项研究变换后的真实性能及研究间方差。
+\end{supnote}
+
+\subsection{为什么要综述预测模型}
+
+临床预测模型综合多项特征估计个体患病概率（诊断模型）或未来事件风险（预后模型），但文献中模型数量激增并未带来同等的临床转化（Moons 等，2014；Debray 等，2019）。同一临床问题往往存在大量重复建模：创伤性脑损伤预后模型超过 100 个，乳腺癌预后模型超过 60 个，糖尿病心血管事件模型 45 个，2 型糖尿病模型 43 个，心脏术后重症监护滞留模型 20 个（Moons 等，2014）。Damen 等（2016）筛查 9\,965 篇文献，在 212 篇论文中识别出 363 个一般人群心血管风险预测模型和 473 次外部验证。
+
+模型数量多，证据却明显不足，造成研究浪费。Damen 等（2016）发现，363 个心血管模型中仅 46\% 给出完整回归方程，另有 92 个（25\%）连评分表、列线图或计算器也不完整，无法计算个体概率；仅 132 个（36\%）经过外部验证，由独立团队验证的更只占 19\%（70 个）；外部验证报告区分度和校准的比例分别仅为 65\% 和 58\%。早期一项涵盖 78 项外部验证研究的综述同样显示，68\% 未评价校准，仅 14\%（11 项）绘出校准图，46\% 的事件数不足 100 例（Riley 等，2016）。开展预测模型系统综述与 meta 分析，可以避免重复开发模型，理清已有模型在不同场景下的表现及更新需求（Debray 等，2019）。
+
+预测模型系统综述的对象是多变量风险预测方程及其预测性能，不同于单一预后因素综述（适用 QUIPS 工具）或比较模型使用与否对临床结局影响的影响研究综述（近于干预试验综述）（Moons 等，2014；Snell 等，2023）。按研究目标，预测模型系统综述可分为四类（Moons 等，2014；Debray 等，2017；Snell 等，2023）：
+
+\begin{enumerate}
+  \item \textbf{清点特定领域的已有模型}：识别某一疾病、人群或结局下全部开发及验证模型，梳理数据来源、预测因子、建模方法、呈现形式与验证现状（如 Damen 等，2016）。
+  \item \textbf{评价单一模型的外部验证性能}：汇总某一代表性模型（如 EuroSCORE II 或 Framingham 风险评分）在多场景下的外部验证结果，通过随机效应 meta 分析估计平均性能并用预测区间反映跨场景变异（Debray 等，2019）。
+  \item \textbf{比较多个竞争模型}：在同一人群与结局下比较多个备选模型的区分度、校准与临床效用，辅助指南选型（Siontis 等，2012；Damen 等，2019）。
+  \item \textbf{个体患者数据（IPD）meta 分析}：获取多研究逐例原始数据，在统一变量与结局定义下开展外部验证、剖析异质性、检验再校准效果，或借内部--外部交叉验证开发新模型（Debray 等，2015；Riley 等，2016）。
+\end{enumerate}
+
+图 32.1 概括了预测模型系统综述与汇总数据 meta 分析的标准流程及对应工具。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  >=Stealth,
+  node distance=4.5mm and 7mm,
+  stepbox/.style={
+    rectangle, rounded corners=2.5pt, draw=#1, fill=#1!8,
+    line width=0.8pt, text width=4.05cm, minimum height=1.65cm,
+    align=center, font=\small, inner sep=4pt
+  },
+  tooltag/.style={
+    rectangle, rounded corners=1.5pt, draw=#1!70!black, fill=white,
+    line width=0.5pt, font=\scriptsize\bfseries, text=#1!80!black,
+    inner xsep=4pt, inner ysep=1.8pt
+  },
+  arr/.style={->, line width=0.9pt, draw=black!65}
+]
+  \definecolor{oiBlue}{RGB}{0,114,178}
+  \definecolor{oiOrange}{RGB}{213,94,0}
+  \definecolor{oiGreen}{RGB}{0,158,115}
+  \definecolor{oiPurple}{RGB}{204,121,167}
+
+  \node[stepbox=oiBlue] (s1) {\textbf{1. 界定综述问题}\\目标人群、模型、结局\\预测视界与场景（32.2 节）};
+  \node[tooltag=oiBlue, above=2.2mm of s1] {PICOTS / CHARMS 表 1};
+
+  \node[stepbox=oiBlue, right=of s1] (s2) {\textbf{2. 检索与双人筛选}\\多库检索滤器、引文追踪\\区分报告与模型（32.2 节）};
+  \node[tooltag=oiBlue, above=2.2mm of s2] {Ingui + Geersing 滤器};
+
+  \node[stepbox=oiGreen, right=of s2] (s3) {\textbf{3. 结构化数据提取}\\按 11 个域提取设计、\\建模与病例构成（32.3 节）};
+  \node[tooltag=oiGreen, above=2.2mm of s3] {CHARMS 清单};
+
+  \node[stepbox=oiGreen, below=10mm of s3] (s4) {\textbf{4. 偏倚与适用性评价}\\区分开发与验证分别评级\\识别高偏倚来源（32.4 节）};
+  \node[tooltag=oiGreen, below=2.2mm of s4] {PROBAST / PROBAST+AI};
+
+  \node[stepbox=oiOrange, left=of s4] (s5) {\textbf{5. 统计量恢复与变换}\\恢复 $\operatorname{SE}(c)$、$\mathrm{O:E}$ 与斜率\\logit 与对数变换（32.5 节）};
+  \node[tooltag=oiOrange, below=2.2mm of s5] {Newcombe / delta 法};
+
+  \node[stepbox=oiOrange, left=of s5] (s6) {\textbf{6. 随机效应合成与剖析}\\REML + HKSJ 与 95\% PI\\异质性与偏倚（32.6--32.8）};
+  \node[tooltag=oiOrange, below=2.2mm of s6] {\code{metamisc} / \code{metafor}};
+
+  \node[stepbox=oiPurple, below=13mm of s5, text width=8.1cm, minimum height=1.15cm] (s7) {\textbf{7. 透明报告与临床结论撰写}\\完整披露 26 条清单、区分定性与定量合成、结合偏倚风险与预测区间下结论（32.9 节）};
+  \node[tooltag=oiPurple, right=4mm of s7] {TRIPOD-SRMA};
+
+  \draw[arr] (s1) -- (s2);
+  \draw[arr] (s2) -- (s3);
+  \draw[arr] (s3) -- (s4);
+  \draw[arr] (s4) -- (s5);
+  \draw[arr] (s5) -- (s6);
+  \draw[arr] (s6.west) -- ++(-4.5mm, 0) |- (s7.west);
+\end{tikzpicture}
+\caption{预测模型研究系统综述与汇总数据 meta 分析的标准流程与工具映射（本讲义绘制）。流程依次涵盖 PICOTS 构题、滤器检索与筛选、CHARMS 数据提取、PROBAST 偏倚评价、缺失统计量恢复变换、随机效应合成及 TRIPOD-SRMA 规范报告。}
+\end{figure}
+
+\subsection{综述问题与文献检索}
+
+\subsubsection{PICOTS 构题框架}
+
+与干预综述的 PICO 不同，预测模型系统综述采用 \term{PICOTS 框架}{Population, Index model, Comparator model, Outcome, Timing, Setting} 界定问题和纳排标准，并与 CHARMS 表 1 的七项构题要点对应：先明确诊断还是预后模型、综述用途及纳入研究类型（仅开发、开发加外部验证，或外部验证及更新），再逐项定义目标人群、待评与对照模型、目标结局、时间及临床场景（Moons 等，2014；Debray 等，2017；Snell 等，2023）。
+
+其中时间维度包含两层含义：一是\textbf{模型拟使用的时刻}（预测起点，决定哪些预测因子在临床上可得，例如术前预测术后 48 小时疼痛时，纳入术中指标的模型即不适用），二是预后模型的\term{预测视界}{prediction horizon}（预测多长时间内的结局，短期与长期性能往往不同）（Moons 等，2014）。表 32.1 列出 PICOTS 各要素及 Debray 等（2019）中的两项实证对照。
+
+\begin{table}[htbp]
+\centering
+\caption{预测模型系统综述的 PICOTS 构题框架与两项实证示例}
+{\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+要素 & 界定内容 & EuroSCORE II 示例（二分类） & Framingham 示例（生存） \\
+\midrule
+P（目标人群） & 模型拟应用的对象特征与疾病状态 & 接受主要心脏外科手术的成人患者 & 无冠心病史且未接受治疗的一般男性人群 \\
+I（待评模型） & 待检索或重点评价的预测模型 & EuroSCORE II（Nashef 等，2012） & Framingham 冠心病风险评分（Wilson 等，1998） \\
+C（对照模型） & 拟比较的竞争模型（单模型可缺省） & 不适用 & 不适用 \\
+O（目标结局） & 待预测的具体事件或目标疾病 & 全因死亡 & 致死性或非致死性冠心病（CHD） \\
+T（时间） & 模型使用时刻与预测视界 & 术前预测术后 30 天内或同次住院死亡 & 基线预测未来 10 年首发冠心病 \\
+S（应用场景） & 拟部署的医疗层级与决策用途 & 辅助权衡手术方案与围手术期风险 & 指导冠心病一级预防高危人群识别 \\
+\bottomrule
+\end{tabularx}}
+\par\smallskip
+{\small\raggedright 注：综合自 Moons 等（2014）表 1、Snell 等（2023）框 1 与 Debray 等（2019）表 1（原表 EuroSCORE II 的 P 栏印作冠脉旁路移植术，原文正文、Guida 等 2014 及 \code{metamisc::EuroSCORE} 均指接受主要心脏手术的成人患者）。\par}
+\end{table}
+
+\subsubsection{文献检索与检索滤器}
+
+由于 MEDLINE 等数据库缺乏统一的预测模型出版类型主题词，且作者所用名称不一（model、score、rule、index、nomogram 等），检索预测模型研究需将疾病/结局主题词与经过验证的\term{检索滤器}{search filter}用“AND”联用（Ingui 与 Rogers，2001；Geersing 等，2012）。Ingui 与 Rogers（2001）手检 1991--1998 年 6 种综合医学期刊的 119 篇临床预测规则论文，分开发与验证集构造了多组 MEDLINE 滤器，其推荐的平衡复合滤器原验证灵敏度达 0.98（95\% CI 0.92--1.00）、特异度 0.86（95\% CI 0.85--0.87）；PubMed Clinical Queries 收录的 Haynes 宽滤器原报告灵敏度 0.96、特异度 0.79（Geersing 等，2012）。
+
+Geersing 等（2012）以 2008 年 6 种顶级综合医学期刊的 1\,204 篇论文人工手检（71 篇预测研究：51 篇预测因子探索、17 篇预测模型研究、3 篇影响研究）及 4 篇已发表系统综述为参照，外部验证并更新了上述滤器：
+
+\begin{itemize}
+  \item \textbf{既有滤器在真实综述中存在漏检}：手检集中 Ingui 与 Haynes 滤器对 17 篇预测模型研究的灵敏度分别为 1.00（特异度 0.75）与 0.94（特异度 0.67）；但在肺栓塞（29 篇）和急诊晕厥（18 篇）两篇临床预测模型综述中，Ingui 滤器灵敏度降至 0.83 与 0.78，不过检索效率远优于 Haynes 宽滤器，每找到 1 篇目标文献的\term{需阅读数}{number needed to read, NNR}分别为 54 与 103 篇（Haynes 宽滤器为 208 与 364 篇）。
+  \item \textbf{并入 Geersing 补充串后灵敏度升至约 95\%}：Geersing 等（2012）用词频分析提炼出补充检索串：
+  \begin{quote}\small\ttfamily
+  "Stratification" OR "ROC Curve"[Mesh] OR "Discrimination" OR "Discriminate" OR "c-statistic" OR "c statistic" OR "Area under the curve" OR "AUC" OR "Calibration" OR "Indices" OR "Algorithm" OR "Multivariable"
+  \end{quote}
+  将其以“OR”并入原始 Ingui 滤器后，肺栓塞与晕厥综述的灵敏度分别升至 0.97（95\% CI 0.83--0.99，NNR 68）与 0.94（95\% CI 0.74--0.99，NNR 125）。
+\end{itemize}
+
+通用预测滤器对探索性预测因子研究（灵敏度 0.44--0.85，NNR 为 374--907）与影响研究效果均欠佳（Geersing 等，2012）。实际检索应在 MEDLINE、Embase 等至少两个数据库适配检索式，并辅以参考文献回溯核查、领域专家咨询，以及针对特定模型开发论文的正向施引追踪（Debray 等，2017）。
+
+\subsubsection{文献筛选与研究单元}
+
+文献筛选按 PRISMA 2020（Page 等，2021）与 TRIPOD-SRMA 条目 8、14 执行：去重后由至少两名评价者独立筛查题录与全文，分歧由第三人仲裁，并报告筛选流程图与全文排除理由（Snell 等，2023）。筛选与汇总时须严格区分四个计数单位：数据库题录（\textbf{记录}）、期刊论文或摘要文档（\textbf{报告}）、基于同一数据集的调查（\textbf{研究}）以及具体预测方程（\textbf{模型}）（Snell 等，2023）。单篇报告常同时开发或验证多个模型（如按性别分建方程或含不同基线风险，Damen 等，2016），避免将同一验证样本上的重复报告计为独立研究。
+
+\subsection{数据提取与 CHARMS 清单}
+
+第 24 章 24.4 节曾提及 \term{CHARMS 清单}{CHecklist for critical Appraisal and data extraction for systematic Reviews of prediction Modelling Studies}（Moons 等，2014）。该清单将数据提取划分为 11 个域，分别指向一般描述、适用性与偏倚风险三类目的。表 32.2 逐域译出 CHARMS 的全部关键条目。
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{8.6cm}ccc@{}}
+\caption{预测模型研究系统综述数据提取的 CHARMS 清单（11 个域）} \\
+\toprule
+域 & 关键提取条目 & 一般 & 适用性 & 偏倚风险 \\
+\midrule
+\endfirsthead
+\caption[]{预测模型研究系统综述数据提取的 CHARMS 清单（续）} \\
+\toprule
+域 & 关键提取条目 & 一般 & 适用性 & 偏倚风险 \\
+\midrule
+\endhead
+\midrule
+\multicolumn{5}{r}{\footnotesize 续下页} \\
+\endfoot
+\bottomrule
+\multicolumn{5}{@{}p{\linewidth}@{}}{\footnotesize 注：译自 Moons 等（2014）表 2。“$\times$”标示该条目用于一般描述、适用性评价或偏倚风险评价。实际提取时可按综述目标裁剪，如仅汇总既有模型的外部验证时重点提取验证队列特征、性能及精度指标。} \\
+\endlastfoot
+1. 数据来源 & $\bullet$ 数据来源（如队列研究、病例对照、随机对照试验或登记数据） & & $\times$ & $\times$ \\
+\midrule
+2. 研究对象 & $\bullet$ 纳排标准与招募方式（连续入组、地点、中心数、场景、纳入排除标准） & $\times$ & $\times$ & \\
+ & $\bullet$ 研究对象基线特征描述 & $\times$ & $\times$ & \\
+ & $\bullet$ 所接受治疗的细节（如相关） & & $\times$ & $\times$ \\
+ & $\bullet$ 研究招募与随访日期 & $\times$ & $\times$ & \\
+\midrule
+3. 待预测结局 & $\bullet$ 结局的定义与测量方法 & & $\times$ & $\times$ \\
+ & $\bullet$ 所有患者是否采用相同的结局定义与测量方法 & & & $\times$ \\
+ & $\bullet$ 结局类型（如单一终点或复合终点） & $\times$ & $\times$ & \\
+ & $\bullet$ 结局评估是否对候选预测因子设盲 & & & $\times$ \\
+ & $\bullet$ 候选预测因子是否纳入结局定义（如共识诊断的纳入偏倚） & & & $\times$ \\
+ & $\bullet$ 结局发生时间或随访时长汇总 & & $\times$ & \\
+\midrule
+4. 候选预测因子 & $\bullet$ 候选预测因子的数量与类型（人口学、病史、体格及辅助检查等） & $\times$ & & \\
+ & $\bullet$ 候选预测因子的定义与测量方法 & & $\times$ & $\times$ \\
+ & $\bullet$ 预测因子的测量时点（如就诊时、确诊时、开始治疗时） & & $\times$ & \\
+ & $\bullet$ 预测因子测量是否对结局设盲，以及各因子间是否相互设盲（如相关） & & & $\times$ \\
+ & $\bullet$ 预测因子在建模中的处理（连续、线性、非线性变换或分类化） & & & $\times$ \\
+\midrule
+5. 样本量 & $\bullet$ 研究对象总人数与结局事件数 & $\times$ & & \\
+ & $\bullet$ 结局事件数与候选预测因子数量之比（每变量事件数，EPV） & & & $\times$ \\
+\midrule
+6. 缺失数据 & $\bullet$ 存在任意缺失值的对象人数（含预测因子与结局） & $\times$ & & $\times$ \\
+ & $\bullet$ 各预测因子存在缺失值的人数 & & & $\times$ \\
+ & $\bullet$ 缺失数据的处理方式（完整病例分析、多重插补或其他方法） & & & $\times$ \\
+\midrule
+7. 模型开发 & $\bullet$ 建模方法（logistic 回归、生存分析、神经网络或其他机器学习技术） & $\times$ & & \\
+ & $\bullet$ 模型假定是否得到满足 & & & $\times$ \\
+ & $\bullet$ 进入多变量建模前的初筛方式（全部纳入、单变量关联预筛选） & & & $\times$ \\
+ & $\bullet$ 多变量建模中的变量选择方法（全模型、向后或向前选择）及准则（$P$ 值、AIC） & & & $\times$ \\
+ & $\bullet$ 权重或回归系数的收缩处理（无收缩、均匀收缩、惩罚估计） & & $\times$ & $\times$ \\
+\midrule
+8. 模型性能 & $\bullet$ 校准（校准图、校准斜率、Hosmer--Lemeshow 检验）与区分度（$c$ 统计量、$D$ 统计量、对数秩检验）及置信区间 & & $\times$ & \\
+ & $\bullet$ 分类指标（灵敏度、特异度、预测值、净重分类改善）及是否采用预设切点 & & & $\times$ \\
+\midrule
+9. 模型评估 & $\bullet$ 测试方式：仅开发集（随机拆分、自助法或交叉验证、无验证）或独立外部验证（时间、地理、不同场景或不同研究者） & & & $\times$ \\
+ & $\bullet$ 外部验证欠佳时是否调整或更新模型（截距再校准、重估效应、扩展变量） & & $\times$ & $\times$ \\
+\midrule
+10. 结果 & $\bullet$ 最终模型及其他多变量模型（基本、扩展、简化）的系数、截距、基线生存函数及性能指标（含标准误或置信区间） & $\times$ & $\times$ & \\
+ & $\bullet$ 替代呈现形式（总分、列线图、评分表、特定风险亚组预测值与性能） & $\times$ & $\times$ & \\
+ & $\bullet$ 开发集与验证集间预测因子分布（含缺失）的比较 & & & $\times$ \\
+\midrule
+11. 解释与讨论 & $\bullet$ 对模型的定位（确证性，即适于临床；探索性，即需进一步研究） & $\times$ & $\times$ & \\
+ & $\bullet$ 与其他研究对比、可推广性、优势与局限性讨论 & $\times$ & $\times$ & \\
+\end{longtable}
+}
+
+数据提取须由两名评价者使用试提取校准后的电子表单独立完成或交叉核对（Debray 等，2017；Snell 等，2023）。外部验证提取时应特别核实三件事：原始研究验证的是已发表模型的\textbf{原方程}而非在验证集上重新拟合系数（后者实为重新开发）；复合结局尽量记录各组成结局的事件频数；同步摘录验证队列的年龄分布、事件率及线性预测子离散度，为后续异质性分析留存协变量（Moons 等，2014；Debray 等，2017）。
+
+\subsection{偏倚风险与适用性评价}
+
+纳入研究的批判性评价须区分\textbf{偏倚风险}（设计、实施或分析缺陷导致的系统性性能失真，常见为小样本过拟合、单变量初筛、连续变量二分化、完整病例分析及未校正乐观度）与\textbf{适用性}（研究对象、预测因子或结局与综述 PICOTS 问题不匹配）（Moons 等，2014）。CHARMS 提供数据提取框架，而正式偏倚风险与适用性判定应采用 \term{PROBAST 偏倚风险评价工具}{PROBAST}（Wolff 等，2019）及其覆盖回归与人工智能预测模型的更新版 \textbf{PROBAST+AI}（Moons 等，2025）。评价由两名研究者独立执行，按研究对象、预测因子、结局和分析四个领域借助信号问题逐域评级，且对每项研究中的\textbf{每次模型开发与每次外部验证分别评价}（同一篇论文同时含开发与验证时不可混为一谈）（Snell 等，2023）。PROBAST 与 PROBAST+AI 的具体信号问题、判定规则及常见的高偏倚来源详见第 33 章。
+
+\subsection{从文献恢复性能统计量及其不确定性}
+
+汇总数据 meta 分析依赖各研究的性能点估计及其抽样方差，但外部验证文献常遗漏标准误、只给置信区间，甚至仅报告事件数、预期死亡率、分组表、校准图或 Kaplan--Meier 曲线（Debray 等，2017；Debray 等，2019）。合并前须用统计近似公式尽可能恢复缺失指标，并转换至更符合正态假定的尺度。
+
+\subsubsection{\texorpdfstring{$c$}{c} 统计量的标准误恢复与 logit 变换}
+
+二分类结局的 $c$ 统计量等价于 ROC 曲线下面积（AUC），生存结局常用 Harrell $c$ 统计量（第 15 章 15.2 节）。因 $c \in (0, 1)$ 有界且在较高区分度时明显左偏，直接在原尺度合并可能令置信上限或预测上限超过 1。模拟证实，合并前应作 logit 变换 $\operatorname{logit}(c) = \ln\bigl(\frac{c}{1-c}\bigr)$ 以改善正态性（Snell 等，2018；Debray 等，2019）。恢复 $\operatorname{SE}(\operatorname{logit}(c))$ 遵循三级优先级（Debray 等，2019；\code{metamisc::ccalc}）：
+
+\begin{enumerate}
+  \item \textbf{已报告 $\operatorname{SE}(c)$}：直接按式（32.3）第一等号的 delta 法变换。
+  \item \textbf{仅报告原尺度 $100(1-\alpha)\%$ 置信区间 $[c_{\mathrm{lb}}, c_{\mathrm{ub}}]$}：先对区间端点作 logit 变换以保留不对称性，再除以 $2 z_{1-\alpha/2}$（95\% CI 取 $z_{0.975} = 1.96$）：
+  \begin{equation}
+    \operatorname{SE}\bigl(\operatorname{logit}(c)\bigr) \approx \frac{\operatorname{logit}(c_{\mathrm{ub}}) - \operatorname{logit}(c_{\mathrm{lb}})}{2 z_{1-\alpha/2}}. \tag{32.1}
+  \end{equation}
+  其中 $c_{\mathrm{lb}}$、$c_{\mathrm{ub}}$ 为原始置信下限与上限。以 EuroSCORE II 开发论文的样本拆分验证（Nashef 等，2012）为例：$c = 0.8095$，95\% CI 为 $[0.782, 0.836]$，计算 $\operatorname{logit}(0.782) = 1.277$、$\operatorname{logit}(0.836) = 1.629$，代入式（32.1）得 $\operatorname{SE}(\operatorname{logit}(c)) \approx (1.629 - 1.277) / (2 \times 1.96) = 0.090$。
+  \item \textbf{仅报告 $c$、总人数 $N$ 与观测事件数 $n$}：采用 Newcombe（2006）改进的 Hanley--McNeil 近似式（方法 4）估计原尺度标准误（Hanley 与 McNeil，1982；Debray 等，2019）：
+  \begin{equation}
+    \operatorname{SE}(c) \approx \sqrt{\frac{c(1-c)\left[1 + n^*\dfrac{1-c}{2-c} + m^*\dfrac{c}{1+c}\right]}{mn}}, \qquad m^* = n^* = \frac{m + n}{2} - 1, \tag{32.2}
+  \end{equation}
+  其中 $n$ 为事件数，$m = N - n$ 为非事件数；再由 delta 法转至 logit 尺度：
+  \begin{equation}
+    \operatorname{SE}\bigl(\operatorname{logit}(c)\bigr) \approx \frac{\operatorname{SE}(c)}{c(1-c)} \approx \sqrt{\frac{1 + n^*\dfrac{1-c}{2-c} + m^*\dfrac{c}{1+c}}{mnc(1-c)}}. \tag{32.3}
+  \end{equation}
+  只要观测事件数大于 10，式（32.2）与式（32.3）对二分类 $c$ 与生存结局 Harrell $c$ 均表现准确（Debray 等，2019）。
+\end{enumerate}
+
+\textbf{数值算例（\code{EuroSCORE} 中的 Howell 队列）}：该研究在 $N = 933$ 例高危心脏手术患者中观察到 $n = 90$ 例院内死亡（$m = 843$），仅报告 $c = 0.67$ 而未给标准误或置信区间（Debray 等，2019）。取 $\operatorname{logit}(c) = \ln(0.67/0.33) = 0.708$，$m^* = n^* = 933/2 - 1 = 465.5$，代入式（32.3）：
+\[
+  \operatorname{SE}\bigl(\operatorname{logit}(c)\bigr) \approx \sqrt{\frac{1 + 465.5 \times \dfrac{0.33}{1.33} + 465.5 \times \dfrac{0.67}{1.67}}{843 \times 90 \times 0.67 \times 0.33}} = \sqrt{\frac{303.26}{16\,774.86}} \approx 0.134.
+\]
+对应原尺度 $\operatorname{SE}(c) \approx 0.030$，logit 尺度 95\% CI 为 $0.708 \pm 1.96 \times 0.134 = [0.445, 0.971]$，经逆变换 $\operatorname{logit}^{-1}(x) = 1/(1 + \mathrm{e}^{-x})$ 得原尺度 95\% CI 为 $[0.610, 0.725]$。
+
+若某生存验证文献未报告 $c$ 统计量，仅报告 Royston $D$ 统计量（第 15 章 15.2 节）或线性预测子标准差 $\mathrm{SD}(\mathrm{LP})$，可反解 Jinks 等（2015）经验式 $D \approx 5.50(c - 0.5) + 10.26(c - 0.5)^3$，或按 White 等（2015）正态近似积分 $c \approx 2\int_0^\infty \varphi(z)\bigl[1 + \exp(-\sqrt{2}\,\mathrm{SD}(\mathrm{LP})\,z)\bigr]^{-1}\,\mathrm{d}z$（$\varphi$ 为标准正态密度；由 $D$ 出发时取 $\mathrm{SD}(\mathrm{LP}) = D\sqrt{\pi/8}$）近似换算。仅由 $\mathrm{SD}(\mathrm{LP})$ 推算时，$c < 0.70$ 才较准确，须在敏感性分析中检验其影响（Debray 等，2019）。
+
+\subsubsection{总 \texorpdfstring{$\mathrm{O:E}$}{O:E} 比及其对数标准误}
+
+原始验证文献中校准斜率常缺报，而观测事件总数 $O$（或观测事件率 $P_O$）与期望事件总数 $E$（或平均预测风险 $P_E$）最易获取。两者的比值即\term{总观测-期望比}{total O:E ratio}，度量整体均值校准（理想值为 1；$>1$ 表示低估风险，$<1$ 表示高估风险）。因 $\mathrm{O:E}$ 恒正右偏，meta 分析在自然对数尺度 $\ln(\mathrm{O:E})$ 上执行以保证对称性与正态性（Snell 等，2018；Debray 等，2019）。二分类结局下，视 $E$ 为常数、$O \sim \operatorname{Binom}(N, P_O)$，得（Debray 等，2019）：
+\begin{equation}
+  \ln(\widehat{\mathrm{O:E}}) = \ln O - \ln E = \ln P_O - \ln P_E, \qquad \operatorname{SE}\bigl(\ln(\widehat{\mathrm{O:E}})\bigr) \approx \sqrt{\frac{1 - P_O}{O}}. \tag{32.4}
+\end{equation}
+其中 $P_O = O/N$；若不知 $N$（或事件率很低），按 Poisson 近似取 $\operatorname{SE}(\ln(\widehat{\mathrm{O:E}})) \approx 1/\sqrt{O}$。
+
+\begin{supderiv}[用 delta 法推导 $\operatorname{logit}(c)$ 与 $\ln(\mathrm{O:E})$ 的近似标准误]
+对单调可微函数 $g(\hat{\psi})$，一阶 Taylor 近似得 $\operatorname{Var}(g(\hat{\psi})) \approx [g'(\hat{\psi})]^2 \operatorname{Var}(\hat{\psi})$（原理见《GLMLMM》讲义卷一 5.3 节，PDF 第 73--90 页；《线性代数》讲义卷二查阅篇 Q19，Ding 附录 C，未编）。
+
+对 $\operatorname{logit}(c) = \ln c - \ln(1 - c)$ 求导：
+\begin{align*}
+  \frac{\mathrm{d}}{\mathrm{d}c}\operatorname{logit}(c) &= \frac{1}{c} + \frac{1}{1-c} = \frac{1}{c(1-c)} \tag*{\small （对数求导法则）} \\
+  \operatorname{SE}\bigl(\operatorname{logit}(c)\bigr) &\approx \frac{\operatorname{SE}(c)}{c(1-c)}. \tag*{\small （代入一阶 delta 法）}
+\end{align*}
+对 $g(O) = \ln(O/E) = \ln O - \ln E$，已知二项方差 $\operatorname{Var}(O) = N P_O (1 - P_O) = O(1 - P_O)$：
+\begin{align*}
+  g'(O) &= \frac{1}{O} \tag*{\small （$E$ 视为固定常数）} \\
+  \operatorname{SE}\bigl(\ln(\widehat{\mathrm{O:E}})\bigr) &\approx \sqrt{\left(\frac{1}{O}\right)^2 O(1 - P_O)} = \sqrt{\frac{1 - P_O}{O}}. \tag*{\small （代入 delta 法得式 32.4）}
+\end{align*}
+\end{supderiv}
+
+\textbf{生存结局与随访外推}：存在右删失时不能直接用粗事件数算 $\mathrm{O:E}$，应取目标时间点 $t$ 的 Kaplan--Meier 生存概率 $S_{\mathrm{KM}, t}$（观测累积风险 $1 - S_{\mathrm{KM}, t}$）及 Greenwood 方差 $\operatorname{Var}(S_{\mathrm{KM}, t})$（《生存分析》讲义 2.VII 节，PDF 第 61--64 页）与预测平均事件概率 $P_{E, t} = 1 - S_{E, t}$ 比较。若某研究仅报告随访期 $l \neq t$ 的生存概率，除敏感性分析剔除外，还可在恒定危险率（Poisson）假定下外推 $\widehat{S}_t = \exp\bigl(\frac{t}{l}\ln S_l\bigr)$（表 32.3；Debray 等，2019）。
+
+\begin{table}[htbp]
+\centering
+\caption{由原始文献不同报告信息恢复时间点 $t$ 的总 $\mathrm{O:E}$ 比及对数方差公式}
+{\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+原始文献报告信息 & $\widehat{(\mathrm{O:E})}_t$ & $\widehat{\operatorname{Var}}(\mathrm{O:E})_t$ & $\widehat{\operatorname{Var}}\bigl(\ln(\mathrm{O:E})_t\bigr)$ \\
+\midrule
+$O_t, E_t$（不知 $N$） & $\dfrac{O_t}{E_t}$ & $\dfrac{O_t}{E_t^2}$ & $\dfrac{1}{O_t}$ \\[8pt]
+$O_t, E_t, N$（二分类） & $\dfrac{O_t}{E_t}$ & $\dfrac{O_t(1 - O_t/N)}{E_t^2}$ & $\dfrac{1 - O_t/N}{O_t}$ \\[8pt]
+$S_{\mathrm{KM}, t}, P_{E, t}, N_t$ & $\dfrac{1 - S_{\mathrm{KM}, t}}{P_{E, t}}$ & $\dfrac{S_{\mathrm{KM}, t}(1 - S_{\mathrm{KM}, t})}{N_t P_{E, t}^2}$ & $\dfrac{S_{\mathrm{KM}, t}}{N_t (1 - S_{\mathrm{KM}, t})}$ \\[9pt]
+$S_{\mathrm{KM}, t}, P_{E, t}, \operatorname{Var}(S_{\mathrm{KM}, t})$ & $\dfrac{1 - S_{\mathrm{KM}, t}}{P_{E, t}}$ & $\dfrac{\operatorname{Var}(S_{\mathrm{KM}, t})}{P_{E, t}^2}$ & $\dfrac{\operatorname{Var}(S_{\mathrm{KM}, t})}{(1 - S_{\mathrm{KM}, t})^2}$ \\[9pt]
+$S_{\mathrm{KM}, l}, S_{E, l}, \operatorname{Var}(S_{\mathrm{KM}, l})$ & $\dfrac{1 - \mathrm{e}^{\frac{t}{l}\ln S_{\mathrm{KM}, l}}}{1 - \mathrm{e}^{\frac{t}{l}\ln S_{E, l}}}$ & $\dfrac{t^2 \operatorname{Var}(S_{\mathrm{KM}, l}) \mathrm{e}^{\frac{2t}{l}\ln S_{\mathrm{KM}, l}}}{l^2 S_{\mathrm{KM}, l}^2 \bigl(1 - \mathrm{e}^{\frac{t}{l}\ln S_{E, l}}\bigr)^2}$ & $\dfrac{t^2 \operatorname{Var}(S_{\mathrm{KM}, l}) \mathrm{e}^{\frac{2t}{l}\ln S_{\mathrm{KM}, l}}}{l^2 S_{\mathrm{KM}, l}^2 \bigl(1 - \mathrm{e}^{\frac{t}{l}\ln S_{\mathrm{KM}, l}}\bigr)^2}$ \\[8pt]
+\bottomrule
+\end{tabular}}
+\par\smallskip
+{\small\raggedright 注：整理自 Debray 等（2019）表 2 与 \code{metamisc::oecalc}。$S_{\mathrm{KM}, t}$、$S_{E, t} = 1 - P_{E, t}$ 分别为时间 $t$ 的观测 Kaplan--Meier 与预测平均生存概率，$N_t$ 为时间 $t$ 的有效样本量；末行为随访期 $l$ 外推至 $t$ 的恒定危险率公式。原表第 2--4 行对数方差分母误印为 $S_{\mathrm{KM}, l}$，本表已按 delta 法更正为 $S_{\mathrm{KM}, t}$。\par}
+\end{table}
+
+\textbf{数值算例（\code{Framingham} 验证与随访外推）}：\code{Framingham} 数据集中的 Buitrago 队列在非糖尿病人群中报告 10 年观测冠心病风险 $P_{O, 10} = 0.109$、预测风险 $P_{E, 10} = 0.169$、事件数 $O_{10} = 22$（Debray 等，2019）。由式（32.4）得 $\widehat{\mathrm{O:E}}_{10} = 0.645$，$\ln(\widehat{\mathrm{O:E}}_{10}) = -0.439$，$\operatorname{SE}(\ln(\widehat{\mathrm{O:E}}_{10})) \approx \sqrt{(1 - 0.109)/22} = 0.201$，指数回代 95\% CI 为 $[0.435, 0.957]$，表明模型高估了 10 年风险。若某研究仅随访 $l = 5$ 年并报 $S_{\mathrm{KM}, 5} = 0.94$、$S_{E, 5} = 0.92$，恒定危险率外推至 $t = 10$ 年得 $\widehat{S}_{\mathrm{KM}, 10} = 0.94^2 = 0.8836$、$\widehat{S}_{E, 10} = 0.92^2 = 0.8464$，外推 10 年 $\widehat{\mathrm{O:E}}_{10} = 0.1164/0.1536 = 0.758$；此类外推应在敏感性分析中与完整 10 年随访研究结果对比（Debray 等，2019）。
+
+\subsubsection{校准斜率与由校准图、分组表、K--M 曲线恢复}
+
+总 $\mathrm{O:E} = 1$ 仍可能掩盖低危高估与高危低估的相互抵消，还须评估\textbf{校准斜率} $b$（理想值为 1；第 15 章 15.3 节）。文献直接报告校准斜率的比例极低（Damen 等，2016 仅见 1\%），但常提供风险分层表、校准散点图或分组 Kaplan--Meier 曲线。此时可抄录或数字化读图获取各研究 $i$ 内各风险组 $j$ 的人数 $N_{ij}$、观测事件数 $O_{ij}$（生存数据按时间点 $t$ 的有效样本量 $N_{ij,t}$ 调整为 $N_{ij,t}(1 - S_{\mathrm{KM}, ij, t})$，直接用基线人数会在删失较多时低估抽样方差）与平均预测概率 $P_{E, ij}$，并拟合一步法二项随机效应校准模型（GLMM 原理见《GLMLMM》讲义卷三 14.1--14.7 节，PDF 第 316--356 页；Debray 等，2019）：
+\begin{equation}
+  O_{ij} \sim \operatorname{Binom}(N_{ij}, p_{O, ij}), \qquad \operatorname{logit}(p_{O, ij}) = \alpha_i + \beta_i \operatorname{logit}(P_{E, ij}), \qquad \beta_i \sim N(\mu_{\mathrm{slope}}, \tau_{\mathrm{slope}}^2). \tag{32.5}
+\end{equation}
+其中 $\alpha_i$ 为研究特异截距，$\beta_i$ 为第 $i$ 项研究的校准斜率，$\mu_{\mathrm{slope}}$ 与 $\tau_{\mathrm{slope}}^2$ 为汇总校准斜率及研究间方差。
+
+\textbf{数值算例（由 4 组风险表恢复单研究校准斜率）}：设某验证队列 $N = 1\,000$ 人按预测风险均分为 4 组（每组 $250$ 人），平均预测风险 $P_{E, j} = (0.04, 0.10, 0.22, 0.45)$，观测事件数 $O_j = (14, 28, 50, 92)$。以 $\operatorname{logit}(P_{E, j})$ 为自变量拟合二项 logistic 回归，得 $\hat{\alpha} = -0.394$（$\operatorname{SE} = 0.132$）、校准斜率 $\hat{\beta} = 0.768$（$\operatorname{SE} = 0.086$）。该研究总 $\mathrm{O:E} = 184/202.5 = 0.91$ 看似尚可，但恢复的斜率 $0.768$ 说明预测过于极端。Debray 等（2019）对 11 项报告分层风险的 Framingham 验证拟合式（32.5），得汇总校准斜率 $1.03$（95\% CI 0.94--1.12），说明 Framingham 模型在男性外部验证中虽整体高估风险（汇总 $\mathrm{O:E} = 0.60$），但相对风险排序与缩放恰当，只需重估基线危险率即可明显改善校准。
+
+\subsection{随机效应 meta 分析与预测区间}
+
+\subsubsection{随机效应模型、REML 与 HKSJ 置信区间}
+
+对 $K$ 项外部验证研究恢复得到变换尺度性能 $\hat{\theta}_i$（$\operatorname{logit}(\hat{c}_i)$ 或 $\ln(\widehat{\mathrm{O:E}}_i)$）及研究内抽样方差 $s_i^2 = \widehat{\operatorname{Var}}(\hat{\theta}_i)$ 后，原则上均应拟合\textbf{随机效应模型}而非固定效应模型（Debray 等，2017；Debray 等，2019）。不同医院和地区的病例构成、疾病谱、检测标准与治疗常规存在客观差异，模型的真实性能参数必然随场景变化。两阶段正态--正态随机效应模型写作：
+\begin{equation}
+  \hat{\theta}_i \mid \theta_i \sim N(\theta_i,\, s_i^2), \qquad \theta_i \sim N(\mu,\, \tau^2), \qquad i = 1, \dots, K, \tag{32.6}
+\end{equation}
+边际分布为 $\hat{\theta}_i \sim N(\mu,\, s_i^2 + \tau^2)$。其中 $\mu$ 为跨场景平均性能（变换尺度），$\tau^2$ 为研究间方差（标准差 $\tau$ 度量跨场景真实变异）。给定 $\hat{\tau}^2$ 后，研究权重取 $w_i = (s_i^2 + \hat{\tau}^2)^{-1}$，逆方差加权汇总均值与常规 Wald 标准误分别为
+\[
+  \hat{\mu} = \frac{\sum_{i=1}^K w_i \hat{\theta}_i}{\sum_{i=1}^K w_i}, \qquad \widehat{\operatorname{SE}}(\hat{\mu}) = \sqrt{\frac{1}{\sum_{i=1}^K w_i}}.
+\]
+再逆变换回原尺度，得汇总 $c$ 统计量 $\hat{c}_{\mathrm{sum}} = \operatorname{logit}^{-1}(\hat{\mu})$ 或汇总总 $\mathrm{O:E}$ 比 $\widehat{\mathrm{O:E}}_{\mathrm{sum}} = \exp(\hat{\mu})$。
+
+传统 DerSimonian--Laird（DL）矩估计配合正态分位数 $\hat{\mu} \pm 1.96\,\widehat{\operatorname{SE}}(\hat{\mu})$（第 14 章 14.1 节）在异质性较大或研究规模悬殊时易低估 $\tau^2$ 并致置信区间覆盖不足（IntHout 等，2014；Partlett 与 Riley，2017）。Debray 等（2019）推荐两项改进：第一，用\textbf{限制极大似然（REML）}同时估计 $\mu$ 与 $\tau^2$（原理见《GLMLMM》讲义卷三 4.5 节，PDF 第 76--88 页，及卷二 8.5 节，PDF 第 64--101 页），克服完全极大似然对 $\tau^2$ 的向下偏倚；第二，采用 \term{Hartung--Knapp--Sidik--Jonkman（HKSJ）方法}{Hartung--Knapp--Sidik--Jonkman method}（Hartung 与 Knapp，2001；Sidik 与 Jonkman，2002；IntHout 等，2014）修正标准误并配自由度 $K - 1$ 的 $t$ 分位数，以计入 $\hat{\tau}^2$ 的估计不确定性：
+\begin{equation}
+  \widehat{\operatorname{SE}}_{\mathrm{HK}}(\hat{\mu}) = \widehat{\operatorname{SE}}(\hat{\mu})\sqrt{\frac{1}{K - 1}\sum_{i=1}^K w_i (\hat{\theta}_i - \hat{\mu})^2}, \qquad \hat{\mu} \pm t_{K-1,\,1-\alpha/2}\,\widehat{\operatorname{SE}}_{\mathrm{HK}}(\hat{\mu}). \tag{32.7}
+\end{equation}
+其中 $t_{K-1,\,1-\alpha/2}$ 为自由度 $K - 1$ 的 $t$ 分布上 $\alpha/2$ 分位点，根号内为缩放因子 $q_{\mathrm{HK}}$。当 $K < 5$ 或异质性极小且样本量悬殊时，频率学派 REML + HKSJ 区间仍可能偏窄或偏宽（Partlett 与 Riley，2017）。此外，若总 $\mathrm{O:E}$ 存在零事件或研究数很少，可改用一步法二项/Poisson 随机效应模型，或采用带弱信息经验先验（如 $\tau \sim \text{半 } t(0, \sigma^2, 3)T_{[0, 10]}$，对 logit $c$ 取 $\sigma = 0.5$、对 $\ln(\mathrm{O:E})$ 取 $\sigma = 1.5$）的贝叶斯随机效应模型，从而免除连续性校正并更充分地传递参数不确定性（Debray 等，2019）。
+
+\subsubsection{95\% 预测区间的公式与含义}
+
+95\% 置信区间刻画所有潜在场景平均性能 $\mu$ 的估计精度，而临床部署更关心模型应用于某一新医院时的真实性能范围，这由\textbf{近似 95\% 预测区间}（PI）给出（Riley 等，2011；Debray 等，2019）：
+\begin{equation}
+  \hat{\mu} \pm t_{K-2,\,1-\alpha/2}\sqrt{\hat{\tau}^2 + \bigl[\widehat{\operatorname{SE}}(\hat{\mu})\bigr]^2}. \tag{32.8}
+\end{equation}
+根号内合并了跨场景真实方差 $\hat{\tau}^2$ 与均值估计方差 $[\widehat{\operatorname{SE}}(\hat{\mu})]^2$（采用 HKSJ 推断时，\code{metamisc::valmeta()} 在此代入 $\widehat{\operatorname{SE}}_{\mathrm{HK}}(\hat{\mu})$，下例同），自由度取 $K - 2$（要求 $K \ge 3$）以计入估计 $\hat{\tau}^2$ 的不确定性，逆变换后即得原尺度预测区间。
+
+\textbf{数值算例（EuroSCORE II）}：对 \code{metamisc::EuroSCORE} 中的 $K = 23$ 项验证研究（共 $145\,592$ 例心脏手术、$4\,293$ 例死亡，Guida 等，2014；Nashef 等，2012）作 REML 合并，logit 尺度 $c$ 统计量得 $\hat{\mu} = 1.3181$、$\hat{\tau}^2 = 0.0701$（$\hat{\tau} = 0.265$）、$\widehat{\operatorname{SE}}_{\mathrm{HK}} = 0.0668$（$q_{\mathrm{HK}} = 0.9975$）；查表 $t_{22, 0.975} = 2.074$、$t_{21, 0.975} = 2.080$，得 95\% CI 为 $1.3181 \pm 2.074 \times 0.0668 = [1.180, 1.457]$（回代汇总 $c = 0.79$，95\% CI 0.76--0.81），95\% PI 为 $1.3181 \pm 2.080 \times \sqrt{0.0701 + 0.0668^2} = [0.750, 1.886]$（回代 0.68--0.87）。总 $\mathrm{O:E}$ 比对数尺度得 $\hat{\mu} = 0.1022$、$\hat{\tau}^2 = 0.1975$（$\hat{\tau} = 0.444$）、$\widehat{\operatorname{SE}}_{\mathrm{HK}} = 0.1001$，指数回代汇总 $\mathrm{O:E} = 1.11$（95\% CI 0.90--1.36），而 95\% PI 宽达 0.43--2.86（若代入常规 Wald 标准误 $0.0983$，上限为 2.85，即 Debray 等 2019 表 3 所报数值）。图 32.2 与图 32.3 分别绘出两项指标的\term{森林图}{forest plot}。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.92]{N32-euroscore-c.pdf}
+\caption{EuroSCORE II 预测心脏手术院内死亡率的 $c$ 统计量随机效应森林图（本讲义绘制，公开汇总数据 \code{metamisc::EuroSCORE}，源自 Guida 等 2014 与 Nashef 等 2012）。23 项验证研究（$145\,592$ 例患者、$4\,293$ 例死亡）单研究 $c$ 介于 0.642 至 0.867，图中按标准误来源分色标示（直接报告 16 项、95\% CI 反推 3 项、Newcombe 方法 4 近似 4 项）。REML + HKSJ 汇总 $c = 0.79$（95\% CI 0.76--0.81），异质性 $\hat{\tau} = 0.265$（$I^2 = 87.3\%$），新场景 95\% 预测区间为 0.68--0.87（浅橙带与底部横杠）。}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.92]{N32-euroscore-oe.pdf}
+\caption{EuroSCORE II 预测心脏手术院内死亡率的总 $\mathrm{O:E}$ 比随机效应森林图（本讲义绘制，公开汇总数据 \code{metamisc::EuroSCORE}）。横轴为对数刻度，实竖线 $\mathrm{O:E} = 1.0$ 代表均值校准无偏。23 项研究的 $\mathrm{O:E}$ 介于 0.61 至 4.86（10 项高估、13 项低估）。REML + HKSJ 汇总 $\mathrm{O:E} = 1.11$（95\% CI 0.90--1.36，跨越 1.0），但对数尺度异质性 $\hat{\tau} = 0.444$（$I^2 = 97.2\%$），95\% 预测区间高达 0.43--2.86，表明模型在新医院中可能严重高估或低估死亡风险。}
+\end{figure}
+
+\begin{supnote}[置信区间与预测区间的流行病学直观类比]
+可借测量成年男性收缩压区分 CI 与 PI。设总体真实收缩压服从均数 125 mmHg、个体标准差 $\tau = 15$ mmHg 的正态分布。调查 100 人时均数 95\% CI 为 $[122, 128]$ mmHg，扩至 10\,000 人时缩至 $[124.7, 125.3]$ mmHg；但随机新来一名男性的血压仍大概率落在 $125 \pm 1.96 \times 15 = [95.6, 154.4]$ mmHg 内，因为个体间真实离散 $\tau$ 不随样本量消失。在预测模型 meta 分析中，每家验证医院相当于一名个体，$\tau$ 即场景间真实异质性：增加验证研究数 $K$ 可持续收窄平均性能的 95\% CI，但 95\% PI 的宽度受制于 $\pm 1.96\tau$ 的限制。
+\end{supnote}
+
+图 32.4 以解析计算印证了这一差异：当 $K$ 从 5 增至 50 时，中低异质性（$\tau = 0.12$）与较高异质性（$\tau = 0.265$）的 95\% CI 宽度分别收窄至 0.015 与 0.027，而 95\% PI 宽度很快趋近渐近平台 0.078（$[0.75, 0.83]$）与 0.172（$[0.69, 0.86]$）。同时，$K = 3$ 时 $t_1 = 12.71$ 使频率学派近似 PI 变得很宽，提示极少研究时不宜依赖常规近似 PI（Partlett 与 Riley，2017）。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.92]{N32-ci-pi-k.pdf}
+\caption{95\% 置信区间与 95\% 预测区间随验证研究数 $K$ 变化的规律（本讲义绘制，解析计算）。设真均值 $\mu = \operatorname{logit}(0.79)$、单研究抽样标准误 $s_i = 0.10$，对比中低异质性（A：$\tau = 0.12$）与较高异质性（B：$\tau = 0.265$）。随 $K$ 增至 50，95\% CI（深蓝带）持续收窄（宽度降至 0.015 与 0.027），而 95\% PI（橙红虚线带）停留在渐近界限附近（面板 A 为 0.75--0.83，渐近宽 0.078；面板 B 为 0.69--0.86，渐近宽 0.172）；$K = 3$ 时面板 B 的 PI 下探至 0.067，反映极少研究下 $t_{K-2}$ 近似的不稳定性。}
+\end{figure}
+
+\subsubsection{为什么汇总性能值本身意义有限}
+
+存在显著研究间异质性时，仅看单一汇总性能容易误导临床决策（Riley 等，2016；Debray 等，2019）。EuroSCORE II 的汇总 $\mathrm{O:E} = 1.11$ 且 95\% CI（0.90--1.36）涵盖 1.0，表面似乎校准良好，实则 10 项高估与 13 项低估在取均值时相互抵消，95\% 预测区间横跨 0.43 至 2.86，意味着直接部署至新中心时，预测风险既可能高于实际一倍以上，也可能只有实际风险的约三分之一。Riley 等（2016）报道的深静脉血栓模型 12 项研究汇总验证亦然：汇总 $\mathrm{E/O} = 1.02$（95\% CI 0.79--1.32）看似理想，但 95\% 预测区间宽至 0.38--2.72。
+
+这与第 19 章和第 21 章的结论直接相通：第 19 章（19.1--19.6 节）阐明外部验证偏移源于病例构成（$X$ 与遗漏变量 $Z$）及回归系数 $\beta$ 的跨场景差异；第 21 章（21.1 节）表明多中心存在显著截距与斜率异质性，须借本地再校准或经验贝叶斯收缩适配新机构。此外，大型验证队列的研究内方差 $s_i^2$ 极小，即便临床异质性 $\tau$ 不大，$I^2 = \tau^2/(\tau^2 + \bar{s}^2)$（$\bar{s}^2$ 为典型的研究内抽样方差）也会自动逼近 90\% 以上（Rücker 等，2008；Riley 等，2016）。因此判读综述结果时应以 $\hat{\tau}$ 与 95\% 预测区间为核心，而不只看单一汇总均值或 $I^2$。
+
+\subsection{异质性的来源、meta 回归与小研究效应}
+
+\subsubsection{病例构成、效应差异与 meta 回归}
+
+验证性能跨研究波动主要有三类来源（Riley 等，2016；Debray 等，2019）：第一，\textbf{病例构成差异}，即使回归系数 $\beta$ 完全准确，预测因子分布越宽（$\mathrm{SD}(\mathrm{LP})$ 越大），高危与低危人群分离越明显，$c$ 统计量越高，而严格入排的窄谱队列会使 $c$ 统计量自然下降（第 19 章 19.3 节）；同时基线事件率或遗漏变量 $Z$ 偏移会直接推偏 $\mathrm{O:E}$，例如二级医院开发的 Wells 深静脉血栓评分用于初级医疗时，低危组患病率由 3\% 升至 12\%（Riley 等，2016）。第二，\textbf{预测因子效应与测量异质性}，包括未建模交互项、化验与结局定义差异及随访截断不同。第三，\textbf{验证实施与偏倚差异}，如因变量缺失略去部分预测因子或隐性调整截距。
+
+量化研究层面特征与异质性关系的常用方法是亚组分析与\term{meta 回归}{meta-regression}（Debray 等，2019）。设行向量 $\mathbf{X}_i$ 含截距项及第 $i$ 项研究的研究级协变量（如平均年龄、年龄标准差、$\mathrm{SD}(\mathrm{LP})$、是否多中心或偏倚风险等级），式（32.6）扩展为：
+\begin{equation}
+  \hat{\theta}_i \sim N\bigl(\mathbf{X}_i \boldsymbol{\gamma},\, s_i^2 + \tau_{\mathrm{res}}^2\bigr), \tag{32.9}
+\end{equation}
+其中 $\boldsymbol{\gamma}$ 为回归系数向量，$\tau_{\mathrm{res}}^2$ 为残余研究间方差，解释异质性比例 $R^2 = \max(0,\, 1 - \hat{\tau}_{\mathrm{res}}^2 / \hat{\tau}_0^2)$（$\hat{\tau}_0^2$ 为不含协变量时的研究间方差），连续协变量宜先中心化并以 REML 与 HKSJ（自由度 $K - p$，$p$ 为含截距的参数个数）推断。实证方面，Pennells 等（2014）显示冠心病验证队列年龄标准差每增 5 岁，$c$ 统计量约升 0.05（Riley 等，2016）；Debray 等（2019）在 Framingham 男性验证中发现人群平均年龄越高，$c$ 统计量越低（原文报告 $P = 0.01$；图 32.5B 用 \code{metamisc::Framingham} 中剔除原开发队列后的 17 项外部验证重做 meta 回归，logit 尺度斜率为 $-0.0163$/岁，$P = 0.009$，$R^2 = 51.6\%$），且低风险人群显著高估风险（$\mathrm{O:E} < 1$，$P < 0.01$）；而在 EuroSCORE II 中，针对预后指数离散度、年龄标准差、多中心与入组年代的 meta 回归均无统计显著性（$P > 0.05$）。
+
+\begin{supnote}[为什么病例构成变化会改变 $c$ 统计量而不改变校准]
+如同诊断试验的疾病谱效应（第 3 章 3.6 节与第 19 章 19.3 节），设年龄是唯一预测因子且模型完全准确：30 岁、55 岁、80 岁真实死亡率分别为 2\%、10\%、40\%。在 30--80 岁的宽谱医院队列中，死者多为高龄、存活者多为中青年，模型容易排对顺序，$c$ 统计量约为 0.75；若换至仅收治 75--85 岁老人的老年病房，所有患者预测风险均挤在 35\%--45\% 之间，$c$ 统计量就只有约 0.54。但在这两个场景中，凡预测 40\% 风险者实际皆有 40\% 死亡，校准斜率与 $\mathrm{O:E}$ 仍严格等于 1。
+\end{supnote}
+
+图 32.5 以气泡图直观呈现病例构成对 $c$ 统计量的影响：模拟数据（面板 A）表明同一无偏模型仅因 $\mathrm{SD}(\mathrm{LP})$ 不同即可产生高达 $I^2 = 94.5\%$ 的表观异质性，且回归线接近第 19 章 19.7 节的基于模型理论参照值（$\mathrm{mbc}$）；Framingham 实证（面板 B）印证了高龄窄谱队列区分度下滑的规律。meta 回归有两个局限（Debray 等，2019）：一是研究数 $K$ 有限时统计效能偏低且易过拟合，故待检协变量应在方案中预先设定；二是\term{生态学偏倚}{ecological bias}，研究层面的患者均值关联可能受地区医疗水平等研究级混杂干扰，不能直接等同于个体层面的效应修饰。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.92]{N32-metareg-casemix.pdf}
+\caption{病例构成与 $c$ 统计量的随机效应 meta 回归气泡图（本讲义绘制；A 为模拟数据，B 为公开汇总数据 \code{metamisc::Framingham}）。气泡面积正比于研究逆方差权重，实线及浅蓝阴影为 REML + HKSJ 拟合曲线与 95\% 置信带。A：25 项模拟外部验证采用同一无偏 logistic 模型，仅改变 $\mathrm{SD}(\mathrm{LP})$；无协变量时 $\hat{\tau} = 0.335$（$I^2 = 94.5\%$），纳入 $\mathrm{SD}(\mathrm{LP})$ 后 logit 尺度斜率为 $+0.84$（$P < 0.001$，$R^2 = 100.0\%$，残余 $\hat{\tau} = 0.000$），拟合 $c$ 自 $\mathrm{SD}(\mathrm{LP}) = 0.50$ 处的 0.66 升至 1.80 处的 0.85 并贴合基于模型理论曲线（橙红虚线）。B：Framingham 17 项男性外部验证（剔除原开发队列）中，平均年龄每升 1 岁 logit $c$ 降 0.0163（$P = 0.009$，$R^2 = 51.6\%$，残余 $\hat{\tau}$ 由 0.155 降至 0.108），均龄 73.6 岁、年龄 SD 仅 2.9 岁的窄谱队列（\code{Rodondi2012}）$c$ 降至 0.583。}
+\end{figure}
+
+\subsubsection{小研究效应与漏斗图不对称检验}
+
+\term{小研究效应}{small-study effects}指样本量或事件数较少的研究呈现出系统性偏离大型研究的性能结果，常见诱因之一是小验证研究只有结果较好时才容易发表。传统 Egger 检验将效应估计对估计标准误 $\widehat{\operatorname{SE}}(\hat{\theta}_i)$ 回归以检测\term{漏斗图不对称}{funnel plot asymmetry}，但该方法用于比值比、危险率比（HR，《生存分析》讲义译作“风险比”）等效应量时偏倚严重。Debray 等（2018）对生存数据的模拟显示，$\widehat{\operatorname{SE}}(\hat{\theta}_i)$ 既含抽样误差又与点估计值数学相关，使未加权 Egger 检验在没有发表偏倚时的第一类错误率最高达 76\%；真实 $\mathrm{HR} = 0.50$、研究数为 100 且删失比例达 90\% 时，加权 Egger 检验（E-FIV）的第一类错误率在非信息删失与信息删失下分别为 12\% 与 24\%（名义水准 10\%）；以总人数倒数 $1/N_i$ 作自变量的 Peters 检验（P-FPV）在删失严重时同样出现第一类错误率膨胀。
+
+Debray 等（2018）因此提出以\textbf{观测事件数倒数} $1/d_i$ 作自变量的乘性加权回归检验（D-FIV）：
+\begin{equation}
+  \hat{\theta}_i = a + b \cdot \frac{1}{d_i} + \varepsilon_i, \qquad \varepsilon_i \sim N\bigl(0,\, \phi s_i^2\bigr), \tag{32.10}
+\end{equation}
+其中 $d_i$ 为第 $i$ 项研究的观测事件数，$\phi$ 为乘性过度离散参数（过度离散与准似然见《GLMLMM》讲义卷三 11.5 节，PDF 第 233--273 页），$a$ 为大样本极限水平，$b$ 度量不对称程度，以自由度 $K - 2$ 的双侧 $t$ 检验检验 $H_0: b = 0$（常取 $\alpha = 0.10$）。例如，对 20 项研究拟合式（32.10）得 $\hat{b} = 3.2$、$\widehat{\operatorname{SE}}(\hat{b}) = 2.0$，则 $t = 1.60$（$\mathit{df} = 18$，双侧 $P = 0.127 > 0.10$），尚不足以提示显著不对称。
+
+实际应用须遵守两项原则（Debray 等，2018）：第一，$K < 10$ 时所有不对称检验效能极低，应避免做正式检验（即便 $K \ge 50$，检验效能也常低于 50\%）；第二，漏斗图不对称未必源于发表偏倚，小规模单中心专科队列与大型多中心登记库之间的真实病例构成和基线风险差异（如图 32.3 中 Kunt、Laurent 等小研究的高 $\mathrm{O:E}$）本身即可导致明显不对称，且 D-FIV 原针对生存效应量（HR）提出，研究间异质性较大时各类不对称检验的性能都会下降，故检验结果仅宜作为探索性敏感性分析。
+
+\subsection{比较多个模型与个体患者数据 meta 分析}
+
+\subsubsection{比较多个竞争模型}
+
+面对同一临床结局的多个既有模型（如心血管预测中的 Framingham Wilson、Framingham ATP III 与 Pooled Cohort Equations，Damen 等，2019），不能把模型 A 在一批队列上的汇总 $c$ 统计量与模型 B 在另一批队列上的汇总 $c$ 统计量直接相减，因为两批队列的病例构成与基线风险差异会严重混杂非直接比较的结论（Collins 与 Moons，2012；Debray 等，2017）。
+
+可靠做法是优先汇总在同一验证人群、同一结局定义与同一预测视界下同时评估多模型的\textbf{头对头比较}研究（Siontis 等，2012；Collins 与 Moons，2012）。定量合成时，若原始研究给出成对差值 $\Delta \hat{\theta}_i = \hat{\theta}_{i, A} - \hat{\theta}_{i, B}$ 及标准误（或在持有原始数据时，用 DeLong 法或自助法［bootstrap］估计两模型性能估计值的协方差），可直接对 $\Delta \hat{\theta}_i$ 作随机效应 meta 分析；跨研究比较多个部分重叠模型时，需采用考虑研究内相关性的多元或网状 meta 分析框架（Debray 等，2017），相关方法仍在发展（Debray 等，2019）。此外，模型优选须兼顾区分度、校准、临床净获益（第 16 章）与预测因子在常规临床中的可得性，不能只看 $c$ 统计量。
+
+\subsubsection{个体患者数据 meta 分析与内部--外部交叉验证}
+
+汇总数据（AD）meta 分析受限于原始文献口径不统一、校准曲线与净获益普遍缺报、meta 回归易陷生态学偏倚以及无法评估本地再校准增益。获取多项研究的逐例原始数据或调用大型多中心电子健康记录后，便可开展\textbf{个体患者数据（IPD）meta 分析}（Debray 等，2015；Riley 等，2016）。IPD meta 分析能够统一变量与结局定义、计算各中心与亚组（如按年龄段分层）的平滑校准曲线和决策曲线，并直接量化本地再校准对异质性的消减。例如，Riley 等（2016）援引 Snell 等（2016）对 8 国乳腺癌生存模型的 IPD 验证：未更新基线死亡率时，校准斜率跨国 $I^2 = 98\%$、95\% PI 为 0.41--1.58；仅允许各国分别重估基线危险率（保持预测因子系数不变）后，$I^2$ 降至 35\%，95\% PI 收窄至 0.93--1.08。
+
+当拥有 $K$ 项研究（通常 $K \le 10$）的 IPD 且需同步开发与外部验证模型时，推荐采用第 17 章 17.3 节介绍的\textbf{内部--外部交叉验证（IECV）}（Royston 等，2004；Debray 等，2013；Riley 等，2016）：轮流留出 1 项研究作外部验证、用其余 $K - 1$ 项研究拟合模型并作乐观度校正，循环 $K$ 轮后用随机效应 meta 分析汇总跨研究性能与 95\% 预测区间；确认跨场景表现稳健后，再用全部 $K$ 项研究拟合最终模型。多中心聚集数据的随机截距/斜率更新与经验贝叶斯收缩详见第 21 章（21.1 节；BLUP 原理另见《GLMLMM》讲义卷三 8.6--8.7 节，PDF 第 155--194 页）；在 IPD meta 分析中系统拆分病例构成异质性与预测因子效应异质性的方法及创伤性脑损伤（IMPACT，15 项研究 $11\,022$ 例）实证，详见第 21 章章末配套译读（Steyerberg 等，2019）。实际开展 IPD meta 分析还须应对数据共享不全导致的可用性偏倚、跨研究系统性缺失预测因子（需多层多重插补）以及常规电子健康记录编码质量参差等挑战（Riley 等，2016）。
+
+\subsection{系统综述的透明报告与结论撰写}
+
+\subsubsection{TRIPOD-SRMA 报告规范}
+
+常规 PRISMA 2020（Page 等，2021）与原始研究 TRIPOD 声明（第 24 章 24.4 节）均未覆盖预测模型系统综述的专有要求（如分别评价模型开发与外部验证的偏倚风险、披露缺失统计量恢复方法、区分置信区间与预测区间）。Snell 等（2023）经两轮改良德尔菲共识（首轮 43 位、次轮 30 位专家参与）发布了 \term{TRIPOD-SRMA 报告规范}{TRIPOD for Systematic Reviews and Meta-Analyses}，专用于汇总数据预测模型系统综述（无论是否做 meta 分析）；IPD meta 分析与多中心聚类数据模型则应遵循 \term{TRIPOD-Cluster 报告规范}{TRIPOD-Cluster}（Debray 等，2023）。TRIPOD-SRMA 含正文 26 条（34 个子项，表 32.4 完整译出）与摘要 12 条（要求在摘要交代题目与人群/结局、PICOTS 目标、纳排标准、信息源与末次检索日期、偏倚评价方法、合成方法、纳入研究与模型数、主要模型汇总性能与区间及研究数、证据局限、解读启示、资助与注册号）。
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{1.1cm}>{\raggedright\arraybackslash}p{10.7cm}@{}}
+\caption{预测模型研究系统综述与 meta 分析报告规范：TRIPOD-SRMA 清单（26 条）} \\
+\toprule
+板块与主题 & 编号 & 清单条目 \\
+\midrule
+\endfirsthead
+\caption[]{预测模型研究系统综述与 meta 分析报告规范：TRIPOD-SRMA 清单（续）} \\
+\toprule
+板块与主题 & 编号 & 清单条目 \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{\footnotesize 续下页} \\
+\endfoot
+\bottomrule
+\multicolumn{3}{@{}p{\linewidth}@{}}{\footnotesize 注：逐条译自 Snell 等（2023）表 1（CC BY 4.0）。条目 1、2、4、5、10--12 与 15--18 为针对预测模型综述重点定制的核心条目；条目 2 对应的 12 条摘要清单见正文及原文表 2。} \\
+\endlastfoot
+\multicolumn{3}{@{}l}{\textbf{题目与摘要}} \\
+题目 & 1 & 标识报告为诊断或预后预测模型研究的系统综述或 meta 分析（或两者兼有），结合综述问题写明目标人群与待预测结局。 \\
+摘要 & 2 & 遵循 TRIPOD-SRMA 摘要清单（12 条，见正文）。 \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{引言}} \\
+研究依据 & 3 & 结合现有知识背景说明开展本系统综述的理由。 \\
+研究目标 & 4 & 参照 PICOTS 明确陈述目标：目标人群、待评与对照模型（如适用）、结局、时间（预测视界与使用时刻）及临床场景。 \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{方法}} \\
+纳排标准 & 5 & 说明研究纳入资格，包括重点关注的特定模型，以及开发、验证或两类研究是否均予纳入。 \\
+信息来源 & 6 & 列出检索或咨询的全部数据库、注册库、网站、机构、参考文献表及其他来源，并注明各来源末次检索或咨询日期。 \\
+检索策略 & 7 & 提供全部数据库、注册库和网站的完整检索式，包括所用检索滤器及任何限定条件。 \\
+文献筛选 & 8 & 说明判定纳入的方法，包括每条记录与全文由几人筛选、是否独立操作及所用自动化工具细节（如适用）。 \\
+数据收集 & 9 & 说明数据提取方法，包括每篇报告由几人提取、是否独立操作、向原作者获取或核实数据的流程及自动化工具细节。 \\
+数据条目 & 10a & 列出并定义计划从每项研究提取的全部数据条目。 \\
+ & 10b & 说明拟提取的模型性能指标（如校准、区分度、整体拟合与临床效用）。 \\
+ & 10c & 说明所需但原文未报告条目（10a、10b）的处理方式（如联系作者、由其他已报告信息推算恢复）。 \\
+偏倚与适用性 & 11 & 说明评价偏倚风险与适用性的方法；须针对\textbf{每次模型开发与每次验证分别评价}，写明所用工具、评价人数及是否独立。 \\
+合成方法 & 12a & 说明每个模型性能估计的合成方法；若作 meta 分析，详述统计模型、合并前变换、异质性量化与处理及所用软件与程序包。 \\
+ & 12b & 说明探索性能异质性原因的方法（如亚组分析、meta 回归），并注明是否预先计划。 \\
+ & 12c & 说明为检验合成结果稳健性开展的全部敏感性分析。 \\
+证据确定性 & 13 & 说明评估某一预测模型整体证据确定性（或可信度）的方法。 \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{结果}} \\
+文献筛选 & 14 & 报告检索与筛选结果，从检索记录总数到最终纳入的研究数与模型数，宜配筛选流程图。 \\
+研究与模型特征 & 15 & 呈现提取的纳入研究特征与模型细节（对应条目 10a），并引用原始报告。 \\
+偏倚与适用性 & 16 & 呈现偏倚风险与适用性评价结果；须对每项研究中的每次开发与每次验证分别给出结果。 \\
+单研究性能 & 17 & 呈现每个模型在全部评估中的性能估计与置信区间，注明属内部还是外部验证；若为内部验证，交代具体方法。 \\
+合成结果 & 18a & 呈现全部性能合成结果及贡献研究清单；若作 meta 分析，按模型和指标报告汇总估计、置信/可信区间及异质性度量（可用森林图）。 \\
+ & 18b & 针对每个模型，报告全部探索性能异质性原因的分析结果。 \\
+ & 18c & 报告全部敏感性分析结果。 \\
+证据确定性 & 19 & 呈现对各关注预测模型整体证据确定性（或可信度）的评价结果。 \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{讨论}} \\
+证据总结 & 20 & 概括主要发现，同时说明现有证据的优势与局限。 \\
+综述局限性 & 21 & 讨论综述实施过程本身的优势与局限。 \\
+启示 & 22 & 结合其他证据讨论结果对临床实践、卫生政策与未来研究的启示。 \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{其他信息}} \\
+注册与方案 & 23a & 提供综述注册平台名称与注册号，或声明未注册。 \\
+ & 23b & 说明综述研究方案的获取途径，或声明未制定方案。 \\
+ & 23c & 说明并解释相较于注册信息或原方案所作的任何修订。 \\
+资助 & 24 & 说明财务或非财务支持来源，以及资助方或申办方在综述中的作用。 \\
+利益冲突 & 25 & 声明综述作者存在的任何潜在利益冲突。 \\
+材料可得性 & 26 & 说明数据提取表模板、提取的数据、统计分析数据、分析代码及其他综述材料是否公开可得及获取地址。 \\
+\end{longtable}
+}
+
+\subsubsection{结论的规范写法}
+
+撰写综述结论应避开“高平均 $c$ 即推荐上线”与“局部失准即另建新模型”两种误区，遵循四条准则（Moons 等，2014；Riley 等，2016；Debray 等，2019；Snell 等，2023）：第一，同时基于区分度、校准与 95\% 预测区间下结论，例如 EuroSCORE II 跨 23 项验证区分度良好（汇总 $c = 0.79$，95\% PI 0.68--0.87），但整体校准跨中心差异很大（汇总 $\mathrm{O:E} = 1.11$，95\% PI 0.43--2.86），部署前须在本地核查校准并实施再校准；第二，将性能表现与 PROBAST 偏倚风险、适用性及证据确定性评级绑定呈现，对仅见高偏倚或开发团队自验证的模型严格降级推荐；第三，区分临床实践建议与后续研究建议，已有结构合理模型时优先建议独立外部验证、头对头比较、本地更新或 IPD meta 分析，减少重复建模；第四，结论立足外部验证与敏感性分析，不以单个预测因子 $P$ 值或开发集表观性能作依据。
+
+\subsection{R 语言实现：\texorpdfstring{\code{metamisc}}{metamisc} 最小示例}
+
+R 包 \code{metamisc}（Debray 等，2019；底层调用 \code{metafor}，Viechtbauer，2010）内置 \code{EuroSCORE} 与 \code{Framingham} 数据集，核心函数包括 \code{ccalc()} 与 \code{oecalc()}（恢复变换后性能与标准误）、\code{valmeta()}（默认 logit $c$ 与对数 $\mathrm{O:E}$ 尺度 REML 随机效应合并、\code{test = "knha"} HKSJ 区间与 95\% 预测区间，配 \code{plot()} 绘森林图）、\code{fat(..., method = "D-FIV")}（小研究效应检验）及 \code{metapred()}（IPD 内部--外部交叉验证）。下方示例演示基于 \code{EuroSCORE} 的最小流程：
+
+\begin{RCode}[示例代码]
+library(metamisc); library(metafor)
+data(EuroSCORE)
+# c 统计量随机效应 meta 分析（默认 logit 尺度、REML + HKSJ 与 95% PI）
+fit_c <- valmeta(measure = "cstat", cstat = c.index, cstat.se = se.c.index,
+                 cstat.cilb = c.index.95CIl, cstat.ciub = c.index.95CIu,
+                 N = n, O = n.events, slab = Study, data = EuroSCORE)
+plot(fit_c)
+# 总 O:E 比随机效应 meta 分析（默认对数尺度、REML + HKSJ）
+fit_oe <- valmeta(measure = "OE", O = n.events, E = e.events, N = n,
+                  slab = Study, data = EuroSCORE)
+# 衔接 metafor 作研究级协变量 meta 回归
+rma(yi = theta, sei = theta.se, mods = ~ EuroSCORE$sd.age,
+    data = fit_c$data, method = "REML", test = "knha")
+\end{RCode}
+
+\subsection{小结}
+
+\begin{itemize}
+  \item 同一临床问题往往已存在数十乃至数百个预测模型且普遍缺乏独立外部验证与完整校准评估，系统综述与 meta 分析有助于整合现有证据、遏制重复建模浪费。
+  \item 构题须遵循 PICOTS 框架明确目标人群、模型、结局、使用时刻与预测视界及临床场景；MEDLINE 检索宜采用“疾病主题词 AND（Ingui 滤器 OR Geersing 补充串）”并结合正向施引追踪与参考文献核查。
+  \item 数据提取以 CHARMS 11 个域为框架，正式偏倚风险与适用性评价须用 PROBAST 或 PROBAST+AI（第 33 章），并对每次模型开发与每次外部验证分别评级。
+  \item 缺报标准误时按“报告 SE $\to$ 置信区间反推 $\to$ Newcombe 方法 4 或二项/Poisson 近似”恢复 $\operatorname{SE}(\operatorname{logit}(c))$ 与 $\operatorname{SE}(\ln(\mathrm{O:E}))$，生存结局须基于 Kaplan--Meier 估计校正删失，有分层风险表或校准图时可拟合一步法二项随机效应模型恢复校准斜率。
+  \item 外部验证合成应默认采用随机效应模型（REML 配 HKSJ 区间），且必须同时报告 95\% 预测区间以反映新场景中的性能范围，不可仅凭汇总均值或高 $I^2$ 下结论。
+  \item 可通过预设 meta 回归探索病例构成（如 $\mathrm{SD}(\mathrm{LP})$、平均年龄）所致异质性，同时注意低效能与生态学偏倚；小研究效应在 $K \ge 10$ 时推荐基于事件数倒数的 D-FIV 检验，并区分发表偏倚与真实异质性。
+  \item 多模型比较宜基于同一队列头对头评估；具备 IPD 时可实施本地再校准分析与内部--外部交叉验证（第 21 章及其配套译读）；汇总数据综述应按 TRIPOD-SRMA 26 条清单及 12 条摘要清单透明报告。
+\end{itemize}
+
+\begin{selftest}
+\begin{enumerate}
+  \item 某独立外部验证队列纳入 $N = 600$ 例外科患者，术后 30 天全因死亡 $O = 48$ 例，模型平均预测风险 $P_E = 0.060$，报告 $c = 0.78$ 但未给任何标准误或置信区间。请计算用于 meta 分析的 $\operatorname{logit}(c)$、$\operatorname{SE}(\operatorname{logit}(c))$、$\ln(\mathrm{O:E})$ 与 $\operatorname{SE}(\ln(\mathrm{O:E}))$，并说明为何不宜在原尺度直接合并。
+  \item 某涵盖 18 项外部验证的综述报告汇总 $c = 0.76$（95\% CI 0.74--0.78，95\% PI 0.65--0.84）、汇总总 $\mathrm{O:E} = 1.04$（95\% CI 0.92--1.18，95\% PI 0.56--1.93）。某科室据此认为模型已充分验证、可直接嵌入电子病历指导抗凝决策。请指出该判断的缺陷并给出改进方案。
+  \item 某综述对 15 项肿瘤模型外部验证作 meta 回归发现队列平均年龄越高 $c$ 统计量越低（$P = 0.02$），且未加权 Egger 检验 $P = 0.04$，据此断定“该模型不适用于老年个体且存在严重发表偏倚”。请结合病例构成效应、生态学偏倚及小研究效应检验缺陷评析这两项推论。
+\end{enumerate}
+\end{selftest}
+
+\subsection*{参考文献}
+
+\begin{comprefs}
+  \item Collins GS, Moons KGM. Comparing risk prediction models. \emph{BMJ}. 2012;344:e3186. DOI: \nolinkurl{10.1136/bmj.e3186}.
+  \item Damen JAAG, Hooft L, Schuit E, et al. Prediction models for cardiovascular disease risk in the general population: systematic review. \emph{BMJ}. 2016;353:i2416. DOI: \nolinkurl{10.1136/bmj.i2416}.
+  \item Damen JA, Pajouheshnia R, Heus P, et al. Performance of the Framingham risk models and pooled cohort equations for predicting 10-year risk of cardiovascular disease: a systematic review and meta-analysis. \emph{BMC Medicine}. 2019;17:109. DOI: \nolinkurl{10.1186/s12916-019-1340-7}.
+  \item Debray TPA, Moons KGM, Ahmed I, Koffijberg H, Riley RD. A framework for developing, implementing, and evaluating clinical prediction models in an individual participant data meta-analysis. \emph{Statistics in Medicine}. 2013;32(18):3158--3180. DOI: \nolinkurl{10.1002/sim.5732}.
+  \item Debray TPA, Riley RD, Rovers MM, Reitsma JB, Moons KGM; Cochrane IPD Meta-analysis Methods Group. Individual participant data (IPD) meta-analyses of diagnostic and prognostic modeling studies: guidance on their use. \emph{PLoS Medicine}. 2015;12(10):e1001886. DOI: \nolinkurl{10.1371/journal.pmed.1001886}.
+  \item Debray TPA, Damen JAAG, Snell KIE, et al. A guide to systematic review and meta-analysis of prediction model performance. \emph{BMJ}. 2017;356:i6460. DOI: \nolinkurl{10.1136/bmj.i6460}.
+  \item Debray TPA, Moons KGM, Riley RD. Detecting small-study effects and funnel plot asymmetry in meta-analysis of survival data: a comparison of new and existing tests. \emph{Research Synthesis Methods}. 2018;9(1):41--50. DOI: \nolinkurl{10.1002/jrsm.1266}.
+  \item Debray TPA, Damen JAAG, Riley RD, et al. A framework for meta-analysis of prediction model studies with binary and time-to-event outcomes. \emph{Statistical Methods in Medical Research}. 2019;28(9):2768--2786. DOI: \nolinkurl{10.1177/0962280218785504}.
+  \item Debray TPA, Collins GS, Riley RD, et al. Transparent reporting of multivariable prediction models developed or validated using clustered data: TRIPOD-Cluster checklist. \emph{BMJ}. 2023;380:e071018. DOI: \nolinkurl{10.1136/bmj-2022-071018}.
+  \item Geersing GJ, Bouwmeester W, Zuithoff P, Spijker R, Leeflang M, Moons KGM. Search filters for finding prognostic and diagnostic prediction studies in Medline to enhance systematic reviews. \emph{PLoS ONE}. 2012;7(2):e32844. DOI: \nolinkurl{10.1371/journal.pone.0032844}.
+  \item Guida P, Mastro F, Scrascia G, Whitlock R, Paparella D. Performance of the European System for Cardiac Operative Risk Evaluation II: a meta-analysis of 22 studies involving 145,592 cardiac surgery procedures. \emph{Journal of Thoracic and Cardiovascular Surgery}. 2014;148(6):3049--3057.e1. DOI: \nolinkurl{10.1016/j.jtcvs.2014.07.039}.
+  \item Hanley JA, McNeil BJ. The meaning and use of the area under a receiver operating characteristic (ROC) curve. \emph{Radiology}. 1982;143(1):29--36. DOI: \nolinkurl{10.1148/radiology.143.1.7063747}.
+  \item Hartung J, Knapp G. A refined method for the meta-analysis of controlled clinical trials with binary outcome. \emph{Statistics in Medicine}. 2001;20(24):3875--3889. DOI: \nolinkurl{10.1002/sim.1009}.
+  \item Ingui BJ, Rogers MAM. Searching for clinical prediction rules in MEDLINE. \emph{Journal of the American Medical Informatics Association}. 2001;8(4):391--397. DOI: \nolinkurl{10.1136/jamia.2001.0080391}.
+  \item IntHout J, Ioannidis JPA, Borm GF. The Hartung-Knapp-Sidik-Jonkman method for random effects meta-analysis is straightforward and considerably outperforms the standard DerSimonian-Laird method. \emph{BMC Medical Research Methodology}. 2014;14:25. DOI: \nolinkurl{10.1186/1471-2288-14-25}.
+  \item Jinks RC, Royston P, Parmar MKB. Discrimination-based sample size calculations for multivariable prognostic models for time-to-event data. \emph{BMC Medical Research Methodology}. 2015;15:82. DOI: \nolinkurl{10.1186/s12874-015-0078-y}.
+  \item Moons KGM, de Groot JAH, Bouwmeester W, et al. Critical appraisal and data extraction for systematic reviews of prediction modelling studies: the CHARMS checklist. \emph{PLoS Medicine}. 2014;11(10):e1001744. DOI: \nolinkurl{10.1371/journal.pmed.1001744}.
+  \item Moons KGM, Damen JAA, Kaul T, et al. PROBAST+AI: an updated quality, risk of bias, and applicability assessment tool for prediction models using regression or artificial intelligence methods. \emph{BMJ}. 2025;388:e082505. DOI: \nolinkurl{10.1136/bmj-2024-082505}.
+  \item Nashef SAM, Roques F, Sharples LD, et al. EuroSCORE II. \emph{European Journal of Cardio-Thoracic Surgery}. 2012;41(4):734--745. DOI: \nolinkurl{10.1093/ejcts/ezs043}.
+  \item Newcombe RG. Confidence intervals for an effect size measure based on the Mann-Whitney statistic. Part 2: asymptotic methods and evaluation. \emph{Statistics in Medicine}. 2006;25(4):559--573. DOI: \nolinkurl{10.1002/sim.2324}.
+  \item Page MJ, McKenzie JE, Bossuyt PM, et al. The PRISMA 2020 statement: an updated guideline for reporting systematic reviews. \emph{BMJ}. 2021;372:n71. DOI: \nolinkurl{10.1136/bmj.n71}.
+  \item Partlett C, Riley RD. Random effects meta-analysis: coverage performance of 95\% confidence and prediction intervals following REML estimation. \emph{Statistics in Medicine}. 2017;36(2):301--317. DOI: \nolinkurl{10.1002/sim.7140}.
+  \item Pennells L, Kaptoge S, White IR, Thompson SG, Wood AM; Emerging Risk Factors Collaboration. Assessing risk prediction models using individual participant data from multiple studies. \emph{American Journal of Epidemiology}. 2014;179(5):621--632. DOI: \nolinkurl{10.1093/aje/kwt298}.
+  \item Riley RD, Higgins JPT, Deeks JJ. Interpretation of random effects meta-analyses. \emph{BMJ}. 2011;342:d549. DOI: \nolinkurl{10.1136/bmj.d549}.
+  \item Riley RD, Ensor J, Snell KIE, et al. External validation of clinical prediction models using big datasets from e-health records or IPD meta-analysis: opportunities and challenges. \emph{BMJ}. 2016;353:i3140. DOI: \nolinkurl{10.1136/bmj.i3140}.
+  \item Royston P, Parmar MKB, Sylvester R. Construction and validation of a prognostic model across several studies, with an application in superficial bladder cancer. \emph{Statistics in Medicine}. 2004;23(6):907--926. DOI: \nolinkurl{10.1002/sim.1691}.
+  \item Rücker G, Schwarzer G, Carpenter JR, Schumacher M. Undue reliance on $I^2$ in assessing heterogeneity may mislead. \emph{BMC Medical Research Methodology}. 2008;8:79. DOI: \nolinkurl{10.1186/1471-2288-8-79}.
+  \item Sidik K, Jonkman JN. A simple confidence interval for meta-analysis. \emph{Statistics in Medicine}. 2002;21(21):3153--3159. DOI: \nolinkurl{10.1002/sim.1262}.
+  \item Siontis GCM, Tzoulaki I, Siontis KC, Ioannidis JPA. Comparisons of established risk prediction models for cardiovascular disease: systematic review. \emph{BMJ}. 2012;344:e3318. DOI: \nolinkurl{10.1136/bmj.e3318}.
+  \item Snell KIE, Hua H, Debray TPA, et al. Multivariate meta-analysis of individual participant data helped externally validate the performance and implementation of a prediction model. \emph{Journal of Clinical Epidemiology}. 2016;69:40--50. DOI: \nolinkurl{10.1016/j.jclinepi.2015.05.009}.
+  \item Snell KIE, Ensor J, Debray TPA, Moons KGM, Riley RD. Meta-analysis of prediction model performance across multiple studies: which scale helps ensure between-study normality for the C-statistic and calibration measures? \emph{Statistical Methods in Medical Research}. 2018;27(11):3505--3522. DOI: \nolinkurl{10.1177/0962280217705678}.
+  \item Snell KIE, Levis B, Damen JAA, et al. Transparent reporting of multivariable prediction models for individual prognosis or diagnosis: checklist for systematic reviews and meta-analyses (TRIPOD-SRMA). \emph{BMJ}. 2023;381:e073538. DOI: \nolinkurl{10.1136/bmj-2022-073538}.
+  \item Steyerberg EW, Nieboer D, Debray TPA, van Houwelingen HC. Assessment of heterogeneity in an individual participant data meta-analysis of prediction models: an overview and illustration. \emph{Statistics in Medicine}. 2019;38(22):4290--4309. DOI: \nolinkurl{10.1002/sim.8296}.
+  \item Viechtbauer W. Conducting meta-analyses in R with the metafor package. \emph{Journal of Statistical Software}. 2010;36(3):1--48. DOI: \nolinkurl{10.18637/jss.v036.i03}.
+  \item White IR, Rapsomaniki E; Emerging Risk Factors Collaboration. Covariate-adjusted measures of discrimination for survival data. \emph{Biometrical Journal}. 2015;57(4):592--613. DOI: \nolinkurl{10.1002/bimj.201400061}.
+  \item Wilson PWF, D'Agostino RB, Levy D, Belanger AM, Silbershatz H, Kannel WB. Prediction of coronary heart disease using risk factor categories. \emph{Circulation}. 1998;97(18):1837--1847. DOI: \nolinkurl{10.1161/01.cir.97.18.1837}.
+  \item Wolff RF, Moons KGM, Riley RD, et al. PROBAST: a tool to assess the risk of bias and applicability of prediction model studies. \emph{Annals of Internal Medicine}. 2019;170(1):51--58. DOI: \nolinkurl{10.7326/M18-1376}.
+\end{comprefs}

@@ -1,0 +1,21 @@
+# 只上传译注笔记（私有仓库 fxt-gw-pb/clinical-prediction-notes-zh，2026-12-14 建）
+/src/
+/board/
+/STATUS.md
+/规划.md
+/common/prompts/
+/common/scripts/
+/common/逐章设计.md
+/common/data/
+build/
+generated/
+_preview/
+__pycache__/
+.DS_Store
+*.aux
+*.log
+*.xdv
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz

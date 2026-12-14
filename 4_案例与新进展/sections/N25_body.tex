@@ -1,0 +1,543 @@
+\section{样本量：模型开发与外部验证}
+
+\begin{supnote}[导读]
+本章系统阐述临床预测模型开发与外部验证的样本量计算方法，以定量的估计精度与过拟合控制目标替代经验法则。全章衔接第 3 章 3.7 节（样本量）、第 5 章 5.2 节（过拟合与乐观度）、第 13 章及配套译读（收缩估计）与第 19 章 19.8--19.9 节（验证样本量），并引入第 26 章的模型稳定性与个体预测不确定性主题。内容整合自 Riley 等（2019a、2019b、2020、2021a、2021b、2021c、2022、2024、2026）、van Smeden 等（2019）、Archer 等（2021）及 Pate 等（2023）。与原书相比，本章以 $P$ 记候选参数个数、$\mathrm{EPP} = E/P$ 记每参数事件数、$\phi$ 记预期结局比例、$S$ 记均匀收缩因子（原书第 13 章作 $s$），并以 $R^2_{\mathrm{CS}}$ 区分 Cox--Snell $R^2$ 与 Nagelkerke $R^2$。
+\end{supnote}
+
+\subsection{从“每变量 10 例事件”到按目标计算}
+
+“每变量至少 10 例事件”（EPV $\ge 10$）曾是临床预测模型开发中最常见的样本量准则，其局限已在第 3 章 3.7.2 节和第 5 章 5.2 节初步提及。追溯这一规则的由来，它最初建立在早期的回归模拟研究之上：Peduzzi 等（1996）针对含 7 个协变量的二分类 logistic 回归考察回归系数估计偏倚、标准误精度与 90\% 置信区间覆盖率，指出 EPV 低于 10 时回归系数容易出现明显偏倚与覆盖不足；Harrell 等（1996）则从预测建模角度建议每个候选自由度至少配备 10--20 例事件，以抑制过拟合。需要明确的是，Peduzzi 等（1996）关注的统计目标是单个回归系数的无偏估计与假设检验，关注点并不等同于预测模型的校准、区分度或个体风险预测精度（van Smeden 等 2019）。
+
+将 EPV $\ge 10$ 直接当作预测模型开发的统一门槛，存在四方面结构性缺陷（van Smeden 等 2019；Riley 等 2019b、2020）：
+
+\begin{enumerate}
+  \item \textbf{混淆变量个数与候选参数个数。} 实际建模中，每个多分类变量需拆分为若干哑变量，连续预测因子采用限制性立方样条或分数多项式（第 9 章）会占用多个自由度，纳入交互项同样增加参数。此外，若在建模前对大量候选变量进行单变量初筛或逐步选择（第 10--11 章、第 24 章 24.1.1、24.1.3 节），模型自由度应按全部候选参数个数 $P$ 计，而非最终保留在方程中的变量数。因此，近年文献以\term{每参数事件数}{events per predictor parameter, EPP}取代含糊的 EPV（Riley 等 2019b）。
+  \item \textbf{忽略结局比例与总样本量的独立作用。} 在相同的事件数 $E$ 与参数个数 $P$ 下，结局比例 $\phi = E/n$ 不同意味着总样本量 $n$ 悬殊。例如 $P = 10$、$E = 100$（$\mathrm{EPP} = 10$）时，若 $\phi = 0.05$ 则总样本量达 $n = 2000$，而若 $\phi = 0.50$ 则总样本量仅 $n = 200$。后者的总体结局比例估计误差以及个体概率预测误差均显著大于前者（van Smeden 等 2019）。
+  \item \textbf{忽略模型的预期信号强度。} 过拟合程度取决于样本信息量与信号强度（可用预期 Cox--Snell $R^2$ 衡量）之间的平衡。当候选预测因子整体解释能力很强时，较低的 EPP 即可将乐观度控制在可接受范围；相反，若预期解释方差较低，即便 $\mathrm{EPP} = 10$ 甚至 $20$，极大似然估计仍会产生严重过拟合（Riley 等 2019b）。
+  \item \textbf{脱离具体的预测性能目标。} 预测模型的核心任务是为目标人群中每个新个体输出校准准确、误差可控的绝对风险估计。样本量是否充足，应当由模型在总体风险估计精度、个体预测概率误差和过拟合收缩程度三方面是否达到预先设定的定量目标决定，而不是由一个脱离临床场景的常数决定（Riley 等 2020）。
+\end{enumerate}
+
+在外部验证阶段，长期流行的“至少 100 例事件与 100 例非事件”（第 19 章 19.8--19.9 节）面临同样的问题：它只考虑事件数下限，既未给出校准斜率、$O/E$ 比或净获益的目标置信区间宽度，也未计入验证人群的病例构成异质性与删失结构（Riley 等 2021c、2024）。本章以下各节将分别展开模型开发与外部验证的定量样本量框架。
+
+\subsection{模型开发：二分类结局的四条准则}
+
+针对二分类结局的多变量 logistic 预测模型开发，Riley 等（2019b）基于极大似然估计理论提出三条闭合准则，分别控制均匀收缩因子、Nagelkerke $R^2$ 乐观度与总体风险估计误差；随后 Riley 等（2020）结合 van Smeden 等（2019）的大规模模拟元模型，纳入控制个体预测概率平均绝对误差的准则，形成完整的四步算法。实际规划时，研究者需对四条准则分别计算所需样本量，并取四者的最大值作为最终最低样本量。
+
+为使四条准则的逻辑与数值表现贯通全节，下文以 Riley 等（2019b）报告的慢性查加斯病诊断模型规划场景作为统一算例：研究者拟在疑似患者人群中开发二分类 logistic 预测模型，预先确定的候选预测因子共占用 $P = 24$ 个参数（涵盖分类变量哑变量编码与连续变量非线性项），目标人群预期结局比例（患病率）为 $\phi = 0.174$；参照一项已发表模型的外部验证结果，预期新模型校正后的 Cox--Snell $R^2$ 为 $R^2_{\mathrm{CS,adj}} = 0.288$（对应 Nagelkerke $R^2 \approx 0.48$）。
+
+\subsubsection{准则 1：精确估计总体结局风险}
+
+预测模型首先应当准确估计目标人群的总体结局比例（对应零模型的截距估计）。在二分类结局下，总体结局比例估计值 $\hat{\phi}$ 的近似 95\% 置信区间为 $\hat{\phi} \pm 1.96\sqrt{\hat{\phi}(1 - \hat{\phi})/n}$。若要求该置信区间的绝对误差限不超过 $\delta$（默认取 $\delta = 0.05$，即 95\% 置信区间总宽度不超过 $0.10$），则所需最低样本量为（Riley 等 2019b、2020）
+\begin{equation}
+  n_1 = \left(\frac{1.96}{\delta}\right)^2 \hat{\phi}(1 - \hat{\phi}) \tag{25.1}
+\end{equation}
+式中 $\hat{\phi}$ 为预期总体结局比例，$\delta$ 为可接受的绝对误差限，计算结果向上取整。当 $\hat{\phi} = 0.50$ 且 $\delta = 0.05$ 时，$n_1$ 达到最大值 $385$；当结局较罕见（如 $\hat{\phi} = 0.05$）时，绝对误差限 $0.05$ 意味着置信区间宽达 $(0,\, 0.10)$，相对误差过大，此时应缩小 $\delta$（例如取相对误差 $10\%$，即 $\delta = 0.1\hat{\phi}$），或在低患病率场景下改用精确置信区间或对数刻度误差限（Riley 等 2020）。
+
+代入查加斯病算例（$\hat{\phi} = 0.174$、$\delta = 0.05$）：
+\[
+  n_1 = \left(\frac{1.96}{0.05}\right)^2 \times 0.174 \times (1 - 0.174) = 1536.64 \times 0.143724 = 220.85 \implies n_1 = 221
+\]
+仅满足总体风险精度需 $221$ 名研究对象（预期约 $38.5$ 例事件）。
+
+\subsubsection{准则 2：控制平均绝对预测误差（MAPE）}
+
+即便总体平均风险估计准确，样本量不足仍会导致不同个体的预测概率 $\hat{p}_i$ 偏离真实概率 $p_i$。van Smeden 等（2019）通过涵盖 4000 余种模拟场景的因子实验，以\term{平均绝对预测误差}{mean absolute prediction error, MAPE}量化个体预测风险的总体偏离：
+\[
+  \mathrm{MAPE} = \frac{1}{N_{\mathrm{pop}}}\sum_{i=1}^{N_{\mathrm{pop}}} \lvert \hat{p}_i - p_i \rvert
+\]
+模拟元模型表明，极大似然 logistic 回归的 $\ln(\mathrm{MAPE})$ 可由样本量 $n$、结局比例 $\phi$ 与候选参数个数 $P$ 三项共同解释超过 $99\%$ 的方差（van Smeden 等 2019）。Riley 等（2020）在该模拟的基础上重新拟合这一关系，反解出样本量公式，作为开发四步算法的第 2 步：
+\begin{equation}
+  n_2 = \exp\left(\frac{-0.508 + 0.259\ln\phi + 0.504\ln P - \ln\mathrm{MAPE}}{0.544}\right) \tag{25.2}
+\end{equation}
+式中 $\phi \le 0.5$ 为预期结局比例（若 $\phi > 0.5$ 则代以 $1 - \phi$），$P$ 为候选预测因子参数个数，$\mathrm{MAPE}$ 为研究者允许的平均绝对预测误差上限，常取 $\mathrm{MAPE} \le 0.05$（若事件非常罕见，可进一步收紧至 $0.02$ 或 $0.01$）。与式 (25.1) 不同，式 (25.2) 显式依赖 $P$ 与 $\phi$：参数越多或结局比例越接近 $0.5$，预测概率分布越分散，压低 $\mathrm{MAPE}$ 所需的总样本量也越大。
+
+代入查加斯病算例（$\phi = 0.174$、$P = 24$、目标 $\mathrm{MAPE} = 0.05$）：
+\[
+  n_2 = \exp\left(\frac{-0.508 + 0.259\ln 0.174 + 0.504\ln 24 - \ln 0.05}{0.544}\right) = \exp(6.6848) = 800.2 \implies n_2 = 801
+\]
+为将个体预测概率的平均绝对误差控制在 $0.05$ 以内，至少需要 $801$ 名研究对象（预期约 $139.4$ 例事件）。
+
+\subsubsection{准则 3：将过拟合限制在均匀收缩因子 \texorpdfstring{$S \ge 0.90$}{S >= 0.90}}
+
+第 5 章 5.2 节与第 13 章 13.2 节已经说明，未经惩罚的极大似然模型在开发数据上会产生过度极端的预测，其过拟合程度可用 Van Houwelingen 与 Le Cessie（1990）启发式均匀收缩因子 $S_{\mathrm{VH}} = 1 - P/\mathrm{LR}$ 度量（$\mathrm{LR}$ 为全模型与零模型的似然比统计量）。若要求开发模型仅需不超过 $10\%$ 的收缩（即目标均匀收缩因子 $S \ge 0.90$），在预期校正后 Cox--Snell 解释方差 $R^2_{\mathrm{CS,adj}}$ 已知的条件下，所需最低样本量为（Riley 等 2019b、2020）
+\begin{equation}
+  n_3 = \frac{P}{(S - 1)\ln\left(1 - \dfrac{R^2_{\mathrm{CS,adj}}}{S}\right)} \tag{25.3}
+\end{equation}
+式中 $P$ 为候选预测因子参数个数，$S \in (0, 1)$ 为目标均匀收缩因子（默认取 $0.90$），$R^2_{\mathrm{CS,adj}}$ 为预期模型在新数据上的 Cox--Snell $R^2$（须满足 $R^2_{\mathrm{CS,adj}} < S$）。由于 $S - 1 < 0$ 且 $\ln(1 - R^2_{\mathrm{CS,adj}}/S) < 0$，分母为正；当 $R^2_{\mathrm{CS,adj}}$ 越小时，所需 $n_3$ 近似与 $P / R^2_{\mathrm{CS,adj}}$ 成正比。
+
+代入查加斯病算例（$P = 24$、$R^2_{\mathrm{CS,adj}} = 0.288$、$S = 0.90$）：
+\[
+  n_3 = \frac{24}{(0.90 - 1)\ln(1 - 0.288 / 0.90)} = \frac{24}{-0.10 \times (-0.38566)} = 622.3 \implies n_3 = 623
+\]
+控制全局收缩不超过 $10\%$ 至少需要 $623$ 名研究对象（预期约 $108.4$ 例事件）。
+
+\subsubsection{准则 4：将 Nagelkerke \texorpdfstring{$R^2$}{R2} 乐观度限制在 \texorpdfstring{$0.05$}{0.05} 以内}
+
+当预期信号强度较高时，仅保证 $S \ge 0.90$ 仍可能使表观解释方差与真实解释方差的绝对差距超过 $0.05$。为将表观与校正后 Nagelkerke $R^2$ 的绝对差值控制在 $\delta_{R^2} = 0.05$ 以内，要求模型达到的最低收缩因子为（Riley 等 2019b、2020）
+\begin{equation}
+  S_4 = \frac{R^2_{\mathrm{CS,adj}}}{R^2_{\mathrm{CS,adj}} + \delta_{R^2}\max(R^2_{\mathrm{CS}})} \tag{25.4}
+\end{equation}
+式中 $\max(R^2_{\mathrm{CS}})$ 为该结局比例下 Cox--Snell $R^2$ 的理论上界（详见第 25.3 节式 (25.5)），$\delta_{R^2}$ 默认取 $0.05$。将该 $S_4$ 代入式 (25.3) 替换 $S$，即得准则 4 所需样本量 $n_4$。当且仅当 $S_4 > 0.90$（等价于预期 Nagelkerke $R^2_{\mathrm{Nag,adj}} = R^2_{\mathrm{CS,adj}}/\max(R^2_{\mathrm{CS}}) > 0.45$）时，准则 4 才会比准则 3 提出更高的样本量要求。
+
+\begin{supderiv}[式 (25.3) 与式 (25.4) 的推导]
+由 Cox--Snell $R^2$ 的定义及 Van Houwelingen--Le Cessie 启发式收缩因子出发（Riley 等 2019b）：
+\begin{align*}
+  R^2_{\mathrm{CS,app}} &= 1 - \exp\left(-\frac{\mathrm{LR}}{n}\right) \tag*{\small （Cox--Snell 表观 $R^2$ 定义）} \\
+  \mathrm{LR} &= -n\ln\left(1 - R^2_{\mathrm{CS,app}}\right) \tag*{\small （反解似然比统计量 $\mathrm{LR}$）} \\
+  S &= 1 - \frac{P}{\mathrm{LR}} = 1 + \frac{P}{n\ln\left(1 - R^2_{\mathrm{CS,app}}\right)} \tag*{\small （代入启发式收缩公式）} \\
+  R^2_{\mathrm{CS,app}} &= \frac{R^2_{\mathrm{CS,adj}}}{S} \tag*{\small （乐观度校正关系，见 Riley 等 2019b）} \\
+  n &= \frac{P}{(S - 1)\ln\left(1 - R^2_{\mathrm{CS,adj}} / S\right)} \tag*{\small （整理即得式 (25.3)）}
+\end{align*}
+进一步考察表观与校正后 Nagelkerke $R^2$ 之差：
+\begin{align*}
+  R^2_{\mathrm{Nag,app}} - R^2_{\mathrm{Nag,adj}} &= \frac{R^2_{\mathrm{CS,app}} - R^2_{\mathrm{CS,adj}}}{\max(R^2_{\mathrm{CS}})} = \frac{R^2_{\mathrm{CS,adj}}(1/S - 1)}{\max(R^2_{\mathrm{CS}})} \le \delta_{R^2} \tag*{\small （代入 $R^2_{\mathrm{CS,app}} = R^2_{\mathrm{CS,adj}}/S$）} \\
+  \frac{1 - S}{S} &\le \frac{\delta_{R^2}\max(R^2_{\mathrm{CS}})}{R^2_{\mathrm{CS,adj}}} \implies S \ge \frac{R^2_{\mathrm{CS,adj}}}{R^2_{\mathrm{CS,adj}} + \delta_{R^2}\max(R^2_{\mathrm{CS}})} \tag*{\small （整理即得式 (25.4)）}
+\end{align*}
+\end{supderiv}
+
+代入查加斯病算例（$\phi = 0.174$）：由式 (25.5) 算得 $\max(R^2_{\mathrm{CS}}) = 0.6032$，于是
+\begin{gather*}
+  S_4 = \frac{0.288}{0.288 + 0.05 \times 0.6032} = 0.9052, \\
+  n_4 = \frac{24}{(0.9052 - 1)\ln(1 - 0.288 / 0.9052)} = 661.1 \implies n_4 = 662
+\end{gather*}
+（Riley 等 2019b 原文在手算时将 $\max(R^2_{\mathrm{CS}})$ 四舍五入为 $0.60$，相应得到 $S_4 = 0.906$ 与 $n_4 = 668$；R 包 \code{pmsampsize} 按精确值计算，输出 $662$。）
+
+综合四条准则，该算例的最终最低样本量取最大值（表 25.1）：若仅按 Riley 等（2019b）三条解析准则（即 \code{pmsampsize} 默认计算范围），需 $\max(221,\, 623,\, 662) = 662$ 名研究对象（约 $115$ 例事件，$\mathrm{EPP} = 4.80$）；若同时要求 $\mathrm{MAPE} \le 0.05$（Riley 等 2020），准则 2 成为主导项，最终需 $\max(221,\, 801,\, 623,\, 662) = 801$ 名研究对象（约 $139$ 例事件，$\mathrm{EPP} = 5.81$）。相反，如果该研究缺乏可靠的先前验证数据，按第 25.3 节的保守推荐取 $R^2_{\mathrm{Nag,adj}} = 0.15$（$R^2_{\mathrm{CS,adj}} = 0.0905$），则准则 3 的要求升至 $n_3 = 2266$（约 $394$ 例事件，$\mathrm{EPP} = 16.43$），远高于传统 $\mathrm{EPV} = 10$ 所对应的 $1380$ 例（$240$ 例事件）。
+
+\begin{table}[htbp]
+  \centering
+  \caption{查加斯病诊断模型算例（$P = 24$，$\phi = 0.174$）在较强预期性能与保守预期性能下四条二分类开发准则的样本量对比}
+  \small
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xcccc}
+    \toprule
+    准则及目标 & \multicolumn{2}{c}{较强预期（$R^2_{\mathrm{CS,adj}} = 0.288$）} & \multicolumn{2}{c}{保守预期（$R^2_{\mathrm{Nag}} = 0.15$）} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    & 所需样本量 $n$ & 预期事件数 $E$ & 所需样本量 $n$ & 预期事件数 $E$ \\
+    \midrule
+    准则 1：总体风险误差限 $\delta \le 0.05$ & 221 & 38.5 & 221 & 38.5 \\
+    准则 2：平均绝对预测误差 $\mathrm{MAPE} \le 0.05$ & \textbf{801} & \textbf{139.4} & 801 & 139.4 \\
+    准则 3：均匀收缩因子 $S \ge 0.90$ & 623 & 108.4 & \textbf{2266} & \textbf{394.3} \\
+    准则 4：Nagelkerke $R^2$ 乐观度 $\le 0.05$ & 662 & 115.2 & 747 & 130.0 \\
+    \midrule
+    仅按三准则（\code{pmsampsize} 默认） & 662（$\mathrm{EPP}=4.80$） & 115.2 & 2266（$\mathrm{EPP}=16.43$） & 394.3 \\
+    同时满足全部四条准则（取最大值） & 801（$\mathrm{EPP}=5.81$） & 139.4 & 2266（$\mathrm{EPP}=16.43$） & 394.3 \\
+    \bottomrule
+  \end{tabularx}
+  \par\vspace{2pt}
+  {\small 注：背景参数取自 Riley 等（2019b）查加斯病诊断模型示例（$P = 24$、$\phi = 0.174$、$\max(R^2_{\mathrm{CS}}) = 0.6032$），按式 (25.1)--(25.4) 精确计算；加粗数字为各设定下的主导准则。}
+\end{table}
+
+图 25.1 展示了上述两种预期性能下四条准则所需样本量随候选参数个数 $P$ 的变化规律：当 $P$ 极小时（如 $P = 2$），与参数个数无关的准则 1 起决定作用；随 $P$ 增大，在保守信号设定下准则 3 迅速成为唯一主导项，而在较强信号设定下，准则 4 超过准则 3，准则 2（MAPE）则居于最上方。图 25.2 进一步在 $(\phi,\, R^2_{\mathrm{Nag}})$ 平面上绘出 $P = 15$ 时的隐含最小 EPP 等高线与主导准则分区，直观揭示为何固定 $\mathrm{EPV} = 10$ 既可能严重不足（高结局比例、低 $R^2_{\mathrm{Nag}}$ 时实际所需 EPP 可超过 $37$），也可能过于严苛（低结局比例、强信号模型所需 EPP 可低于 $5$）。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.95]{N25-dev-criteria.pdf}
+  \caption{预期性能高低决定了哪条开发准则主导最终样本量，且候选参数增多会推动主导准则由总体风险精度切换至过拟合或预测误差准则。两图均固定预期结局比例 $\phi = 0.174$，绘制候选参数个数 $P = 2\text{--}35$ 时式 (25.1)--(25.4) 四条准则所需样本量及最大值包络线（浅橘色宽带），垂直虚线标出算例 $P = 24$。A 图取保守预期 $R^2_{\mathrm{Nag}} = 0.15$（$R^2_{\mathrm{CS,adj}} = 0.090$）：仅 $P = 2$ 时准则 1 主导（$n_1 = 221$），$P \ge 3$ 后准则 3 全面主导，$P = 24$ 时需 $n_{\min} = 2266$（$\mathrm{EPP} = 16.43$）；B 图取较强预期 $R^2_{\mathrm{Nag}} = 0.48$（$R^2_{\mathrm{CS,adj}} = 0.288$）：$P \le 5$ 时准则 1 主导，$P \ge 6$ 后准则 2（$\mathrm{MAPE} \le 0.05$）超过其余准则，$P = 24$ 时 $n_2 = 801$、$n_4 = 662$、$n_3 = 623$、$n_1 = 221$（本讲义绘制，解析计算）。}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.95]{N25-implied-epv.pdf}
+  \caption{满足四条二分类开发准则所需的隐含最小每参数事件数（EPP）随结局比例 $\phi$ 与预期 Nagelkerke $R^2$ 在 $2.1$ 至 $57.5$ 之间大幅波动，单一 $\mathrm{EPV} = 10$ 经验线无法适配不同临床场景。两图均固定 $P = 15$。A 图为 $(\phi,\, R^2_{\mathrm{Nag}})$ 平面上的隐含最小 EPP 等高线，实线与虚线分别标出 $\mathrm{EPP} = 10$ 与 $\mathrm{EPP} = 20$：例如预期 $R^2_{\mathrm{Nag}} = 0.15$ 时，$\phi = 0.05$、$0.15$、$0.30$、$0.50$ 所需 EPP 依次为 $8.90$、$15.01$、$24.00$、$37.47$；而当 $R^2_{\mathrm{Nag}} = 0.50$、$\phi = 0.05$ 时所需 EPP 仅 $2.77$。B 图标出同一平面上决定最大样本量的主导准则分区：低 $R^2_{\mathrm{Nag}}$ 区域由准则 3（$S \ge 0.90$）主导，低 $\phi$ 且高 $R^2_{\mathrm{Nag}}$ 区域由准则 4（Nagelkerke $R^2$ 乐观度）主导，中高 $\phi$ 且中高 $R^2_{\mathrm{Nag}}$ 区域则由准则 2（$\mathrm{MAPE} \le 0.05$）主导（本讲义绘制，解析计算）。}
+\end{figure}
+
+\subsection{预期 Cox--Snell \texorpdfstring{$R^2$}{R2} 的确定}
+
+在四条开发准则中，预期校正后 Cox--Snell $R^2$（$R^2_{\mathrm{CS,adj}}$）往往是最难设定却对样本量影响最大的输入参数。研究者首先应明确一项基本原则：直接引用先前开发研究的表观 $R^2_{\mathrm{CS,app}}$ 会因开发乐观度而高估信号强度、进而低估新研究样本量（Riley 等 2019b）。若性能指标取自先前模型的外部验证研究，由于验证数据未参与拟合，其 $R^2_{\mathrm{CS}}$ 可直接用作新模型的 $R^2_{\mathrm{CS,adj}}$；若只能取自先前的开发研究（样本量 $n_0$、参数个数 $P_0$），则应先按启发式收缩因子校正乐观度：
+\[
+  S_{\mathrm{VH},0} = 1 + \frac{P_0}{n_0 \ln\left(1 - R^2_{\mathrm{CS,app}}\right)}, \qquad
+  R^2_{\mathrm{CS,adj}} = S_{\mathrm{VH},0}\, R^2_{\mathrm{CS,app}}
+\]
+
+\subsubsection{Cox--Snell \texorpdfstring{$R^2$}{R2} 的理论上界 \texorpdfstring{$\max(R^2_{\mathrm{CS}})$}{max(R2_CS)}}
+
+线性回归中 $R^2$ 的取值上限为 $1$，而二分类与生存模型中对数似然函数存在非零下界，导致 $R^2_{\mathrm{CS}}$ 的最大值严格小于 $1$（Nagelkerke 1991；Riley 等 2019b）：
+\begin{equation}
+  \max(R^2_{\mathrm{CS}}) = 1 - \exp\left(\frac{2\ln L_{\mathrm{null}}}{n}\right) \tag{25.5}
+\end{equation}
+对于二分类结局，零模型（仅含截距）的对数似然为 $\ln L_{\mathrm{null}} = E\ln(E/n) + (n - E)\ln(1 - E/n) = n\bigl[\phi\ln\phi + (1 - \phi)\ln(1 - \phi)\bigr]$，代入式 (25.5) 可化简为
+\[
+  \max(R^2_{\mathrm{CS}}) = 1 - \Bigl[\phi^{\phi}(1 - \phi)^{1 - \phi}\Bigr]^2
+\]
+可见 $\max(R^2_{\mathrm{CS}})$ 仅由结局比例 $\phi$ 决定，且随结局变罕见而迅速缩小：当 $\phi = 0.50$ 时，$\max(R^2_{\mathrm{CS}}) = 0.750$；当 $\phi = 0.10$ 时降至 $0.478$；当 $\phi = 0.01$ 时仅剩 $0.106$。因此，不可将二分类模型的预期 $R^2_{\mathrm{CS,adj}}$ 设为高于 $\max(R^2_{\mathrm{CS}})$ 的数值，也不宜按线性回归的直觉误以为 $R^2_{\mathrm{CS}} = 0.08$ 代表模型“毫无预测能力”。
+
+\begin{supnote}[为什么 $R^2_{\mathrm{CS}}$ 的理论上界随结局稀少而缩小]
+在流行病学筛查中，若某种疾病的患病率为 $50\%$，仅靠抛硬币式猜测（零模型）时每个个体的结局不确定性很大；若患病率仅为 $1\%$，哪怕不含任何预测因子、将所有人统一预测为 $0.01$，零模型对数似然按样本量平均后也已十分接近 $0$（$\ln L_{\mathrm{null}}/n = -0.056$）。因为完美模型的对数似然为 $0$，所以新加入预测因子最多只能将平均对数似然从 $-0.056$ 提升至 $0$，对应的 Cox--Snell $R^2$ 上界自然只有 $1 - \exp(-0.112) = 0.106$。Nagelkerke $R^2$ 正是将 $R^2_{\mathrm{CS}}$ 除以该上界重新放缩至 $[0,\, 1]$，但在样本量公式 (25.3) 中进入似然比的仍是原始尺度的 $R^2_{\mathrm{CS}}$。
+\end{supnote}
+
+\subsubsection{由已发表模型的其他指标换算 \texorpdfstring{$R^2_{\mathrm{CS}}$}{R2_CS}}
+
+多数已发表的临床预测模型并未直接报告 $R^2_{\mathrm{CS}}$，研究者可依所获信息按以下五条路径换算（Riley 等 2019b、2021a）：
+
+\begin{enumerate}
+  \item \textbf{由似然比统计量 $\mathrm{LR}$ 或模型对数似然 $\ln L_{\mathrm{model}}$ 换算。} 若原文报告了全模型 $\mathrm{LR} = -2(\ln L_{\mathrm{null}} - \ln L_{\mathrm{model}})$ 及样本量 $n_0$，则直接有 $R^2_{\mathrm{CS,app}} = 1 - \exp(-\mathrm{LR}/n_0)$；若仅报告 $\ln L_{\mathrm{model}}$，则先利用结局比例算出 $\ln L_{\mathrm{null}}$ 再求 $\mathrm{LR}$。
+  \item \textbf{由 Nagelkerke $R^2$ 换算。} 直接乘以上界：$R^2_{\mathrm{CS,app}} = R^2_{\mathrm{Nag,app}} \cdot \max(R^2_{\mathrm{CS}})$。例如先前研究在 $\phi = 0.174$ 下报告外部验证 $R^2_{\mathrm{Nag}} = 0.48$，乘以 $\max(R^2_{\mathrm{CS}}) = 0.603$ 即得 $R^2_{\mathrm{CS,adj}} \approx 0.289$。
+  \item \textbf{由 McFadden 伪 $R^2$ 换算。} McFadden 伪 $R^2$ 定义为 $R^2_{\mathrm{McF}} = 1 - \ln L_{\mathrm{model}}/\ln L_{\mathrm{null}}$，由此得 $\mathrm{LR} = -2 R^2_{\mathrm{McF}}\ln L_{\mathrm{null}}$，进而算出 $R^2_{\mathrm{CS,app}} = 1 - \exp\bigl(2 R^2_{\mathrm{McF}}\ln L_{\mathrm{null}}/n_0\bigr)$。例如 $\phi = 0.20$（$\ln L_{\mathrm{null}}/n_0 = -0.5004$）且 $R^2_{\mathrm{McF}} = 0.15$ 时，$R^2_{\mathrm{CS,app}} = 1 - \exp(2 \times 0.15 \times (-0.5004)) = 0.139$。
+  \item \textbf{由二分类 $c$ 统计量换算。} 医学文献中最常报告的是 $c$ 统计量（ROC 曲线下面积）。Riley 等（2021a）提出一种简洁的模拟换算方法：在事件组与非事件组线性预测子服从等方差正态分布的假定下，令均值差 $\mu = \sqrt{2}\,\Phi^{-1}(c)$（$\Phi^{-1}$ 为标准正态分位数函数），按目标结局比例 $\phi$ 生成超大样本（如 $N = 10^6$），使非事件组 $\mathrm{LP} \sim N(0,\, 1)$、事件组 $\mathrm{LP} \sim N(\mu,\, 1)$，再以结局对 $\mathrm{LP}$ 拟合简单 logistic 回归，取 $R^2_{\mathrm{CS}} = 1 - \exp\bigl(-(D_{\mathrm{null}} - D_{\mathrm{model}})/N\bigr)$。例如早发型子痫前期模型在外部验证中报告 $c = 0.81$、$\phi = 0.77$，由此求得 $R^2_{\mathrm{CS}} = 0.21$（$R^2_{\mathrm{Nag}} = 0.32$；Riley 等 2021a）。换算时应优先使用经乐观度校正或外部验证的 $c$ 统计量，且 R 包 \code{pmsampsize} 已通过 \code{cstatistic} 参数内置该算法。
+  \item \textbf{由生存结局的 $c$ 统计量或 $D$ 统计量换算。} 若已有生存研究仅报告 Harrell $c$ 统计量或 Royston $D$ 统计量（Royston 与 Sauerbrei 2004），可按 Jinks 等（2015）、Royston（2006）与 O'Quigley 等（2005）的近似链依次换算（Riley 等 2019b）：
+  \begin{equation}
+    \begin{aligned}
+      D &\approx 5.50(c - 0.5) + 10.26(c - 0.5)^3, \qquad
+      R^2_{D} = \frac{\frac{\pi}{8}D^2}{\frac{\pi^2}{6} + \frac{\pi}{8}D^2} \approx R^2_{\mathrm{Royston,app}}, \\
+      R^2_{\mathrm{O'Quigley,app}} &= \frac{\frac{\pi^2}{6}R^2_{\mathrm{Royston,app}}}{1 - R^2_{\mathrm{Royston,app}} + \frac{\pi^2}{6}R^2_{\mathrm{Royston,app}}}, \qquad
+      \mathrm{LR} = -E_0\ln\left(1 - R^2_{\mathrm{O'Quigley,app}}\right)
+    \end{aligned} \tag{25.6}
+  \end{equation}
+  再将 $\mathrm{LR}$ 与原研究样本量 $n_0$ 代入 $R^2_{\mathrm{CS,app}} = 1 - \exp(-\mathrm{LR}/n_0)$ 并作收缩校正。例如先前队列 $n_0 = 1200$、事件数 $E_0 = 161$，报告 $c = 0.65$ 时，由式 (25.6) 得 $D \approx 0.86$、$R^2_D \approx 0.15$、$R^2_{\mathrm{O'Quigley,app}} \approx 0.225$、$\mathrm{LR} \approx 41.0$，换算为 $R^2_{\mathrm{CS,app}} \approx 0.034$。由于该换算链对删失模式敏感，当文献直接报告 $D$ 或 $R^2_{\mathrm{Royston}}$ 时应跳过第一步。
+\end{enumerate}
+
+\subsubsection{缺乏先前信息时的保守取法}
+
+若研究领域尚无已发表的同类预测模型，或现有文献质量低、未报告任何可换算指标，Riley 等（2019b、2020）建议采取保守默认值：假定新模型能够解释目标结局最大可能变异的 $15\%$，即令预期 Nagelkerke $R^2$ 为 $0.15$，从而取
+\[
+  R^2_{\mathrm{CS,adj}} = 0.15 \times \max(R^2_{\mathrm{CS}})
+\]
+这一保守取值可防止样本量估计过于乐观；唯一常见例外是预测模型直接纳入了结局本身的基线测量值或强决定性机制指标（例如以基线吸烟状态预测 1 年后的吸烟状态，或以重症监护患者的生理指标预测 48 小时内死亡），此时预期解释方差往往较高，可考虑将保守假定提高至 $R^2_{\mathrm{Nag}} = 0.50$（Riley 等 2019b、2020）。在任何情形下，都建议针对 $R^2_{\mathrm{CS,adj}}$ 开展敏感性分析，报告偏低与中等两种预期下的样本量区间。
+
+\subsection{生存结局、连续结局与多分类结局的开发准则}
+
+上述按目标控制过拟合与估计精度的思想同样适用于生存（事件发生时间）、连续与多分类结局的预测模型开发，但在似然结构、删失处理和总体精度指标上各有差异。
+
+\subsubsection{生存结局（Cox 比例风险模型或参数生存模型）}
+
+对于生存结局预测模型（例如 Cox 比例风险模型，其偏似然与基线生存函数估计见《生存分析》讲义 3.IV、3.VII 节，PDF 第 87、92 页；本讲义把 hazard 译作“危险率”，《生存分析》讲义译作“风险”），Riley 等（2019b、2020）提出三条对应准则：（1）均匀收缩因子 $S \ge 0.90$；（2）Nagelkerke $R^2$ 乐观度 $\le 0.05$；（3）在关键临床预测时点 $t^*$ 处，总体累积结局风险估计的绝对误差限 $\le 0.05$。与二分类结局相比，研究者需要额外指定三个时间单位一致的输入量：人群总体事件率 $\hat{\lambda}$（单位人时的事件发生率）、预期平均随访时间 $\bar{t}$ 以及目标预测时点 $t^*$。
+
+准则 1 仍直接沿用式 (25.3)，求得最低样本量 $n_1$，对应预期总随访人时 $T = n_1\bar{t}$ 与预期事件数 $E = n_1\hat{\lambda}\bar{t}$。准则 2 的关键在于计算生存零模型的对数似然 $\ln L_{\mathrm{null}}$ 与 $\max(R^2_{\mathrm{CS}})$。需特别留意，Riley 等（2019b）原文式 (13) 曾误写符号并随后刊发勘误（Riley 2019c）；按勘误及 \code{pmsampsize} 的规范实现，以每例研究对象的平均事件数 $\phi_E = E/n = \hat{\lambda}\bar{t}$ 表示（即在以平均随访时间为单位时间标度的指数零模型下），有
+\begin{equation}
+  \ln L_{\mathrm{null}} = E\ln\left(\frac{E}{n}\right) - E, \qquad
+  \max(R^2_{\mathrm{CS}}) = 1 - \exp\left(\frac{2\ln L_{\mathrm{null}}}{n}\right) = 1 - \exp\Bigl(2\phi_E(\ln\phi_E - 1)\Bigr) \tag{25.7}
+\end{equation}
+再将 $\max(R^2_{\mathrm{CS}})$ 代入式 (25.4) 求出 $S_2$，若 $S_2 > 0.90$ 则代回式 (25.3) 求得 $n_2$。
+
+准则 3 假定基线危险率近似恒定（指数生存分布，见《生存分析》讲义 7.III 节，PDF 第 209 页），在目标时点 $t^*$ 的总体累积风险为 $\hat{F}(t^*) = 1 - \exp(-\hat{\lambda} t^*)$。利用事件率估计的近似标准误 $\mathrm{SE}(\hat{\lambda}) = \sqrt{\hat{\lambda}/T}$，其近似 95\% 置信区间为（Riley 等 2019b）
+\begin{equation}
+  \left[\, 1 - \exp\left(-\left(\hat{\lambda} - 1.96\sqrt{\frac{\hat{\lambda}}{T}}\right)t^*\right),\;\;
+  1 - \exp\left(-\left(\hat{\lambda} + 1.96\sqrt{\frac{\hat{\lambda}}{T}}\right)t^*\right) \,\right] \tag{25.8}
+\end{equation}
+式中 $T = n\bar{t}$ 为总随访人时。要求上下限与点估计 $\hat{F}(t^*)$ 之差均不超过 $\delta = 0.05$，并确保总随访时间能够支持对 $t^*$ 的可靠估计（若平均随访远短于 $t^*$，后期在险人数稀少会导致外推风险）。
+
+\textbf{数值算例（静脉血栓栓塞症复发预测模型，Riley 等 2020）。} 拟开发含 $P = 30$ 个候选参数的 Cox 预测模型，预测抗凝治疗停止后 $t^* = 2$ 年的复发风险。参照已有队列（总体事件率 $\hat{\lambda} = 0.065\text{ 年}^{-1}$，平均随访 $\bar{t} = 2.07\text{ 年}$），预期校正后 $R^2_{\mathrm{CS,adj}} = 0.051$。按准则 1（$S = 0.90$）：
+\[
+  n_1 = \frac{30}{-0.10 \times \ln(1 - 0.051 / 0.90)} = 5142.7 \implies n_1 = 5143
+\]
+对应总随访 $T = 5143 \times 2.07 = 10{,}646$ 人年，预期 $692$ 例复发事件（$\mathrm{EPP} = 23.07$）。按式 (25.7)，$\phi_E = 0.065 \times 2.07 = 0.13455$，得 $\max(R^2_{\mathrm{CS}}) = 0.555$，故准则 2 所需收缩因子 $S_2 = 0.051/(0.051 + 0.05 \times 0.555) = 0.648 < 0.90$（对应 $n_2 = 1039$，不主导）。按式 (25.8) 检验 $n = 5143$ 时的 $2$ 年累积风险：点估计为 $0.122$，95\% 置信区间为 $(0.113,\, 0.130)$，误差限仅 $0.009 \ll 0.05$。综上，最终最低样本量为 $5143$ 例（约 $692$ 例事件）。
+
+\subsubsection{连续结局（线性回归模型）}
+
+针对连续结局的多重线性回归预测模型，Riley 等（2019a、2020）提出四条准则，分别控制全局收缩、$R^2$ 乐观度、残差标准差精度以及平均结局值（截距）精度。设候选参数个数为 $P$，预期校正决定系数为 $R^2_{\mathrm{adj}}$，目标人群结局均值为 $\hat{\alpha}$、标准差为 $\sigma$：
+
+\begin{enumerate}
+  \item \textbf{全局收缩因子 $S \ge 0.90$。} 结合 Copas（1983）线性回归收缩公式与表观 $R^2_{\mathrm{app}} = \bigl[R^2_{\mathrm{adj}}(n - P - 1) + P\bigr]/(n - 1)$，迭代求解满足下式的最小整数 $n_1$（Riley 等 2019a）：
+  \begin{equation}
+    S = 1 + \frac{P - 2}{n\ln\left(1 - \dfrac{R^2_{\mathrm{adj}}(n - P - 1) + P}{n - 1}\right)} \ge 0.90 \tag{25.9}
+  \end{equation}
+  当 $n$ 远大于 $P$ 时，$n\ln\{1 - P/(n - 1)\} \approx -P$，式 (25.9) 可近似为 $n_1 \approx (PS - 2)/\bigl[(S - 1)\ln(1 - R^2_{\mathrm{adj}})\bigr]$；实际计算仍以迭代解为准。
+  \item \textbf{表观与校正 $R^2$ 的绝对差值 $\le 0.05$。} 由 $R^2_{\mathrm{app}} - R^2_{\mathrm{adj}} = P(1 - R^2_{\mathrm{adj}})/(n - 1) \le 0.05$，直接得闭合公式 $n_2 = \bigl\lceil 1 + P(1 - R^2_{\mathrm{adj}})/0.05 \bigr\rceil$。
+  \item \textbf{残差标准差的\term{乘性误差限}{multiplicative margin of error, MMOE} $\le 1.10$。} 即要求残差标准差 95\% 置信区间上下限偏离真实值不超过 $10\%$。由残差平方和服从自由度 $v = n - P - 1$ 的 $\chi^2_v$ 分布，需满足 $\sqrt{v/\chi^2_{0.025, v}} \le 1.10$ 与 $\sqrt{\chi^2_{0.975, v}/v} \le 1.10$，由此导得 $v \ge 233$，即 $n_3 = 234 + P$（Riley 等 2019a）。
+  \item \textbf{平均结局值（截距）的精确估计。} 记模型残差标准差 $\sigma_{\mathrm{res}} = \sigma\sqrt{1 - R^2_{\mathrm{adj}}}$，截距的 95\% 置信区间为 $\hat{\alpha} \pm t_{0.975,\, n - P - 1}\,\sigma_{\mathrm{res}}/\sqrt{n}$。默认要求其乘性误差限（上界与 $\hat{\alpha}$ 之比）不超过 $1.10$（当结局均值为 $0$ 或负数时应改用有临床意义的绝对误差限）。
+\end{enumerate}
+
+\textbf{数值算例（肺功能 $\mathrm{FEV}_1$ 预测模型，Riley 等 2019a）。} 拟在非裔美国女性人群中建立线性回归模型预测 1 秒用力呼气容积（$\mathrm{FEV}_1$），含 $P = 25$ 个候选参数，预期 $R^2_{\mathrm{adj}} = 0.20$，人群均值 $\hat{\alpha} = 1.9\text{ L}$、总体标准差 $\sigma = 0.6\text{ L}$。依次计算四条准则：由式 (25.9) 迭代得 $n_1 = 918$（此时 $S = 0.900$）；准则 2 得 $n_2 = \lceil 1 + 25 \times 0.80 / 0.05 \rceil = 401$；准则 3 得 $n_3 = 234 + 25 = 259$；在 $n = 918$ 时截距 95\% 置信区间为 $(1.865,\, 1.935)\text{ L}$，乘性误差限仅 $1.018 \ll 1.10$。最终最低样本量为 $918$ 例，相当于\term{每参数研究对象数}{subjects per predictor parameter, SPP}为 $36.7$，远高于线性回归中常见的每变量 $10\text{--}20$ 例经验法则。
+
+\subsubsection{多分类结局简述}
+
+临床诊断常涉及 $K \ge 3$ 个无序结局类别（如良性、交界性、早期恶性、晚期恶性与转移性肿瘤），需拟合多项 logistic 回归模型（基础原理见《GLMLMM》讲义卷一 8.2--8.3 节，PDF 第 166--181 页）。若每个类别对包含 $Q$ 个候选预测因子参数（模型共估计 $(K - 1)Q$ 个斜率参数），Pate 等（2023）将二分类框架推广为三条准则：第一，保证全部 $K(K - 1)/2$ 对无序结局类别 $\{k,\, r\}$ 之间二分类子模型的预期均匀收缩因子均满足 $S_{k,r} \ge 0.90$，计算时对每对类别按二分类式 (25.3) 求得子模型所需样本量 $m_{k,r}$，再除以该两类在总人群中的合并比例 $p_{k,r} = \phi_k + \phi_r$ 折算为总样本量 $n_{k,r} = m_{k,r}/p_{k,r}$，并取全部配对的最大值；第二，将整个多项模型的表观与校正后 Nagelkerke $R^2$ 之差限制在 $0.05$ 以内（此时参数个数取 $(K - 1)Q$）；第三，利用 Goodman（1965）同时 95\% 置信区间（基于 $\chi^2_{1,\, 1 - \alpha/K}$ 分位数）确保全部 $K$ 个类别结局比例的绝对误差限均不超过 $0.05$。由于罕见类别配对的合并比例 $p_{k,r}$ 很小，折算系数 $1/p_{k,r}$ 会大幅放大所需总样本量：在 Pate 等（2023）的 5 分类卵巢肿瘤诊断算例（$Q = 17$）中，按三准则共需 $n = 13{,}063$ 例（由最罕见的 I 期浸润癌与转移癌配对主导），达到按“每类每变量 10 例事件”推算结果（$4967$ 例）的 $2.6$ 倍以上。
+
+\subsection{样本量固定时的应对策略}
+
+在实际临床研究中，模型开发数据常常来自已建成的电子健康记录、专病登记库或已完成的临床试验，样本量 $n$ 与事件数 $E$ 业已固定，无法继续招募研究对象。此时，样本量公式的用途由“确定所需人数”转为“评估现有数据能可靠支撑多复杂的模型”（Riley 等 2019b、2020）。
+
+\subsubsection{反算可容纳的最大候选参数个数}
+
+对于二分类或生存结局，将均匀收缩准则式 (25.3) 对候选参数个数 $P$ 反解并向下取整，即可得出在目标收缩因子 $S$ 与预期解释方差 $R^2_{\mathrm{CS,adj}}$ 下，现有样本量 $n$ 最多能够容纳的候选预测因子参数个数（Riley 等 2019b）：
+\begin{equation}
+  P_{\max} = \left\lfloor n(S - 1)\ln\left(1 - \frac{R^2_{\mathrm{CS,adj}}}{S}\right) \right\rfloor \tag{25.10}
+\end{equation}
+式中当由式 (25.4) 算得的 $S_4 > 0.90$ 时，应以 $S_4$ 替换 $S$；在二分类结局下，还应同步反解 MAPE 准则式 (25.2)，取两者中较小的 $P_{\max}$。以第 25.2 节的查加斯病场景为例，假设研究者手头仅有 $n = 600$ 名患者的已有队列（$\phi = 0.174$，约 $104$ 例事件）：在保守预期 $R^2_{\mathrm{Nag}} = 0.15$（$R^2_{\mathrm{CS,adj}} = 0.0905$）下，式 (25.10) 仅允许 $P_{\max} = 6$ 个候选参数；即便在较强预期 $R^2_{\mathrm{CS,adj}} = 0.288$（$S_4 = 0.905$）下，式 (25.10) 仅允许 $P_{\max} = 21$，而同时受 $\mathrm{MAPE} \le 0.05$ 约束时更降至 $P_{\max} = 17$，均无法支撑原计划的 $24$ 个参数。
+
+若计划候选参数超出 $P_{\max}$，不应在全部候选变量上执行以结局为导向的单变量初筛或逐步回归（此类筛选会引入筛选偏倚，即系数被高估，与《因果推断》讲义的“选择偏倚”含义不同；实际消耗的自由度仍按全部候选参数计，见第 11 章与第 24 章 24.1.1、24.1.3 节）。合规的做法包括：在接触结局数据之前依托临床专业知识删减弱预测因子、合并频数过低的分类水平、借助主成分分析或变量聚类对高度相关的预测因子实施无监督数据缩减（第 10 章），或者放弃从头开发新模型，转而对已发表模型实施截距与斜率的轻量再校准（第 20 章）。
+
+\subsubsection{为什么收缩与惩罚回归不能补救小样本}
+
+面对样本量不足的固定数据集，研究者常寄望于采用第 13 章介绍的均匀收缩（13.2 节）或惩罚估计方法（岭回归、lasso 与弹性网，13.3--13.5 节；底层正则化原理见《ESL》讲义卷一 3.4 节，PDF 第 72 页）来消除过拟合。然而，第 13 章配套译读以及 Van Calster 等（2020）、Riley 等（2021b）与 Martin 等（2021）的系统研究表明，\textbf{惩罚与收缩方法只能在重复抽样的平均意义上改善校准，无法补救小样本在单次建模中的高不稳定性。}
+
+其统计根源在于：无论是自助法（bootstrap）均匀收缩因子 $S$，还是交叉验证选取的岭回归、lasso 惩罚参数 $\lambda$，本身都是基于开发样本估计的随机量。样本量偏小时，$S$ 与 $\lambda$ 的估计方差极大；Van Calster 等（2020）的模拟发现，小样本下估计出的收缩因子与该份数据真正需要的最优收缩量相关性微弱，甚至呈负相关：最需要强收缩的数据集估计出的 $S$ 反而偏近 $1$，造成严重收缩不足。Riley 等（2021b）在收缩压模型中表明，样本量由 $n = 262$ 减至 $n = 50$ 时，自助法收缩因子 $S$ 的 95\% 置信区间由 $0.77\text{--}1.18$ 扩宽至 $0.43\text{--}1.21$，区间两端对应的个体预测收缩压在约 $25\%$ 的患者中相差超 $10\text{ mmHg}$；极小模拟数据中岭回归与 lasso 的外部校准斜率跨度可达 $0$ 至 $5$。因此，收缩与惩罚回归应与充足样本量配合使用，不能替代样本量规划（Riley 等 2021b）。
+
+\subsection{模型开发与更新的一般样本量框架}
+
+第 25.2--25.4 节的闭合公式计算简便、透明，但存在四项结构性边界（Riley 等 2026）：第一，它们针对无惩罚极大似然估计推导，未能覆盖岭回归、lasso、贝叶斯惩罚回归以及随机森林、梯度 boosting 树和神经网络等机器学习算法；第二，它们只约束过拟合的\textbf{期望值}（例如平均校准斜率达到 $0.90$），未控制单次建模因抽样波动而偏离目标的风险；第三，它们关注全人群汇总误差（如 MAPE），未直接针对具体个体设定风险预测不确定区间宽度或临床阈值处的误分类概率目标；第四，它们无法直接刻画多中心、多亚组下的算法公平性或模型更新场景。
+
+为突破这些限制，Riley 等（2026）提出了一套适用于任意预测算法（统计回归或机器学习）、任意结局类型、开发或模型更新的一般样本量框架。该框架引入两项关键视角转换：
+
+\begin{enumerate}
+  \item \textbf{以目标人群的\term{模型退化}{model degradation}替代开发集表观乐观度。} 设定一个反映目标人群真实数据生成规律的\term{参照模型}{reference model}（例如基于已有大样本研究、系统综述或预实验拟合的模型），将候选样本量 $n$ 下开发出的模型在目标人群中的真实性能，与参照模型性能之差定义为模型退化量。
+  \item \textbf{以\term{保障度}{assurance}替代平均目标。} 不同于仅要求平均校准斜率 $\mathrm{E}[\beta_{\mathrm{cal}}] \ge 0.90$，保障度度量随机抽取一份规模为 $n$ 的开发样本时，所建模型在目标人群上落入预设可接受性能区间的概率（例如 $P(0.90 \le \beta_{\mathrm{cal}} \le 1.10) \ge 0.80$ 或 $0.90$，或者净获益的\term{相对样本信息价值}{relative value of sample information, RVSI}（Sadatsafavi 等 2022）达到 $90\%$ 以上的概率不低于 $0.90$）。
+\end{enumerate}
+
+\subsubsection{基于模拟的一般实现流程}
+
+Riley 等（2026）的一般框架采用蒙特卡洛模拟实施，核心流程包含四个阶段：（1）\textbf{界定目标与生成人群：}明确全部候选预测因子、公平性分组变量及计划采用的建模或更新策略（包括缺失值处理、超参数调优与再校准步骤）；依据已有数据或合成数据生成工具（如 R 包 \code{synthpop}）刻画协变量联合分布，结合参照模型生成一个规模庞大（通常 $N_T \ge 100{,}000$）的目标验证人群。（2）\textbf{抽取开发样本并拟合模型：}针对候选开发样本量 $n$，从该数据生成机制中抽取一份样本，严格按预定流程开发或更新模型。（3）\textbf{评估与汇总不确定性：}将上述步骤重复 $M$ 次（如 $M = 1000$），在目标人群上计算每次建模的校准斜率、$O/E$ 比、$c$ 统计量、净获益与 RVSI，同时追踪目标人群中每位个体的预测风险分布，直接获得个体风险的 95\% 不确定区间宽度、跨过临床决策阈值 $p_t$ 的误分类概率以及各亚组的退化差异。（4）\textbf{迭代调增样本量与敏感性分析：}按预设保障度与个体精度标准调整 $n$，并对参照模型的参数设定开展敏感性分析。
+
+\subsubsection{基于 Fisher 单位信息矩阵分解的快速近似}
+
+对复杂算法反复执行上千次完整模型拟合可能耗时甚巨。对于无惩罚极大似然回归（及结合先验分布的贝叶斯惩罚回归），Riley 等（2025a、2025b、2026）与 Whittle 等（2026）提出利用\term{单位 Fisher 信息矩阵}{unit Fisher information matrix}分解实现大幅加速（Fisher 信息矩阵与迭代加权最小二乘基础见《GLMLMM》讲义卷一 4.3 节，PDF 第 59--72 页）。以二分类 logistic 回归为例，记包含截距项的预测因子向量为 $\mathbf{x} = (1,\, x_1,\, \dots,\, x_P)^\top$、参照模型真实系数为 $\boldsymbol{\beta}$，定义单名研究对象期望贡献的单位 Fisher 信息矩阵
+\begin{equation}
+  \mathbf{I} = \mathrm{E}\left[\frac{\exp(\mathbf{x}^\top\boldsymbol{\beta})}{\bigl(1 + \exp(\mathbf{x}^\top\boldsymbol{\beta})\bigr)^2}\,\mathbf{x}\mathbf{x}^\top\right], \qquad
+  \hat{\boldsymbol{\beta}} \;\dot\sim\; \mathrm{MVN}\!\left(\boldsymbol{\beta},\; n^{-1}\mathbf{I}^{-1}\right) \tag{25.11}
+\end{equation}
+由于 $\mathbf{I}$ 仅依赖目标人群协变量联合分布与参照模型 $\boldsymbol{\beta}$、\textbf{与开发样本量 $n$ 无关}，只需在大目标人群上计算并求逆一次。此后，面对任意候选样本量 $n$，直接从多元正态分布 $\mathrm{MVN}(\boldsymbol{\beta},\, n^{-1}\mathbf{I}^{-1})$ 抽样即可快速模拟开发模型的系数分布（对贝叶斯岭回归或贝叶斯 lasso，则将该近似似然与收缩先验结合抽样）。由式 (25.11) 亦可立即得到任意个体 $\mathbf{x}_0$ 线性预测子 $\hat{\eta}_0 = \mathbf{x}_0^\top\hat{\boldsymbol{\beta}}$ 的渐近估计方差 $\mathrm{Var}(\hat{\eta}_0) \approx n^{-1}\mathbf{x}_0^\top\mathbf{I}^{-1}\mathbf{x}_0$，进而快速算出个体预测风险的不确定区间宽度以及真实风险为 $p_0$ 的患者被错误划分到决策阈值 $p_t$ 另一侧的概率（Riley 等 2025a）。在 Riley 等（2026）的子痫前期示例中，该分解将 R 端全流程模拟耗时从约 30 分钟缩短至约 10 分钟，且在非极小样本下与完整拟合模拟高度一致。
+
+Riley 等（2026）以早发型子痫前期并发症预测（$P = 10$、$\phi = 0.68$、参照模型 $c = 0.76$）展示了保障度视角的深远影响：按 \code{pmsampsize} 计算的最低样本量为 $n = 456$（约 $310$ 例事件），在此规模下，无惩罚 logistic 回归的校准斜率均值确为 $0.89$、平均 MAPE 为 $0.051$，但单次开发模型的校准斜率落入 $(0.90,\, 1.10)$ 的保障度仅为 $36\%$（贝叶斯岭回归为 $50\%$、频率派 lasso 为 $53\%$，而随机森林与梯度 boosting 树在该样本量下为 $0\%$）；若希望贝叶斯岭回归以 $90\%$ 的保障度使校准斜率稳定在 $[0.85,\, 1.15]$ 内，样本量须提高至约 $1000$ 例。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.95]{N25-assurance-indiv.pdf}
+  \caption{仅满足平均收缩准则的最低样本量往往只能提供偏低的单次建模保障度，且中高风险个体的预测不确定区间仍较宽。基于 $P = 10$ 个标准正态预测因子、$\phi = 0.20$、$c = 0.772$、$R^2_{\mathrm{CS}} = 0.147$ 的二分类参照模型，采用式 (25.11) 单位 Fisher 信息矩阵分解模拟（每个 $n$ 抽样 $1000$ 次，校准斜率在 $15{,}000$ 人的目标人群上计算）；绿色垂直虚线标出传统四准则最低样本量 $n = 560$（由准则 3 主导）。A 图显示在 $n = 560$ 时虽然均值校准斜率已达 $0.912$，但斜率落入 $[0.90,\, 1.10]$ 的保障度仅 $44.0\%$、落入 $[0.85,\, 1.15]$ 为 $67.2\%$；要分别达到 $80\%$ 与 $90\%$ 保障度，前者需增至约 $n = 1550$ 与 $2450$，后者需约 $n = 760$ 与 $1150$。B 图展示真实风险在 $0.10$、$0.30$、$0.50$ 附近的个体，其预测风险 95\% 不确定区间宽度的中位数随 $n$ 的变化：$n = 560$ 时三者依次为 $0.14$、$0.28$ 与 $0.35$，$n = 3000$ 时真实风险 $0.50$ 的个体仍有 $0.16$（本讲义绘制，模拟数据）。}
+\end{figure}
+
+图 25.3 以一个 $P = 10$、$\phi = 0.20$ 的参照模型直观呈现了这一现象：达到传统收缩准则的 $n = 560$ 仅是“避免严重系统性过拟合”的最低要求，若希望单次建模高概率落在理想校准带内并压窄个体风险区间，通常需要数倍于经典最低值的样本量。这一规律直接通向第 26 章关于开发完成后评估模型稳定性与个体预测不稳定性图的方法（Riley 与 Collins 2023），并与第 27 章讨论机器学习高数据需求、第 31 章讨论亚组算法公平性紧密呼应。
+
+\begin{supnote}[“平均达标”为什么不等于“这一次建模可靠”]
+$S \ge 0.90$ 仅保证反复抽样建模的平均校准斜率不低于 $0.90$，但实际研究只交付一个最终模型。若校准斜率围绕均值 $0.91$ 的抽样标准差达 $0.12$，单次建模仍有较高概率出现明显过拟合或欠拟合。保障度框架将设计目标从“期望合格”升级为“单次建模高概率合格”，并可将个体预测区间宽度纳入约束。
+\end{supnote}
+
+\subsection{外部验证的样本量计算}
+
+\subsubsection{为什么“至少 100 例事件”不够：与第 19 章的对照}
+
+第 19 章 19.8--19.9 节援引 Vergouwe 等（2005）与 Collins 等（2016）的研究，给出了外部验证至少纳入 $100$ 例事件与 $100$ 例非事件（优选超过 $250$ 例事件）的经验法则，并侧重讨论检出校准不良或 $c$ 统计量下降的假设检验效能。近年方法学研究指出，这一规则存在两重不足（Snell 等 2021；Riley 等 2021c、2024）：
+
+第一，\textbf{外部验证的核心统计目标是精确估计，而非仅做显著性检验。} 即使样本量足以在 $P < 0.05$ 水平拒绝“校准斜率等于 1”的原假设，过宽的置信区间（例如校准斜率 $0.85$，95\% CI $0.55\text{--}1.15$）既无法证明模型校准良好，也无法判断其偏离程度是否具有临床危害；因此，应当以目标 95\% 置信区间宽度（近似等于 $2 \times 1.96 \times \mathrm{SE}$）直接倒推样本量（Riley 等 2021c、2024）。第二，\textbf{不同性能指标的估计精度不仅依赖事件数 $E$，还受结局比例 $\phi$、验证人群线性预测子分布（病例构成异质性）、预期性能、删失比例和决策阈值 $p_t$ 的共同支配。} 如后文所示，$100$ 例事件虽常可使 $c$ 统计量的置信区间宽度接近 $0.10$，但对校准斜率与 $O/E$ 比而言往往远远不够。
+
+\subsubsection{二分类结局外部验证的四条精度准则}
+
+Riley 等（2021c、2024）针对二分类预测模型的外部验证，为四项核心性能指标推导了闭合或半解析的样本量公式，最终所需最低样本量取四者最大值：
+
+\begin{enumerate}
+  \item \textbf{观测-期望比（$O/E$ 比，反映整体校准）。} 在对数刻度上，$\ln(O/E)$ 的近似标准误满足 $\mathrm{SE}\bigl(\ln(O/E)\bigr) \approx \sqrt{(1 - \phi)/(N\phi)}$，其中 $\phi$ 为验证人群预期结局比例。若先根据预期 $O/E$（保守设为 $1$）与目标 95\% 置信区间宽度 $w_{O/E} = \exp\bigl(\ln(O/E) + 1.96\,\mathrm{SE}\bigr) - \exp\bigl(\ln(O/E) - 1.96\,\mathrm{SE}\bigr)$ 解出所需标准误 $\mathrm{SE}\bigl(\ln(O/E)\bigr)$，则最低验证样本量为（Riley 等 2021c）
+  \begin{equation}
+    N_1 = \frac{1 - \phi}{\phi\,\bigl[\mathrm{SE}\bigl(\ln(O/E)\bigr)\bigr]^2} \tag{25.12}
+  \end{equation}
+  目标宽度需结合事件率选定：在中等或较高事件率下常取 $w_{O/E} = 0.20$（$O/E = 1$ 时对应 $95\%$ CI 为 $0.90\text{--}1.10$，$\mathrm{SE} \approx 0.051$）；在极低事件率（如 $\phi = 0.018$）下，若放宽至 $w_{O/E} = 0.40$ 或 $1.00$，也仅对应绝对风险误差极小的区间。
+  \item \textbf{校准斜率 $\beta$。} 考虑 logistic 校准模型 $\mathrm{logit}(p_i) = \alpha + \beta\,\mathrm{LP}_i$（$\mathrm{LP}_i$ 为原模型输出的线性预测子），该两参数模型的单位 Fisher 信息矩阵分量取决于验证人群的 $\mathrm{LP}$ 分布：
+  \[
+    I_\alpha = \mathrm{E}[a_i], \qquad
+    I_{\alpha\beta} = \mathrm{E}[\mathrm{LP}_i\, a_i], \qquad
+    I_\beta = \mathrm{E}[\mathrm{LP}_i^2\, a_i], \qquad
+    a_i = \frac{\exp(\alpha + \beta\,\mathrm{LP}_i)}{\bigl(1 + \exp(\alpha + \beta\,\mathrm{LP}_i)\bigr)^2}
+  \]
+  求逆后即得校准斜率的渐近方差，由此导出达到目标标准误 $\mathrm{SE}(\hat{\beta})$ 所需的验证样本量（Riley 等 2021c）：
+  \begin{equation}
+    N_2 = \frac{I_\alpha}{\mathrm{SE}(\hat{\beta})^2\,(I_\alpha I_\beta - I_{\alpha\beta}^2)} \tag{25.13}
+  \end{equation}
+  实践中通常由预设 $\mathrm{LP}$ 分布抽取大样本（如 $10^6$ 例）计算三项期望，并保守假定完美校准（$\alpha = 0$、$\beta = 1$）：相比存在过拟合（$\beta < 1$）的情形，假定 $\beta = 1$ 所得所需样本量更大（Riley 等 2021c、2024）。目标 95\% 置信区间宽度常设为 $0.20$（$\mathrm{SE}(\hat{\beta}) = 0.051$）或较宽松的 $0.30$（$\mathrm{SE}(\hat{\beta}) = 0.0765$）。
+  \item \textbf{$c$ 统计量（区分度）。} 采用无需分布假定的 Newcombe（2006）非参数标准误公式（Riley 等 2021c、2024）：
+  \begin{equation}
+    \mathrm{SE}(c) \approx \sqrt{\frac{c(1 - c)\left[1 + \left(\dfrac{N}{2} - 1\right)\dfrac{1 - c}{2 - c} + \left(\dfrac{N}{2} - 1\right)\dfrac{c}{1 + c}\right]}{N^2\phi(1 - \phi)}} \tag{25.14}
+  \end{equation}
+  式中 $c$ 为验证人群预期的 $c$ 统计量。常用目标为 95\% 置信区间宽度 $\le 0.10$（即 $\mathrm{SE}(c) \le 0.0255$），通过数值递增求解满足式 (25.14) 的最小整数 $N_3$。
+  \item \textbf{标准化净获益 $\mathrm{sNB}_{p_t}$（临床效用）。} 在临床决策阈值概率 $p_t$ 下，记预期灵敏度为 $\mathrm{Se}$、特异度为 $\mathrm{Sp}$，标准化净获益定义为 $\mathrm{sNB}_{p_t} = \mathrm{NB}_{p_t}/\phi = \mathrm{Se} - w(1 - \mathrm{Sp})$，其中权重 $w = \frac{1 - \phi}{\phi}\frac{p_t}{1 - p_t}$。依据 Marsh 等（2020）的渐近方差公式，达到目标标准误 $\mathrm{SE}(\mathrm{sNB}_{p_t})$（默认对应 95\% CI 宽度 $0.20$，即 $\mathrm{SE} \le 0.051$）所需的验证样本量为（Riley 等 2021c、2024）：
+  \begin{equation}
+    N_4 = \frac{1}{\mathrm{SE}(\mathrm{sNB}_{p_t})^2}\left[\frac{\mathrm{Se}(1 - \mathrm{Se})}{\phi} + \frac{w^2\,\mathrm{Sp}(1 - \mathrm{Sp})}{1 - \phi} + \frac{w^2(1 - \mathrm{Sp})^2}{\phi(1 - \phi)}\right] \tag{25.15}
+  \end{equation}
+  若先前文献未报告阈值 $p_t$ 处的 $\mathrm{Se}$ 与 $\mathrm{Sp}$，可在假定完美校准的前提下由上述模拟 $\mathrm{LP}$ 分布直接导出。
+\end{enumerate}
+
+\textbf{数值算例（新冠住院患者恶化风险模型的外部验证，Riley 等 2024）。} 拟在新队列中验证一项新冠住院患者临床恶化风险模型，预期 $\phi = 0.43$、$c = 0.77$、$O/E = 1$、$\beta = 1$；参照原验证研究的预测概率直方图，以 $\mathrm{Beta}(1.33,\, 1.75)$ 近似预测概率分布（logit 变换后 $\mathrm{LP}$ 标准差约 $1.37$）。设定 95\% 置信区间目标宽度：$O/E$ 为 $0.22$（$\mathrm{SE} = 0.056$）、校准斜率为 $0.30$（$\mathrm{SE} = 0.0765$）、$c$ 统计量为 $0.10$（$\mathrm{SE} = 0.0255$）、阈值 $p_t = 0.30$ 处 $\mathrm{sNB}$ 为 $0.20$。按式 (25.12)--(25.15) 算得 $N_1 = 423$（$182$ 例事件）、$N_2 = 949$（$408$ 例事件）、$N_3 = 347$（$149$ 例事件），$N_4$ 原文报告为 $407$（$175$ 例事件）\footnote{译注：原文没有列出计算 $N_4$ 所用的灵敏度和特异度。由 $\mathrm{Beta}(1.33,\, 1.75)$ 直接导出 $\mathrm{Se} = 0.868$、$\mathrm{Sp} = 0.508$，代入式 (25.15) 得 $280$；R 包 \code{pmvalsampsize} v0.1.0 用模拟计算，得 $278$。}。最终由校准斜率主导，至少需 $949$ 例患者（$408$ 例事件），远高于“$100$ 例事件与 $100$ 例非事件”的旧规则。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.95]{N25-extval-ci.pdf}
+  \caption{传统“100 例事件”在外部验证中通常仅勉强满足 $c$ 统计量的精度目标，却远不足以精确估计校准斜率与 $O/E$ 比。四图固定验证人群 $\mathrm{LP} \sim N(\mu,\, 1.2^2)$（$\mu$ 依结局比例 $\phi = 0.05$、$0.15$、$0.35$ 精确匹配），展示四个核心指标的 95\% 置信区间宽度随外部验证事件数 $E = 30\text{--}600$ 的变化，垂直点线标出 $100$ 与 $250$ 例事件。当 $E = 100$、$\phi = 0.15$（$N = 667$）时，$c$ 统计量区间宽度已缩至 $0.098$（接近目标 $0.10$），但 $O/E$ 区间宽度仍达 $0.363$（远宽于目标 $0.20$），校准斜率区间宽度高达 $0.462$（目标 $0.20$ 需 $534$ 例事件、宽松目标 $0.30$ 亦需 $238$ 例事件），$p_t = 0.15$ 处标准化净获益宽度为 $0.230$。同时可见在相同事件数 $E$ 下，高 $\phi$ 组（$\phi = 0.35$）的总样本量 $N = E/\phi$ 更小，其校准斜率区间反而最宽（$E = 100$ 时达 $0.573$）（本讲义绘制，解析计算）。}
+\end{figure}
+
+图 25.4 对比了三个结局比例下外部验证四指标的 95\% 置信区间宽度随事件数的变化，校准斜率常常成为精度瓶颈。其统计原因在于病例构成异质性：正如简单回归中自变量方差越大斜率标准误越小，验证人群线性预测子标准差 $\sigma_{\mathrm{LP}}$ 越大（风险跨度越广），式 (25.13) 中的信息量 $I_\alpha I_\beta - I_{\alpha\beta}^2$ 越大，精确估计校准斜率所需的样本量反而越小（图 25.5）。反之，在高度同质化的窄病例构成人群（如 $\sigma_{\mathrm{LP}} = 0.6$）中，即便事件数达 $200$ 例（$\phi = 0.15$），校准斜率标准误仍达 $0.137$（95\% CI 宽 $0.54$），达标宽度 $0.20$ 需超过 $1400$ 例事件。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.95]{N25-lp-sd.pdf}
+  \caption{验证人群线性预测子标准差 $\sigma_{\mathrm{LP}}$ 越大（病例构成越异质），校准斜率的估计精度越高，达标所需外部验证样本量越低。A 图固定 $\phi = 0.15$，绘制 $E = 100$、$200$、$400$ 时校准斜率标准误 $\mathrm{SE}(\hat{\beta})$ 随 $\sigma_{\mathrm{LP}}$ 的变化：在 $E = 100$ 下，$\sigma_{\mathrm{LP}}$ 由 $0.6$（对应 $c = 0.662$）增至 $1.5$（$c = 0.825$）与 $2.0$（$c = 0.877$），$\mathrm{SE}(\hat{\beta})$ 由 $0.194$ 急降至 $0.106$ 与 $0.098$。B 图以对数纵轴展示达到校准斜率 95\% CI 宽度 $0.20$（实线）与 $0.30$（虚线）所需的验证总样本量 $N$：当 $\phi = 0.10$ 且目标宽度为 $0.20$ 时，$\sigma_{\mathrm{LP}} = 0.6$ 需 $N = 13{,}193$（$1319$ 例事件），而 $\sigma_{\mathrm{LP}} = 1.5$ 与 $2.0$ 分别降至 $N = 3722$（$372$ 例事件）与 $3141$（$314$ 例事件）（本讲义绘制，解析计算）。}
+\end{figure}
+
+\subsubsection{线性预测子分布的来源与校准曲线抽样核验}
+
+实施式 (25.13) 的前提是合理设定验证人群的 $\mathrm{LP}$ 分布。Riley 等（2021c、2024）按可靠性从高到低梳理了五条路径：（1）采用原开发或已有验证论文报告的 $\mathrm{LP}$ 直方图、均值与标准差（正态或偏态正态拟合）；（2）若论文仅在平滑校准图下附预测概率直方图，以 $\mathrm{Beta}(\alpha,\, \beta)$ 匹配后作 $\mathrm{LP} = \ln[p/(1 - p)]$ 变换；（3）若论文分别报告事件组与非事件组的 $\mathrm{LP}$ 分布，按预期 $\phi$ 构造混合分布；（4）缺乏分布信息时仅由预期 $c$ 与 $\phi$ 反推等方差双正态分布（令 $s^2 = 2[\Phi^{-1}(c)]^2$，设非事件组 $\mathrm{LP} \sim N(\mu_2,\, s^2)$、事件组 $\mathrm{LP} \sim N(\mu_2 + s^2,\, s^2)$ 并迭代求 $\mu_2$ 使均值风险等于 $\phi$），但该强假定易生偏差（Riley 等 2021c 心瓣膜案例中双正态近似给出 $N = 17{,}049$，实际分布仅需 $9835$）；（5）文献全无分布信息时，先做小规模预实验获取经验分布（预实验数据通常可保留计入最终验证集）。
+
+汇总指标 $O/E$ 与校准斜率仅反映整体位置与倾斜程度。Riley 等（2022、2024）建议在初步算得 $N$ 后，模拟 $100\text{--}500$ 份规模为 $N$ 的验证数据并叠加绘制平滑校准曲线，重点检查临床决策阈值所在风险区间的带宽；若局部波动过宽，应扩大 $N$。
+
+\subsubsection{生存结局、连续结局与缺失数据调整}
+
+\textbf{生存结局的外部验证差异。} 评估 $t^*$ 年累积发生率时，\textbf{右删失}减少了 $t^*$ 时点前的有效信息量，使二分类闭合式 (25.12)--(25.15) 不再适用，直接套用会严重低估样本量（删失原理见《生存分析》讲义 1.II、1.XI 节，PDF 第 10、34 页）。Riley 等（2022）在静脉血栓栓塞症 $3$ 年复发验证中表明，在 $72\%$ 删失率下忽略删失仅得 $1203$ 例，计入删失后达到斜率 95\% CI 宽 $0.40$ 实需约 $3600$ 例。因此，生存外部验证应采用模拟法：设定目标时点 $t^*$、基线危险率（如指数分布或 Weibull 分布）、删失机制与 $\mathrm{LP}$ 分布（若仅知 Royston $D$，可按 $\hat{\sigma}_{\mathrm{LP}} = D/\sqrt{8/\pi}$ 估算标准差），对每份模拟数据由 Kaplan--Meier 估计构造刀切法\term{伪观测}{pseudo-observations}
+\[
+  \tilde{F}_i(t^*) = N\hat{F}_{\mathrm{KM}}(t^*) - (N - 1)\hat{F}_{\mathrm{KM}(-i)}(t^*)
+\]
+再以互补双对数（cloglog）连接的广义估计方程对变换后的预测风险 $\ln\bigl(-\ln(1 - \hat{F}_i(t^*))\bigr)$ 拟合校准模型，汇总多轮模拟中 $O/E$、校准斜率、时间依赖 $c$ 统计量与校准曲线带宽的抽样变异，从而确定最低验证规模。
+
+\textbf{连续结局与缺失数据调整。} 对于连续结局外部验证，Archer 等（2021）与 Riley 等（2024）推导了四条全闭合准则，分别控制验证集 $R^2_{\mathrm{val}}$（目标宽度 $0.10$）、整体校准 CITL、校准斜率 $\lambda_{\mathrm{cal}}$（目标宽度 $0.20$）以及校准模型残差方差的估计精度（满足 $\mathrm{MMOE} \le 1.10$ 至少需要 $N \ge 235$）。在任意结局类型下，上述公式得到的均为完整观测所需的有效样本量；若预计验证队列因预测因子缺失或失访导致完整分析比例为 $1 - m$（如 $m = 15\%$），应保守按 $N_{\mathrm{adj}} = \lceil N / (1 - m) \rceil$ 向上膨胀。同样，若研究计划在重要临床亚组（如男女分层、不同种族或不同医疗中心）中分别报告可靠的校准与区分度，则须在各亚组内独立满足外部验证的样本量要求（Riley 等 2024）。
+
+\subsection{实际操作：输入清单、报告写法与 R 代码}
+
+将前文各节的方法落到研究方案撰写与统计分析计划（SAP）中，需要清晰的决策路径、完备的输入参数清单、规范透明的报告写法以及可重复运行的软件代码。图 25.6 概括了模型开发与外部验证两阶段样本量计算的整体决策流程，表 25.2 汇总了各类场景的必备输入与常用来源。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=5mm and 4mm,
+    every node/.style={font=\footnotesize\sffamily, align=center},
+    startbox/.style={rectangle, rounded corners=3pt, draw={rgb,255:red,26;green,26;blue,26}, fill={rgb,255:red,242;green,242;blue,240}, thick, text width=11.4cm, inner sep=4.5pt},
+    devbox/.style={rectangle, rounded corners=2pt, draw={rgb,255:red,0;green,114;blue,178}, fill={rgb,255:red,235;green,244;blue,250}, semithick, text width=6.4cm, inner sep=4pt},
+    valbox/.style={rectangle, rounded corners=2pt, draw={rgb,255:red,0;green,158;blue,115}, fill={rgb,255:red,235;green,248;blue,243}, semithick, text width=6.4cm, inner sep=4pt},
+    warnbox/.style={rectangle, rounded corners=2pt, draw={rgb,255:red,213;green,94;blue,0}, fill={rgb,255:red,253;green,242;blue,235}, semithick, text width=6.4cm, inner sep=4pt},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, draw={rgb,255:red,91;green,90;blue,86}}
+  ]
+    \node[startbox] (top) at (0, 0) {\textbf{步骤 0：明确研究阶段、目标人群与结局类型}\\
+      （二分类 / 生存 / 连续 / 多分类；模型开发、更新或外部验证）};
+
+    % 左支：模型开发与更新
+    \node[devbox] (d1) at (-3.6, -2.0) {\textbf{模型开发与更新：准备输入}\\
+      候选参数个数 $P$；结局比例 $\phi$（或 $\hat{\lambda},\,\bar{t},\,t^*$）；\\
+      预期 $R^2_{\mathrm{CS,adj}}$（外部验证 / 收缩校正 / $c$ 换算 / 保守 $0.15$）};
+    \node[devbox, below=of d1] (d2) {\textbf{选择计算框架}\\
+      常规回归：闭合准则（式 25.1--25.9，\code{pmsampsize}）\\
+      惩罚/机器学习/保障度与个体精度：\\
+      一般模拟框架或 Fisher 信息分解（Riley 2026）};
+    \node[warnbox, below=of d2] (d3) {\textbf{核对样本量是否固定}\\
+      若固定：反算 $P_{\max}$（式 25.10），预缩减参数或改作更新；\\
+      若可招募：对 $R^2_{\mathrm{CS,adj}}$ 做敏感性分析，按缺失率与亚组膨胀};
+
+    % 右支：外部验证
+    \node[valbox] (v1) at (3.6, -2.0) {\textbf{外部验证：准备输入}\\
+      验证人群 $\phi$（或事件率与删失分布）；预期性能\\
+      （$O/E=1,\,\beta=1,\,c,\,\mathrm{Se}/\mathrm{Sp}$）；$\mathrm{LP}$ 分布与决策阈值 $p_t$};
+    \node[valbox, below=of v1] (v2) {\textbf{按目标置信区间宽度计算}\\
+      二分类/连续：四指标闭合准则（式 25.12--25.15，\code{pmvalsampsize}）\\
+      生存结局：含右删失模拟与伪观测 cloglog 校准估计\\
+      取全部指标所需样本量的最大值};
+    \node[warnbox, below=of v2] (v3) {\textbf{校准曲线核验与最终调整}\\
+      在拟定 $N$ 下叠加模拟校准曲线，检查决策阈值区间宽度；\\
+      若样本固定则反算预期 CI 宽度；按缺失率与亚组需求调整};
+
+    \draw[arr] (top.south) -- ++(0,-3.2mm) -| (d1.north);
+    \draw[arr] (top.south) -- ++(0,-3.2mm) -| (v1.north);
+    \draw[arr] (d1) -- (d2);
+    \draw[arr] (d2) -- (d3);
+    \draw[arr] (v1) -- (v2);
+    \draw[arr] (v2) -- (v3);
+  \end{tikzpicture}
+  \caption{临床预测模型开发、更新与外部验证的样本量计算决策流程。左支覆盖经典闭合准则与 Riley 等（2026）一般保障度框架，并在固定样本量时转向反算最大候选参数个数；右支按估计精度导向整合二分类/连续闭合准则与生存删失模拟，并补充校准曲线带宽核验与缺失调整（本讲义绘制）。}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{临床预测模型开发与外部验证样本量计算的输入参数清单}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}X}
+    \toprule
+    阶段与结局 & 必填输入参数 & 常用默认或目标设定 & 推荐信息来源 \\
+    \midrule
+    开发：二分类 & $P$、$\phi$、预期 $R^2_{\mathrm{CS,adj}}$（或 $c$ 统计量） & $\delta = 0.05$、$\mathrm{MAPE}\le 0.05$、$S \ge 0.90$、$R^2_{\mathrm{Nag}}$ 乐观度 $\le 0.05$ & 已有外部验证、收缩校正后的开发研究、$c$ 换算；无信息取 $R^2_{\mathrm{Nag}} = 0.15$ \\
+    开发：生存 & $P$、$\hat{\lambda}$、$\bar{t}$、$t^*$、预期 $R^2_{\mathrm{CS,adj}}$ & $S \ge 0.90$、$R^2_{\mathrm{Nag}}$ 乐观度 $\le 0.05$、$F(t^*)$ 误差限 $\le 0.05$ & 同领域队列人时事件率、$D$ 或 $R^2_{\mathrm{Royston}}$ 换算；三项时间单位一致 \\
+    开发：连续 & $P$、$R^2_{\mathrm{adj}}$、人群均值 $\hat{\alpha}$ 与标准差 $\sigma$ & $S \ge 0.90$、$R^2$ 乐观度 $\le 0.05$、残差与截距 $\mathrm{MMOE} \le 1.10$ & 已有回归验证研究的 $R^2_{\mathrm{adj}}$ 与目标人群基线统计量 \\
+    开发：多分类 & 类别数 $K$、每对参数 $Q$、各类比例 $\phi_k$、配对及整体 $R^2_{\mathrm{CS,adj}}$ & 所有类别对 $S_{k,r} \ge 0.90$、整体 $R^2_{\mathrm{Nag}}$ 乐观度 $\le 0.05$、比例同时 CI 误差限 $\le 0.05$ & 同类多分类诊断研究或合并多个二分类文献（Pate 等 2023） \\
+    开发：一般框架 & 协变量联合分布、参照模型、建模算法、目标人群与亚组 & 校准斜率保障度 $\ge 80\%\text{--}90\%$、个体 95\% 区间宽度、$\mathrm{RVSI}$ & 已有个体数据、合成数据（\code{synthpop}）或预实验（Riley 等 2026） \\
+    \midrule
+    外部验证：二分类 & $\phi$、预期 $O/E$、$\beta$、$c$、$\mathrm{LP}$ 分布；阈值 $p_t$ 与 $\mathrm{Se}/\mathrm{Sp}$ & $O/E$ 宽 $0.20$、斜率宽 $0.20\text{--}0.30$、$c$ 宽 $0.10$、$\mathrm{sNB}$ 宽 $0.20$ & 原开发/验证论文的 $\mathrm{LP}$ 或概率直方图、预实验；保守取 $O/E = 1,\,\beta = 1$ \\
+    外部验证：生存 & 目标时点 $t^*$、基线危险率、删失分布、$\mathrm{LP}$ 分布、预期性能 & $O/E$ 与校准斜率目标 CI 宽度、决策阈值区校准曲线带宽 & 原研究 Kaplan--Meier 曲线、删失率与 $D$ 统计量换算（Riley 等 2022） \\
+    外部验证：连续 & 预期 $R^2_{\mathrm{val}}$、$\mathrm{Var}(Y)$、校准斜率 $\lambda_{\mathrm{cal}}$ & $R^2_{\mathrm{val}}$ 宽 $0.10$、斜率宽 $0.20$、残差方差 $\mathrm{MMOE}\le 1.10$（$N\ge 235$） & 原开发/验证研究（Archer 等 2021；Riley 等 2024） \\
+    \bottomrule
+  \end{tabularx}
+  \par\vspace{2pt}
+  {\small 注：综合 Riley 等（2019a、2019b、2020、2021c、2022、2024、2026）、Archer 等（2021）及 Pate 等（2023）整理；所有阶段均应结合预期缺失比例 $m$ 按 $N/(1-m)$ 向上调整。}
+\end{table}
+
+在报告规范方面，TRIPOD+AI 声明（Collins 等 2024，详见第 33 章）明确要求透明交代样本量计算所依据的全部假定与信息来源，不得仅笼统声称“满足 EPV $\ge 10$”或“事件数超过 100 例”。以下给出模型开发与外部验证两段可直接改写的规范报告写法示例（参照 Riley 等 2020、2024）。
+
+\begin{supnote}[符合 TRIPOD+AI 的规范报告写法示例]
+\textbf{开发研究示例：}“本研究采用 Riley 等（2020）的方法计算二分类模型最低开发样本量。候选预测因子共占 $P = 24$ 个参数（含样条与哑变量），参照同类外部验证设定 $\phi = 0.174$、预期 $R^2_{\mathrm{CS,adj}} = 0.288$（$R^2_{\mathrm{Nag}} \approx 0.48$）。控制总体风险误差限 $\le 0.05$ 需 $221$ 例，控制 $\mathrm{MAPE} \le 0.05$ 需 $801$ 例，维持 $S \ge 0.90$ 需 $623$ 例，控制 Nagelkerke $R^2$ 乐观度 $\le 0.05$ 需 $662$ 例。取最大值并计入 $10\%$ 缺失率，计划招募 $890$ 例（预计 $801$ 例数据完整，约 $139$ 例事件，$\mathrm{EPP} \approx 5.8$）；若取保守 $R^2_{\mathrm{Nag}} = 0.15$，最低有效样本量增至 $2266$ 例（R 包 \code{pmsampsize} v1.1.3 及式 (25.2)）。”
+
+\textbf{外部验证示例：}“本研究按 Riley 等（2021c、2024）方法规划验证样本量（\code{pmvalsampsize} v0.1.0）。假定验证人群 $\phi = 0.43$、$O/E = 1$、$\beta = 1$、$c = 0.77$，并以 $\mathrm{Beta}(1.33,\, 1.75)$ 近似预测概率分布。为使 $O/E$、校准斜率、$c$ 统计量及 $p_t = 0.30$ 处 $\mathrm{sNB}$ 的 95\% CI 宽度分别不超过 $0.22$、$0.30$、$0.10$ 和 $0.20$，依次需 $422$、$949$、$347$ 与 $278$ 例；取最大值并计入 $10\%$ 失访，计划纳入 $1055$ 例（预计 $949$ 例完成随访，约 $408$ 例事件）。”
+\end{supnote}
+
+R 语言中，模型开发闭合准则由 CRAN 包 \code{pmsampsize}（v1.1.3，支持二分类、生存与连续结局；其二分类模块实现 Riley 等 2019b 三条准则，MAPE 按式 (25.2) 补算）实现，二分类外部验证由 \code{pmvalsampsize}（v0.1.0）实现；连续与生存外部验证在当前 R 版 \code{pmvalsampsize} 中尚未内置，可分别按 Archer 等（2021）闭合式或 Riley 等（2022）随文模拟脚本实现。下文给出最小可运行代码。
+
+\begin{RCode}[示例代码]
+library(pmsampsize); library(pmvalsampsize)
+# 模型开发：二分类（R2_CS 或 c 统计量）、生存与连续结局
+pmsampsize(type = "b", csrsquared = 0.288, parameters = 24, prevalence = 0.174)
+pmsampsize(type = "b", cstatistic = 0.89,  parameters = 24, prevalence = 0.174)
+pmsampsize(type = "s", csrsquared = 0.051, parameters = 30,
+           rate = 0.065, timepoint = 2, meanfup = 2.07)
+pmsampsize(type = "c", rsquared = 0.20, parameters = 25, intercept = 1.9, sd = 0.6)
+# 补算二分类 MAPE <= 0.05 准则（式 25.2）
+ceiling(exp((-0.508 + 0.259 * log(0.174) + 0.504 * log(24) - log(0.05)) / 0.544))
+# 外部验证：二分类四指标（Beta 分布或正态 LP 分布）
+pmvalsampsize(type = "b", prevalence = 0.43, cstatistic = 0.77,
+              lpbeta = c(1.33, 1.75), oeciwidth = 0.22, csciwidth = 0.30,
+              cstatciwidth = 0.10, threshold = 0.30, nbciwidth = 0.20)
+pmvalsampsize(type = "b", prevalence = 0.018, cstatistic = 0.80,
+              lpnormal = c(-5, 2.5), oeciwidth = 1.0, csciwidth = 0.20)
+\end{RCode}
+
+\subsection{小结}
+
+\begin{itemize}
+  \item EPV $\ge 10$ 与“验证至少 $100$ 例事件”均未与估计精度、结局比例、预期信号强度和病例构成挂钩，研究设计阶段应采用按目标定量计算的方法。
+  \item 二分类模型开发应同时计算总体风险误差限、$\mathrm{MAPE} \le 0.05$、均匀收缩 $S \ge 0.90$ 与 Nagelkerke $R^2$ 乐观度 $\le 0.05$ 四条准则并取最大值；自由度须按全部候选参数 $P$ 计。
+  \item 二分类与生存结局的 $\max(R^2_{\mathrm{CS}})$ 严格小于 $1$，且随结局变罕见而迅速缩小；预期 $R^2_{\mathrm{CS,adj}}$ 优先取自外部验证或经收缩校正的已有研究，亦可由 $c$、$D$ 或伪 $R^2$ 换算，无信息时保守取 $R^2_{\mathrm{Nag}} = 0.15$。
+  \item 生存开发准则须统一事件率、平均随访与预测时点的时间单位，并采用勘误后的 $\ln L_{\mathrm{null}} = E\ln(E/n) - E$；连续结局须额外保证残差标准差（$n \ge 234 + P$）与截距精度；多分类结局常由最罕见类别配对主导。
+  \item 样本量固定时应反算 $P_{\max}$ 并以先验知识或无监督方法缩减自由度；收缩与惩罚回归在小样本中存在极高调参变异，不能替代充足样本量。
+  \item 涉及惩罚回归、机器学习、单次建模保障度、个体风险区间宽度或亚组公平性时，应采用 Riley 等（2026）一般模拟框架，并可借助单位 Fisher 信息矩阵分解加速计算。
+  \item 外部验证应按目标 95\% CI 宽度联合规划 $O/E$、校准斜率、$c$ 统计量与标准化净获益；$\sigma_{\mathrm{LP}}$ 越小所需样本越大；生存外部验证须计入右删失（模拟与伪观测校准），并按缺失率与亚组需求调整规模。
+\end{itemize}
+
+\begin{selftest}
+\begin{enumerate}
+  \item 某临床团队拟利用已有电子健康记录队列（$n = 800$，目标结局比例 $\phi = 0.25$，共 $200$ 例事件）开发二分类 logistic 预测模型，计划纳入 $15$ 个候选预测因子（经样条与哑变量编码后共占 $P = 25$ 个参数），此前尚无同类已发表模型。团队依据“$200/15 \approx 13.3 > 10$”认为样本量充足。请按本章四条准则与保守取法评估该判断是否成立，并反算该队列实际最多可容纳多少个候选参数。
+  \item 为什么在样本量明显不足的队列中，不能通过直接改用交叉验证岭回归或 lasso 来解决过拟合？从 Riley 等（2026）的保障度框架看，即便开发样本量已刚好满足 \code{pmsampsize} 的 $S \ge 0.90$ 最低要求，单次建模仍可能面临哪些风险？
+  \item 两家医院分别计划外部验证同一个二分类心血管风险预测模型，预期结局比例都是 $\phi = 0.10$。甲医院的患者构成较杂（$\sigma_{\mathrm{LP}} = 1.6$，预期 $c \approx 0.84$），乙医院的患者较为相似（$\sigma_{\mathrm{LP}} = 0.7$，预期 $c \approx 0.68$）。两院均计划收集 $120$ 例事件（$N = 1200$），目标 95\% CI 宽度为：$O/E$ 比与校准斜率 $0.20$，$c$ 统计量 $0.10$。请比较两院在 $O/E$ 比、校准斜率与 $c$ 统计量三项指标估计精度上的差异，并说明若该模型改为 $5$ 年生存结局且队列存在 $60\%$ 右删失，验证样本量计算应如何调整。
+\end{enumerate}
+\end{selftest}
+
+\subsection*{参考文献}
+
+{\small\sloppy
+\begin{comprefs}
+  \item Archer L, Snell KIE, Ensor J, Hudda MT, Collins GS, Riley RD. Minimum sample size for external validation of a clinical prediction model with a continuous outcome. \emph{Stat Med}. 2021;40(1):133--146. doi:\nolinkurl{10.1002/sim.8766}.
+  \item Collins GS, Ogundimu EO, Altman DG. Sample size considerations for the external validation of a multivariable prognostic model: a resampling study. \emph{Stat Med}. 2016;35(2):214--226. doi:\nolinkurl{10.1002/sim.6787}.
+  \item Collins GS, Moons KGM, Dhiman P, et al. TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods. \emph{BMJ}. 2024;385:e078378. doi:\nolinkurl{10.1136/bmj-2023-078378}.
+  \item Copas JB. Regression, prediction and shrinkage. \emph{J R Stat Soc Series B Stat Methodol}. 1983;45(3):311--354. doi:\nolinkurl{10.1111/j.2517-6161.1983.tb01258.x}.
+  \item Goodman LA. On simultaneous confidence intervals for multinomial proportions. \emph{Technometrics}. 1965;7(2):247--254. doi:\nolinkurl{10.1080/00401706.1965.10490252}.
+  \item Harrell FE Jr, Lee KL, Mark DB. Multivariable prognostic models: issues in developing models, evaluating assumptions and adequacy, and measuring and reducing errors. \emph{Stat Med}. 1996;15(4):361--387. doi:\nolinkurl{10.1002/(SICI)1097-0258(19960229)15:4<361::AID-SIM168>3.0.CO;2-4}.
+  \item Jinks RC, Royston P, Parmar MK. Discrimination-based sample size calculations for multivariable prognostic models for time-to-event data. \emph{BMC Med Res Methodol}. 2015;15:82. doi:\nolinkurl{10.1186/s12874-015-0078-y}.
+  \item Marsh TL, Janes H, Pepe MS. Statistical inference for net benefit measures in biomarker validation studies. \emph{Biometrics}. 2020;76(3):843--852. doi:\nolinkurl{10.1111/biom.13190}.
+  \item Martin GP, Riley RD, Collins GS, Sperrin M. Developing clinical prediction models when adhering to minimum sample size recommendations: the importance of quantifying bootstrap variability in tuning parameters and predictive performance. \emph{Stat Methods Med Res}. 2021;30(12):2545--2561. doi:\nolinkurl{10.1177/09622802211046388}.
+  \item Nagelkerke NJD. A note on a general definition of the coefficient of determination. \emph{Biometrika}. 1991;78(3):691--692. doi:\nolinkurl{10.1093/biomet/78.3.691}.
+  \item Newcombe RG. Confidence intervals for an effect size measure based on the Mann--Whitney statistic. Part 2: asymptotic methods and evaluation. \emph{Stat Med}. 2006;25(4):559--573. doi:\nolinkurl{10.1002/sim.2324}.
+  \item O'Quigley J, Xu R, Stare J. Explained randomness in proportional hazards models. \emph{Stat Med}. 2005;24(3):479--489. doi:\nolinkurl{10.1002/sim.1946}.
+  \item Pate A, Riley RD, Collins GS, van Smeden M, Van Calster B, Ensor J, Martin GP. Minimum sample size for developing a multivariable prediction model using multinomial logistic regression. \emph{Stat Methods Med Res}. 2023;32(3):555--571. doi:\nolinkurl{10.1177/09622802231151220}.
+  \item Peduzzi P, Concato J, Kemper E, Holford TR, Feinstein AR. A simulation study of the number of events per variable in logistic regression analysis. \emph{J Clin Epidemiol}. 1996;49(12):1373--1379. doi:\nolinkurl{10.1016/S0895-4356(96)00236-3}.
+  \item Riley RD, Snell KIE, Ensor J, Burke DL, Harrell FE Jr, Moons KGM, Collins GS. Minimum sample size for developing a multivariable prediction model: Part I---continuous outcomes. \emph{Stat Med}. 2019a;38(7):1262--1275. doi:\nolinkurl{10.1002/sim.7993}.
+  \item Riley RD, Snell KIE, Ensor J, Burke DL, Harrell FE Jr, Moons KGM, Collins GS. Minimum sample size for developing a multivariable prediction model: Part II---binary and time-to-event outcomes. \emph{Stat Med}. 2019b;38(7):1276--1296. doi:\nolinkurl{10.1002/sim.7992}.
+  \item Riley RD. Correction to: Minimum sample size for developing a multivariable prediction model: Part II---binary and time-to-event outcomes. \emph{Stat Med}. 2019c;38(30):5672. doi:\nolinkurl{10.1002/sim.8409}.
+  \item Riley RD, Ensor J, Snell KIE, Harrell FE Jr, Martin GP, Reitsma JB, Moons KGM, Collins G, van Smeden M. Calculating the sample size required for developing a clinical prediction model. \emph{BMJ}. 2020;368:m441. doi:\nolinkurl{10.1136/bmj.m441}.
+  \item Riley RD, Van Calster B, Collins GS. A note on estimating the Cox--Snell $R^2$ from a reported C statistic (AUROC) to inform sample size calculations for developing a prediction model with a binary outcome. \emph{Stat Med}. 2021a;40(4):859--864. doi:\nolinkurl{10.1002/sim.8806}.
+  \item Riley RD, Snell KIE, Martin GP, Whittle R, Archer L, Sperrin M, Collins GS. Penalization and shrinkage methods produced unreliable clinical prediction models especially when sample size was small. \emph{J Clin Epidemiol}. 2021b;132:88--96. doi:\nolinkurl{10.1016/j.jclinepi.2020.12.005}.
+  \item Riley RD, Debray TPA, Collins GS, Archer L, Ensor J, van Smeden M, Snell KIE. Minimum sample size for external validation of a clinical prediction model with a binary outcome. \emph{Stat Med}. 2021c;40(19):4230--4251. doi:\nolinkurl{10.1002/sim.9025}.
+  \item Riley RD, Collins GS, Ensor J, Archer L, Booth S, Mozumder SI, Rutherford MJ, van Smeden M, Lambert PC, Snell KIE. Minimum sample size calculations for external validation of a clinical prediction model with a time-to-event outcome. \emph{Stat Med}. 2022;41(7):1280--1295. doi:\nolinkurl{10.1002/sim.9275}.
+  \item Riley RD, Collins GS. Stability of clinical prediction models developed using statistical or machine learning methods. \emph{Biom J}. 2023;65(8):e2200302. doi:\nolinkurl{10.1002/bimj.202200302}.
+  \item Riley RD, Snell KIE, Archer L, Ensor J, Debray TPA, Van Calster B, van Smeden M, Collins GS. Evaluation of clinical prediction models (part 3): calculating the sample size required for an external validation study. \emph{BMJ}. 2024;384:e074821. doi:\nolinkurl{10.1136/bmj-2023-074821}.
+  \item Riley RD, Collins GS, Whittle R, Archer L, Snell KIE, Dhiman P, et al. A decomposition of Fisher's information to inform sample size for developing or updating fair and precise clinical prediction models for individual risk---part 1: binary outcomes. \emph{Diagn Progn Res}. 2025a;9(1):14. doi:\nolinkurl{10.1186/s41512-025-00193-9}.
+  \item Riley RD, Collins GS, Archer L, Whittle R, Legha A, Kirton L, et al. A decomposition of Fisher's information to inform sample size for developing or updating fair and precise clinical prediction models---part 2: time-to-event outcomes. \emph{Diagn Progn Res}. 2025b;9(1):33. doi:\nolinkurl{10.1186/s41512-025-00204-9}.
+  \item Riley RD, Whittle R, Sadatsafavi M, Martin GP, Pate A, Collins GS, Ensor J. A general sample size framework for developing or updating a predictive algorithm: with application to clinical prediction models. \emph{BMC Med Res Methodol}. 2026;26(1):121. doi:\nolinkurl{10.1186/s12874-026-02856-7}.
+  \item Royston P. Explained variation for survival models. \emph{Stata J}. 2006;6(1):83--96. doi:\nolinkurl{10.1177/1536867X0600600105}.
+  \item Royston P, Sauerbrei W. A new measure of prognostic separation in survival data. \emph{Stat Med}. 2004;23(5):723--748. doi:\nolinkurl{10.1002/sim.1621}.
+  \item Sadatsafavi M, Yoon Lee T, Gustafson P. Uncertainty and the value of information in risk prediction modeling. \emph{Med Decis Making}. 2022;42(5):661--671. doi:\nolinkurl{10.1177/0272989X221078789}.
+  \item Snell KIE, Archer L, Ensor J, Bonnett LJ, Debray TPA, Phillips B, Collins GS, Riley RD. External validation of clinical prediction models: simulation-based sample size calculations were more reliable than rules-of-thumb. \emph{J Clin Epidemiol}. 2021;135:79--89. doi:\nolinkurl{10.1016/j.jclinepi.2021.02.011}.
+  \item Steyerberg EW. \emph{Clinical Prediction Models: A Practical Approach to Development, Validation, and Updating}. 2nd ed. Cham: Springer; 2019. doi:\nolinkurl{10.1007/978-3-030-16399-0}.
+  \item Van Calster B, van Smeden M, De Cock B, Steyerberg EW. Regression shrinkage methods for clinical prediction models do not guarantee improved performance: simulation study. \emph{Stat Methods Med Res}. 2020;29(11):3166--3178. doi:\nolinkurl{10.1177/0962280220921415}.
+  \item Van Houwelingen JC, Le Cessie S. Predictive value of statistical models. \emph{Stat Med}. 1990;9(11):1303--1325. doi:\nolinkurl{10.1002/sim.4780091109}.
+  \item van Smeden M, Moons KGM, de Groot JAH, Collins GS, Altman DG, Eijkemans MJC, Reitsma JB. Sample size for binary logistic prediction models: beyond events per variable criteria. \emph{Stat Methods Med Res}. 2019;28(8):2455--2474. doi:\nolinkurl{10.1177/0962280218784726}.
+  \item Vergouwe Y, Steyerberg EW, Eijkemans MJC, Habbema JDF. Substantial effective sample sizes were required for external validation studies of predictive logistic regression models. \emph{J Clin Epidemiol}. 2005;58(5):475--483. doi:\nolinkurl{10.1016/j.jclinepi.2004.06.017}.
+  \item Whittle R, Riley RD, Archer L, et al. A decomposition of Fisher's information to inform sample size for developing or updating fair and precise clinical prediction models---part 3: continuous outcomes. \emph{Diagn Progn Res}. 2026;10:11. doi:\nolinkurl{10.1186/s41512-026-00228-9}.
+\end{comprefs}
+}

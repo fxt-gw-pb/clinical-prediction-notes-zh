@@ -1,0 +1,248 @@
+\compstart{Binuya 等 2022}{临床预测模型评价与更新的方法学指南：系统综述}{Methodological guidance for the evaluation and updating of clinical prediction models: a systematic review}
+
+\begin{supnote}[导读]
+第 20 章集中讲更新方法。本文系统检索了 2000--2022 年的方法学文献，把验证、影响评估和更新放进同一个流程，并补充了原书着墨较少的元模型更新和动态更新。
+\begin{itemize}
+  \item \textbf{对应主线}：“模型更新”一节对应 20.1--20.5 节（再校准、修订、收缩与闭合检验）和 20.8 节（持续更新）；元模型更新可与 14.3 节对照；“模型验证”与“影响评估”两节联系第 15--17 章和第 19 章。上线后的监测与影响研究见第 30 章。
+  \item \textbf{记号与术语}：本文把“模型更新”（再校准与修订）、“模型扩展”“元模型更新”“动态更新”并列为四类，原书把前几类统称为更新。“领域验证”指在不同诊疗层级（如由二级医疗到初级医疗）中的外部验证。4.7 节的“动态建模”与这里的“动态更新”不是一回事。
+  \item \textbf{阅读顺序}：先看原文图 1 和原文表 1，再精读“模型更新”一节和原文图 4；“模型验证”“影响评估”两节可作为前几章的小结浏览。
+\end{itemize}
+\end{supnote}
+
+\compsub{}{背景}
+
+临床预测模型是用于预测当前健康结局（诊断模型）或未来健康结局（预后模型）的工具，通常基于多变量回归分析构建，近年也越来越多地采用计算密集型机器学习算法（Wasson 等，1985；Steyerberg，2019）。这类模型结合患者与疾病特征估计个体化绝对风险，有助于医患权衡治疗或预防方案的利弊并支持医患共同决策（Stiggelbout 等，2012）。例如，基于临床病理变量的 PREDICT 工具（Wishart 等，2010）广泛用于估计早期乳腺癌患者术后生存概率；心血管疾病领域则有 Framingham、SCORE 与 QRISK 等众多风险预测模型（Damen 等，2016）。
+
+将预测模型投入临床实践前，须经过多阶段评价以积累充分证据（原文图 1；Steyerberg，2019；Pencina 等，2020）。效度评估与影响评估合称模型“评价”，分别考察模型的统计适用性与临床后果。例如，源于以白人为主的人群的 PREDICT 模型是否适用于亚洲多族群患者须经外部验证（Wong 等，2015），而心血管风险模型能否真正改善临床决策与患者结局则须经影响评估（Usher-Smith 等，2015）。模型开发后还可实施更新或重新设定，如纳入新标志物（Van Houwelingen，2000）；PREDICT 便陆续扩展纳入了 Ki-67、HER2 与孕激素受体等指标（Wishart 等，2012，2014；Grootes 等，2022）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.82]{C20-orig-1.png}
+  \caption*{\textbf{原文图 1}\quad 临床预测模型从开发到实施的总体框架。本系统综述聚焦于模型评价（验证与影响评估）及模型更新。}
+\end{figure}
+
+然而，绝大多数模型止步于初始开发阶段（Steyerberg 等，2013；Damen 等，2016）。尽管已有大量方法学指南与报告规范（首推 TRIPOD 报告规范；Collins 等，2015），验证研究仍普遍存在方法学缺陷。例如，数百个新型冠状病毒（SARS-CoV-2 / COVID-19）预测模型大多因开发与评价不当（如忽略校准）而缺乏实用价值（Wynants 等，2020）；尽管近十年来统计文献持续批评总体净重分类改善（NRI）（Leening 等，2014a；Pepe 等，2015），该指标在医学文献中仍屡见不鲜。同时，模型临床影响的实证证据匮乏（Steyerberg 等，2013），部分源于术语界定不清与适用方法混淆。
+
+
+另一突出问题是研究者习惯从头开发新模型，而非优化已有模型（Damen 等，2016；Phung 等，2019；van den Boorn 等，2018）。在已有可用模型时重新开发，不仅浪费资源和先前研究信息，而且常针对同一结局产出核心预测因子雷同的冗余模型：乳腺癌预后模型约有 60 个（Phung 等，2019），心血管疾病风险模型超过 300 个（Damen 等，2016），食管癌或胃癌预后模型也超过 40 个（van den Boorn 等，2018）。目前学界仍缺乏涵盖元模型更新（Debray 等，2014）与动态更新（Jenkins 等，2021）等较新方法的全面总结。本综述系统梳理预测模型开发后阶段（验证、影响评估与更新）的方法学指南，界定共识术语，并指出尚待进一步研究的方法学空白。
+
+\compsub{}{方法}
+
+在信息专家与方法学专家协作下，研究者系统检索了 2000 年 1 月至 2022 年 1 月间 9 个数据库：MEDLINE、Embase、Web of Science 核心合集、Epistemonikos、国际指南协作网（GIN）、英国国家卫生与临床优化研究所（NICE）、苏格兰校际指南协作网（SIGN）、观察性研究分析思维强化计划（STRATOS）及 Google Scholar，并对入围文献的参考文献实施滚雪球检索（snowballing）。
+
+纳入标准为：（1）针对模型验证、影响评估或更新提供方法学指导（标准、指南、框架、策略或建议）；（2）英文发表；（3）发表于 2000 年 1 月至 2022 年 1 月。排除摘要、方案、来信、辅助文献、评述，以及仅讨论单一统计技术或指导意见局限于特定疾病领域的文献。两名研究者独立完成标题与摘要初筛，分歧经共识会议解决；一名研究者完成全文评估与资料提取，并采用主题分析（thematic analysis）归纳资料，另三名研究者分别复核结果。本研究无须伦理审批。
+
+\compsub{}{结果}
+
+检索共得 16,207 条去重记录，初筛保留 131 篇，滚雪球检索与专家咨询增补 51 篇，全文评估后最终纳入 70 篇指南文献。约半数（$n = 34$）发表于统计学、生物信息学或方法学等技术类期刊；43 篇包含至少 1 个案例研究，以心血管（$n = 18$）和肿瘤（$n = 13$）最常见；仅 8 篇随文提供代码或脚本（$n = 8$），另有 4 篇注明可索取（$n = 4$）。下文分验证、影响评估与模型更新三部分汇总方法学建议，常用术语定义见原文表 1。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 1}\quad 本综述常用术语定义}
+{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.28\linewidth}>{\raggedright\arraybackslash}p{0.66\linewidth}}
+\toprule
+术语 & 定义 \\
+\midrule
+临床预测模型（Clinical prediction models） & 亦称临床预测规则、预测算法或风险评分工具，是辅助个体化医疗决策的循证工具 \\
+评价（Evaluation） & 对模型效度（统计性能）与临床影响（临床性能）的评估 \\
+更新（Updating） & 对既有模型作调整或重新设定，以改善其在新数据中的性能或纳入新标志物 \\
+过拟合（Overfitting） & 因开发数据中的参数不确定性（预测因子效应的不确定性）或模型不确定性（如预测因子筛选可能存在偏倚），导致预测在新研究对象中失效 \\
+收缩（Shrinkage） & 施加于模型、用于缓解过拟合的校正因子 \\
+病例构成（Case-mix） & 结局与研究对象特征的分布 \\
+校准漂移（Calibration drift） & 随时间推移出现的校准不良，例如由病例构成或临床实践变化所致 \\
+决策分析（Decision analysis） & 基于特定临床阈值或合理阈值范围，综合权衡不同决策或行动以评估临床效用的方法 \\
+个体参与者数据（Individual participant data, IPD） & 原始的、未经汇总或聚合的个体层面数据 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\compsub{}{模型验证}
+
+\paragraph{什么是验证？}
+“验证”是指在特定场景中评估模型性能的过程，文献分为内部验证与外部验证两类（原文图 2）。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.90]{C20-orig-2.png}
+  \caption*{\textbf{原文图 2}\quad 模型验证方法学指导要点汇总。内部验证是临床预测模型的最低要求；外部验证用于评估模型在不同但合理相关场景中的可推广性。各类验证设计的证据强度不同（如时间验证较弱，数据拆分不予推荐）。无论何种验证，均建议至少考察区分度与校准以评估统计性能；临床效用位于验证与影响评估的交界处，拟用于医疗决策的模型建议一并考察。}
+\end{figure}
+
+\term{内部验证}{internal validation}评估模型性能在来源于同一数据或潜在总体的对象中的可重复性（Steyerberg 等，2013；Collins 等，2015；Altman 等，2009）。常用推荐方法是自助法（bootstrap）或交叉验证等重抽样技术，既可量化过拟合程度（见原文表 1），又可在必要时施加收缩校正因子（Van Houwelingen，2000；Collins 等，2015）。将数据拆分为训练集与测试集的数据拆分（样本拆分）不予推荐，因为拆分会同时压缩建模与验证样本量，降低性能估计精密度；重抽样方法则无此弊端（Altman 与 Royston，2000；Steyerberg 与 Vergouwe，2014；Ramspek 等，2021）。
+
+\term{外部验证}{external validation}评估模型在不同但合理相关场景中的可推广性或可迁移性（Justice 等，1999；Altman 等，2009；Moons 等，2012；Steyerberg 与 Vergouwe，2014），常见三类设计：（1）\term{时间验证}{temporal validation}，在更近期患者中验证；（2）\term{地理验证}{geographic validation}或\term{空间验证}{spatial validation}，在不同地域或机构中验证；（3）\term{领域验证}{domain validation}，在不同临床领域或诊疗场景中验证（如将二级医疗模型用于初级医疗）（Toll 等，2008；Moons 等，2012；Cowley 等，2019）。时间验证仅涉及日历时间差异，本质上属于按时间段划分的数据拆分，因此常视为较弱的外部验证；领域验证跨度最大，视为证据强度最高的验证形式（Altman 与 Royston，2000；Toll 等，2008；Steyerberg 与 Vergouwe，2014）。
+
+\paragraph{何时应验证？}
+内部验证是已开发模型的最低要求。内部效度是外部效度的前提，外部效度是模型在新场景实施的前提（Steyerberg 等，2013；Moons 等，2012；Riley 等，2021）。模型需要累计多少次验证才算充分，目前尚无共识。不同场景的诊疗实践、测量流程与病例构成各异，均会影响可推广性，例如初级医疗与二级医疗场景之间须分别验证（Toll 等，2008；Royston 与 Altman，2013）。样本量方面，传统经验法则要求至少 100 例事件和 100 例非事件（乃至 200 例事件和 200 例非事件），以在 80\% 的检验效能下检出预测准确度偏离原假设（如校准截距 $= 0$、校准斜率 $= 1$）（Toll 等，2008；Riley 等，2016；Van Calster 等，2019）。近年发展的精细化样本量方法纳入了验证数据的预期事件分布与删失假定，以保证性能指标估计的精密度为目标，而非检验效能（Archer 等，2021；Riley 等，2021，2022）。
+
+\paragraph{如何评估效度？}
+外部验证最宜由独立研究者完成（Steyerberg 等，2013；Collins 等，2015；Ramspek 等，2021）。第一步应比较开发与验证数据的背景差异（如临床常规、影像或病理分级、实验室检测前处理流程）及病例构成（含结局分布）。若两者存在病例构成异质性（如预后或病情严重程度不同），该验证更能严格检验模型的可迁移性，而非仅检验可重复性（Debray 等，2015a；Riley 等，2016）。
+
+验证研究可从以下三个维度评估统计性能：
+\begin{enumerate}
+  \item \textbf{区分度（Discrimination）}：衡量模型区分发生与未发生结局对象的能力；理想模型应向事件者预测接近 100\% 的风险、向非事件者预测接近 0\% 的风险（Vergouwe 等，2002；Van Calster 等，2019）。图形评估可绘制按结局分层的预测风险箱线图、直方图或密度图（重叠越少，区分度越高），校准图中预测风险的分布跨度也能反映区分度（Steyerberg 等，2010；Steyerberg 与 Vergouwe，2014）。最常用的量化指标是一致性统计量（$c$ 统计量），在 logistic 回归中等同于 ROC 曲线（受试者工作特征曲线）下面积（AUROC）；在生存分析中，尽管删失导致直接绘制 ROC 曲线困难，仍可在计入删失的前提下计算 $c$ 统计量（Steyerberg 与 Vergouwe，2014）。替代指标包括 $D$ 统计量——即按预后指数（或线性预测子）中位数切分高低风险两组后的对数危险率比（注：《生存分析》讲义将 hazard ratio 译作“风险比”）（Wood 与 Greenland，2009；Royston 与 Altman，2013）——以及区分斜率（事件组与非事件组平均预测风险之差的绝对值；Steyerberg 等，2010）。灵敏度、特异度等分类指标依赖风险阈值，归入“影响评估”一节讨论。若病例构成过于同质（强预测因子取值窄、预测风险跨度小），区分度指标会自然偏低，解读时须兼顾病例构成变异（Altman，2009）。
+  \item \textbf{校准（Calibration）}：衡量预测风险与观测结局的一致性，要求已知完整模型设定（含基线风险）（Van Houwelingen，2000；Altman，2009；Royston 与 Altman，2013；Riley 等，2022）。图形检查推荐绘制校准图（可配 loess 或样条平滑曲线）：线性回归中即散点图（Steyerberg 等，2010；Archer 等，2021）；logistic 与生存模型中则按预测风险分位数分组比较观测事件比例与预测风险。定量指标主要是\term{整体校准}{calibration-in-the-large}与\term{校准斜率}{calibration slope}（Steyerberg 等，2010；Steyerberg 与 Vergouwe，2014；Van Calster 等，2019；Riley 等，2021）。整体校准比较平均预测风险与观测结局比例，以校准截距或观测-期望比（O/E 比）衡量系统性高估或低估。校准斜率通过对线性预测子回归求得，反映预测风险的极端程度：斜率 $< 1$ 表示预测过于极端（低风险估得过低、高风险估得过高），斜率 $> 1$ 则相反；斜率 $< 1$ 常见于过拟合或开发与验证场景间预测因子效应不一致（Debray 等，2015a）。指南建议至少报告整体校准、校准斜率并附校准图（Steyerberg 与 Vergouwe，2014；Van Calster 等，2019；Riley 等，2021），而普遍反对使用检验效能低且难以解释的 Hosmer--Lemeshow 拟合优度检验（Altman 等，2009；Steyerberg 等，2010；Van Calster 等，2019）。
+  \item \textbf{整体性能（总体拟合，Overall performance / global fit）}：综合反映区分度与校准（Altman 与 Royston，2000；Steyerberg 等，2010）。最常推荐解释变异（$R^2$），广义线性模型常用 Nagelkerke $R^2$（Steyerberg 等，2010；Cowley 等，2019）；生存模型虽有基于 $D$ 统计量的 Royston--Sauerbrei $R^2$ 与 Schemper 等的解释变异指标等伪 $R^2$ 方案，但尚未形成共识（Wood 与 Greenland，2009；Royston 与 Altman，2013）。另一常用指标是 Brier 分数，经尺度化后类似于 Pearson $R^2$，并可加权推广至生存结局（Steyerberg 等，2004，2010；Royston 与 Altman，2013）。AIC 与 BIC 等信息论指标也可用于权衡模型拟合与简约性（Cowley 等，2019）。
+\end{enumerate}
+
+\paragraph{模型何时算“足够好”？}
+评估模型效度至少须同时考察区分度与校准（Steyerberg 等，2013；Collins 等，2015；Steyerberg 与 Vergouwe，2014）。若在资源有限下以风险分层识别高危人群，应优先确保良好区分度；有学者认为区分度差比校准不良更棘手，因为校准不良常可通过模型更新（如再校准）纠正（Van Houwelingen，2000；Royston 与 Altman，2013）。性能是否充足取决于具体应用场景：区分度（$c$ 统计量越高越好）与校准（越接近 $45^\circ$ 对角线越好）均无统一最低门槛，只有借助净获益等决策分析指标才能界定模型有用的最低阈值。
+
+\compsub{}{影响评估}
+
+\paragraph{什么是影响评估？}
+统计性能良好并不自动意味着模型在医疗实践中具有积极影响或临床效用（Moons 等，2009；Steyerberg 等，2012；Kappen 等，2018）。若模型不能为现行临床策略提供新信息，或其预测概率大多落在临床决策阈值之外，即便区分度与校准良好也可能毫无临床价值（Vergouwe 等，2002；Steyerberg 等，2010）。此外，医生解读差异、依从性与可接受度等外部因素会使模型或决策规则的实际效果偏离预期（Reilly 与 Evans，2006；Wallace 等，2011；Kappen 等，2018）。因此须评估模型用于临床实践后的实际后果（“临床影响”），常见关注结局包括临床医生决策或行为改变、患者结局（病残率、死亡率、生活质量、不良反应）及医疗费用（Moons 等，2009；Steyerberg 等，2013；Kappen 等，2018）。
+
+\paragraph{如何评估影响？}
+影响评估需设定一个或多个决策阈值以划分风险类别，阈值处对应干预获益与危害的平衡点（Vergouwe 等，2002；Steyerberg 等，2012；Steyerberg 与 Vergouwe，2014）。按研究途径分为潜在影响与实际影响两类：前者通过临床性能指标或决策分析模型评估对健康结局的理论效应，后者依托实证研究检验真实效果（Moons 等，2009；Kappen 等，2018）。
+
+\begin{enumerate}
+  \item \textbf{潜在影响（Potential impact）}：
+  \begin{enumerate}[label=(\roman*)]
+    \item \emph{临床效用评估（clinical usefulness / clinical utility）}：相较于衡量统计性能的区分度与校准，临床效用指标衡量临床或实践性能（Vergouwe 等，2002；Steyerberg 等，2010）。给定阈值后可计算灵敏度、特异度、阳性预测值、阴性预测值及准确率，但这些指标依赖结局患病率\footnote{译注：原文把灵敏度、特异度与预测值、准确率一并归为依赖患病率。直接随患病率变化的是预测值和准确率；灵敏度与特异度只在病例构成改变时才间接变化。}且忽略临床后果，不宜孤立报告（Reilly 与 Evans，2006；Steyerberg 等，2012）。近年指南推荐净获益等决策分析指标，通过以假阳性加权危害扣减真阳性获益来直接反映临床后果（Vickers 与 Cronin，2010；Steyerberg 等，2012；Steyerberg 与 Vergouwe，2014）。由于临床常缺乏唯一公认阈值且医患利弊权重因人而异，建议在一系列合理阈值上对净获益作敏感性分析，即开展决策曲线分析（DCA）并绘制决策曲线（Vickers 与 Cronin，2010；Steyerberg 等，2010）；其变体相对效用曲线则将净获益相对于完美预测情形加以尺度化（Rapsomaniki 等，2012；Steyerberg 等，2012；Riley 等，2021）。
+    \item \emph{卫生经济学分析（Health economic analysis）}：借助马尔可夫模型（Markov models）、决策树或成本-效果模拟等决策分析模型，可在时间和经费尚不足以开展正式实证影响研究时作为过渡评估手段（Moons 等，2009；Kearns 等，2013；Kappen 等，2018）。若推演结果不佳（如每质量调整生命年成本过高），则可能无须开展实证影响研究；决策分析模型自身亦应接受验证（Kearns 等，2013）。此外，净获益可进一步改写以直接纳入检查或治疗费用及期望寿命等效果参数，向完整卫生经济学分析靠拢（Rapsomaniki 等，2012；Katki 与 Bebu，2021）。
+  \end{enumerate}
+  \item \textbf{实际影响（Actual impact）}：检验模型或决策规则在临床实践中的实际影响，首选设计为整群随机试验（Reilly 与 Evans，2006；Moons 等，2009；Wallace 等，2011；Kappen 等，2018）；证据等级次之的阶梯楔形试验（stepped-wedge trial）、前后对照研究或横断面研究亦可采用。影响研究对比应用模型组与不用模型（或常规诊疗）对照组，可采用\term{辅助式应用}{assistive approach}（将模型预测与临床判断结合）或\term{指令式应用}{directive approach}（按模型风险分类直接推荐具体决策或行动）（Moons 等，2009；Kappen 等，2018）。研究揭示的实施障碍与结果可反过来改进模型、指导临床指南制定或启发新模型开发（Steyerberg 等，2013；Wallace 等，2011）。
+\end{enumerate}
+
+\paragraph{何时可评估影响？}
+仅用于向患者告知预期结局（如成功妊娠概率）的模型未必需要行动决策和影响报告（Vickers 与 Cronin，2010）；但凡拟用于指导临床决策（如决定是否化疗或施行有创昂贵检查）的模型，影响评估均十分重要，建议在外部验证之后、正式实施之前开展（Moons 等，2009；Steyerberg 等，2013；Kappen 等，2018）。
+
+\compsub{}{模型更新}
+
+\paragraph{什么是模型更新，何时有用？}
+大量文献指出，预测研究过于频繁地从头开发新模型（Toll 等，2008；Janssen 等，2008；Moons 等，2012；Debray 等，2014；Vergouwe 等，2017）。当既有模型已针对同一问题建立时，从头重做既浪费先前建模研究积累的信息（Van Houwelingen，2000；Janssen 等，2008；Su 等，2018），又常因使用较小数据集而产生过拟合的新模型，在其他场景中表现欠佳（Nieboer 等，2016；Van Calster 等，2019）。学界共识是：若已有合理模型具备良好区分度（即便略微校准不良），应在此基础上检验适度调整（“模型更新”）能否改善其在新数据中的拟合与性能（Van Houwelingen，2000；Steyerberg 等，2004；Janssen 等，2008；Moons 等，2012；Su 等，2018）。模型更新也是将新标志物纳入既有模型（模型扩展）的标准途径（Steyerberg 等，2004；Nieboer 等，2016），并可用于应对由人群特征或临床实践演变引起的随时间校准不良，即\term{校准漂移}{calibration drift}（Siregar 等，2016；Jenkins 等，2018；Schnellinger 等，2021）。更新后的模型理想情况下应再接受进一步评价（Van Houwelingen，2000；Janssen 等，2008；Jenkins 等，2018）。
+
+\paragraph{如何更新模型？}
+针对基于回归的预测模型，文献区分了四类更新方法（原文图 4）；在所纳入的方法学指南中，尚未检索到针对计算密集型模型（如深度神经网络）的更新方法。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.95]{C20-orig-4.png}
+  \caption*{\textbf{原文图 4}\quad 模型更新方法学指导要点汇总。当开发数据与新数据差异较小时，简单更新（如再校准）往往已足够；差异较大时，宜采取更深入的更新（如部分至全部模型修订）。模型扩展允许在既有模型中纳入新标志物。多个已有模型可通过 meta 分析等方法整合为“元模型”，再针对新数据集更新。更新还可按周期或持续实施，形成动态更新模型。}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{常规模型更新（原文作 model updating）}：更新可从原模型的预测值出发（Van Houwelingen，2000；Moons 等，2012；Vergouwe 等，2017；Su 等，2018）。推荐方法从简约的\term{再校准}{recalibration}（沿用原模型的线性预测子并在新数据中优化其拟合）延伸至更大幅度的\term{模型修订}{model revision}（重新估计原模型中部分或全部预测因子的回归系数）（Steyerberg 等，2004；Janssen 等，2008；Siregar 等，2019；Mijderwijk 等，2022）。再校准至少通过重新估计模型截距或基线危险率来校正基线风险差异，称\term{整体再校准}{recalibration-in-the-large}（Vergouwe 等，2017；Cowley 等，2019；Siregar 等，2019）；更进一步则对原线性预测子整体再校准，在 logistic 回归中称\term{logistic 再校准}{logistic recalibration}（Moons 等，2012；Kappen 等，2012；Vergouwe 等，2017）。近年针对 logistic 回归（Vergouwe 等，2017）和多项 logistic 回归（Van Calster 等，2017）提出了\term{闭合检验程序}{closed-testing procedure}，借助似然比检验比较嵌套更新模型的拟合优度，优先选取能带来统计显著拟合改善的最保守更新方案（Vergouwe 等，2017）。当开发数据与新数据差异很小（主要问题是校准不良）时，再校准通常已足够（Van Houwelingen，2000；Steyerberg 等，2004；Janssen 等，2008；Vergouwe 等，2017）；当差异较大（例如预测因子效应异质导致新数据中预测不一致）时，则宜采取模型修订等更深入的方法（Debray 等，2015a；Vergouwe 等，2017；Van Calster 等，2017；Mijderwijk 等，2022）。由于模型修订须重估更多参数，要求更大的验证样本量，且常需配合收缩方法以补偿过拟合（Steyerberg 等，2004；Van Calster 等，2017，2019；Mijderwijk 等，2022）；贝叶斯方法则不限于特定样本量规模（Siregar 等，2016，2019）。
+
+  \item \textbf{模型扩展（Model extension）}：在包含特定既有预测因子的模型中新增标志物，即\term{模型扩展}{model extension}，属于更大幅度的更新（Van Houwelingen，2000；Steyerberg 等，2004；Nieboer 等，2016）。推荐方法包括在再校准或模型修订基础上扩展以及贝叶斯更新（Ankerst 等，2012；Kappen 等，2012；Nieboer 等，2016），同样可借助收缩或限制待估参数个数减轻过拟合（Steyerberg 等，2004；Nieboer 等，2016）。若可获取原开发队列的个体参与者数据（IPD），有研究建议将原开发集与新标志物数据集合并，在合并数据中对缺失的新标志物作插补后再拟合更新模型；该方法假定两个数据集源自同一潜在总体（Nieboer 等，2016）。
+
+  评估新标志物的\term{增量价值}{incremental value}须比较扩展模型与原始（未扩展）模型的性能（Pencina 等，2008；Steyerberg 等，2012）：统计上可考察区分度改善（$c$ 统计量升高）、整体性能提升（Brier 分数降低、$R^2$ 升高）及拟合改善的似然比检验或近似检验（如 Wald 检验）（Wood 与 Greenland，2009；Hlatky 等，2009；Steyerberg 等，2012；Xanthakis 等，2014）；潜在临床影响或效用应使用净获益等决策分析指标（Pencina 等，2011；Steyerberg 等，2012）；总体净重分类改善（NRI）和综合区分指数（IDI）等重分类指标因仅按结局患病率而非临床决策后果加权而不予推荐（Wood 与 Greenland，2009；Steyerberg 等，2010，2012；Rapsomaniki 等，2012）；实际影响仍须依托实证影响研究评估（Steyerberg 等，2012，2013）。在原模型已校准良好的原开发数据集中评估新标志物时，校准的影响较小（Steyerberg 等，2012）；但若原模型在新标志物数据集中校准不良，新标志物的表观性能增量可能出现高估或低估，因此有文献主张在评估增量价值前先将原模型重拟合至该标志物数据集（Xanthakis 等，2014）。
+
+  \item \textbf{元模型更新（Meta-model updating）}：当同一结局已有多个已发表模型时，将其整合为一个更具可推广性的\term{元模型}{meta-model}并再针对新数据集更新，是一条有前景的途径（Van Houwelingen，2000；Debray 等，2012，2014；Su 等，2018）。若各模型设定相同（含相同预测因子），可用随机效应单变量或多元 meta 分析以及贝叶斯方法构建元模型（Debray 等，2012；Su 等，2018）；若模型设定不同（含不同预测因子），则可采用模型平均与堆叠回归（stacked regressions）等方法（Debray 等，2014）。尽管在理论上具有吸引力，元模型更新仍属较新思路，现有方法学讨论尚十分有限（Debray 等，2012，2013，2014，2015b；Riley 等，2016；Su 等，2018）。
+
+  \item \textbf{动态更新（Dynamic updating）}：“静态”模型仅基于单一时段的单一数据集开发（Schnellinger 等，2021）；为更有效地缓解校准漂移，学界日益关注“动态更新模型”（Hickey 等，2013；Siregar 等，2016，2019；Jenkins 等，2018；Su 等，2018；Schnellinger 等，2021）。须注意，此处\term{动态更新}{dynamic updating}（随日历时间推移调整模型）不同于聚焦时依协变量的“动态建模”（Van Houwelingen，2000；Jenkins 等，2018）。对\term{周期性更新模型}{periodically updated models}，可定期采用再校准和模型修订等常规方法（Hickey 等，2013；Siregar 等，2016，2019；Jenkins 等，2018；Schnellinger 等，2021）；对\term{持续性更新模型}{continuously updated models}，文献提出了\term{贝叶斯动态建模}{Bayesian dynamic modeling}、推广至多模型的\term{动态模型平均}{dynamic model averaging}（Hickey 等，2013；Jenkins 等，2018；Su 等，2018），以及带\term{权重衰减函数}{weight-decay function}的 Kalman 滤波——借由“遗忘因子”赋予早期历史患者低于近期患者的权重以捕捉时间演变（Jenkins 等，2018）。与元模型更新类似，动态更新的方法学文献仍较少，且尚缺乏针对动态更新模型的进一步验证框架（Jenkins 等，2018）。
+\end{enumerate}
+
+\compsub{}{讨论}
+
+据作者所知，本综述首次全面梳理了临床预测模型开发后阶段（验证、影响评估与更新）的当代方法学指南。
+
+在模型评价方面，验证至少须考察区分度与校准：一致性统计量（如 Harrell 或 Uno $c$ 统计量）足以度量区分度（Steyerberg 等，2010；Royston 与 Altman，2013；Debray 等，2015a），未见指南推荐精确率-召回率曲线（PRC；Davis 与 Goadrich，2006）等机器学习常见替代指标；校准则至少应报告均值校准（即整体校准，以 O/E 比或校准截距表示）与校准斜率，并配校准图检视全风险区间的校准表现（Vergouwe 等，2002；Riley 等，2021）。在影响与临床效用评估方面，推荐已由准确率、总体 NRI 等简单分类指标转向纳入临床后果的决策分析指标（净获益、DCA；Vickers 与 Elkin，2006；Steyerberg 与 Vickers，2008），并进一步通过嵌入实际费用与效果参数衔接卫生经济学分析（Rapsomaniki 等，2012；Katki 与 Bebu，2021）。采用与净获益相同权重的加权 NRI 也被提议替代总体 NRI（Pencina 等，2011；Steyerberg 等，2012）；其余关注度较低的决策分析指标包括加权错误分类减少量（Vergouwe 等，2002）、损失函数（Gail 与 Pfeiffer，2005）、检测权衡（为使净获益增加，每获 1 例真阳性至少需要的新标志物检测数；Baker 等，2012；Baker，2017）以及相对效用（Rapsomaniki 等，2012；Steyerberg 等，2012）。
+
+完整模型设定对评价（尤其校准评估）不可或缺（Van Houwelingen，2000；Altman，2009；Royston 与 Altman，2013）。新数据中的校准不良常可通过整体再校准（重估截距或基线危险率）和／或斜率调整解决（Cox，1958）；当预测因子效应存在较大差异时宜采取部分至全部模型修订，logistic 与多项 logistic 回归模型中可借助闭合检验程序规范选择更新策略（Debray 等，2015a；Vergouwe 等，2017；Van Calster 等，2017）。
+
+方法学文献仍存在四项突出空白：（1）缺乏机器学习预测模型外部验证最小样本量的专门计算指南（Archer 等，2021；Riley 等，2021，2022）；（2）模型更新指南仅限于回归模型，动态预测模型的验证框架仍缺位；（3）缺乏非理想临床场景下更新模型的注意事项（如由预测模型判定的高危患者接受高效治疗，从而改变观测结局）；（4）缺乏淘汰或替换随时间失效的预测因子的方法学指导。
+
+本综述也有若干局限。其一，2000 年前的文献仅在入围文章引用时纳入，且检索词与“指南”定义可能引入一定偏倚。其二，受限于所纳入指南的覆盖范围，部分性能指标未在“结果”部分展开（如 Cox--Snell 与 McFadden $R^2$、Harrell/Uno/Gönen--Heller 一致性统计量及时间依赖 ROC 变体、检测权衡等；Cox 与 Snell，2008；McFadden，1973；Harrell 等，1984；Heagerty 等，2000；Gönen 与 Heller，2005；Uno 等，2013），且未系统纳入讨论指标间关系的专题统计文献，如校准不良对净获益（Van Calster 与 Vickers，2015）及对 NRI 与 IDI（Leening 等，2014b；Hilden 与 Gerds，2014）的影响。其三，面向机器学习模型的方法学指南仍然稀缺（Weng 等，2017；Rajkomar 等，2019；Christodoulou 等，2019）；有文献认为一般方法学原则同样适用（Van Calster 等，2019；Ramspek 等，2021），但两类领域在术语（如预测因子称“特征”，自助聚合称“bagging”）和建议上均存在差异（如复杂建模流程内部验证推荐样本拆分，de Hond 等，2022；区分度采用 PRC）。后续有必要开展专题综述以批判性比较传统回归与机器学习模型的方法学标准；制定中的 TRIPOD-AI 与 PROBAST-AI（Collins 等，2021）有望推动相关概念与方法趋于规范。
+
+\compsub{}{结论}
+
+临床预测模型的开发后阶段对在异于初始开发环境的新场景中优化性能至关重要。目前，针对回归模型的评价（验证与影响评估）及常规更新已具备较为充分的方法学指导：模型评价中，决策分析指标在统计性能（区分度与校准）之外提供了关键的临床实践信息；模型更新中，再校准、模型修订与模型扩展等方法已趋成熟。但针对机器学习预测模型以及元模型更新、动态更新等较新更新类型，仍亟需进一步的方法学指南。本综述可作为研究者开展开发后研究或批判性评价相关文献的起点。
+
+\compsub{}{参考文献}
+
+\begin{comprefs}
+  \item Altman DG (2009). Prognostic models: a methodological framework and review of models for breast cancer. \emph{Cancer Invest}, 27(3):235--243. DOI: \nolinkurl{10.1080/07357900802572110}
+  \item Altman DG, Royston P (2000). What do we mean by validating a prognostic model? \emph{Stat Med}, 19(4):453--473. DOI: \nolinkurl{10.1002/(SICI)1097-0258(20000229)19:4<453::AID-SIM350>3.0.CO;2-5}
+  \item Altman DG, Vergouwe Y, Royston P, Moons KG (2009). Prognosis and prognostic research: validating a prognostic model. \emph{BMJ}, 338:b605. DOI: \nolinkurl{10.1136/bmj.b605}
+  \item Ankerst DP, Koniarski T, Liang Y, Leach RJ, Feng Z, Sanda MG, et al. (2012). Updating risk prediction tools: a case study in prostate cancer. \emph{Biom J}, 54(1):127--142. DOI: \nolinkurl{10.1002/bimj.201100062}
+  \item Archer L, Snell KIE, Ensor J, Hudda MT, Collins GS, Riley RD (2021). Minimum sample size for external validation of a clinical prediction model with a continuous outcome. \emph{Stat Med}, 40(1):133--146. DOI: \nolinkurl{10.1002/sim.8766}
+  \item Baker SG (2017). The summary test tradeoff: a new measure of the value of an additional risk prediction marker. \emph{Stat Med}, 36(28):4491--4494. DOI: \nolinkurl{10.1002/sim.7132}
+  \item Baker SG, Van Calster B, Steyerberg EW (2012). Evaluating a new marker for risk prediction using the test tradeoff: an update. \emph{Int J Biostat}, 8(1):1--37. DOI: \nolinkurl{10.1515/1557-4679.1395}
+  \item Binuya MAE, Engelhardt EG, Schats W, Schmidt MK, Steyerberg EW (2022). Methodological guidance for the evaluation and updating of clinical prediction models: a systematic review. \emph{BMC Med Res Methodol}, 22(1):316. DOI: \nolinkurl{10.1186/s12874-022-01801-8}
+  \item Christodoulou E, Ma J, Collins GS, Steyerberg EW, Verbakel JY, Van Calster B (2019). A systematic review shows no performance benefit of machine learning over logistic regression for clinical prediction models. \emph{J Clin Epidemiol}, 110:12--22. DOI: \nolinkurl{10.1016/j.jclinepi.2019.02.004}
+  \item Collins GS, Dhiman P, Andaur Navarro CL, Ma J, Hooft L, Reitsma JB, et al. (2021). Protocol for development of a reporting guideline (TRIPOD-AI) and risk of bias tool (PROBAST-AI) for diagnostic and prognostic prediction model studies based on artificial intelligence. \emph{BMJ Open}, 11(7):e048008. DOI: \nolinkurl{10.1136/bmjopen-2020-048008}
+  \item Collins GS, Reitsma JB, Altman DG, Moons KG (2015). Transparent reporting of a multivariable prediction model for individual prognosis or diagnosis (TRIPOD): the TRIPOD statement. \emph{J Clin Epidemiol}, 68(2):134--143. DOI: \nolinkurl{10.1016/j.jclinepi.2014.11.010}
+  \item Cowley LE, Farewell DM, Maguire S, Kemp AM (2019). Methodological standards for the development and evaluation of clinical prediction rules: a review of the literature. \emph{Diagn Progn Res}, 3:16. DOI: \nolinkurl{10.1186/s41512-019-0060-y}
+  \item Cox DR (1958). Two further applications of a model for binary regression. \emph{Biometrika}, 45(3--4):562--565. DOI: \nolinkurl{10.1093/biomet/45.3-4.562}
+  \item Cox DR, Snell EJ (2008). \emph{Analysis of binary data. The concise encyclopedia of statistics}. New York: Springer New York, pp. 4--5.
+  \item Damen JA, Hooft L, Schuit E, Debray TP, Collins GS, Tzoulaki I, et al. (2016). Prediction models for cardiovascular disease risk in the general population: systematic review. \emph{BMJ}, 353:i2416. DOI: \nolinkurl{10.1136/bmj.i2416}
+  \item Davis J, Goadrich M (2006). The relationship between precision-recall and ROC curves. \emph{Proceedings of the 23rd International Conference on Machine Learning}, 233--240.
+  \item de Hond AAH, Leeuwenberg AM, Hooft L, Kant IMJ, Nijman SWJ, van Os HJA, et al. (2022). Guidelines and quality criteria for artificial intelligence-based prediction models in healthcare: a scoping review. \emph{NPJ Digit Med}, 5(1):2. DOI: \nolinkurl{10.1038/s41746-021-00549-7}
+  \item Debray TP, Koffijberg H, Nieboer D, Vergouwe Y, Steyerberg EW, Moons KG (2014). Meta-analysis and aggregation of multiple published prediction models. \emph{Stat Med}, 33(14):2341--2362. DOI: \nolinkurl{10.1002/sim.6080}
+  \item Debray TP, Koffijberg H, Vergouwe Y, Moons KG, Steyerberg EW (2012). Aggregating published prediction models with individual participant data: a comparison of different approaches. \emph{Stat Med}, 31(23):2697--2712. DOI: \nolinkurl{10.1002/sim.5412}
+  \item Debray TP, Moons KG, Ahmed I, Koffijberg H, Riley RD (2013). A framework for developing, implementing, and evaluating clinical prediction models in an individual participant data meta-analysis. \emph{Stat Med}, 32(18):3158--3180. DOI: \nolinkurl{10.1002/sim.5732}
+  \item Debray TP, Riley RD, Rovers MM, Reitsma JB, Moons KG, et al. (2015b). Individual participant data (IPD) meta-analyses of diagnostic and prognostic modeling studies: guidance on their use. \emph{PLoS Med}, 12(10):e1001886. DOI: \nolinkurl{10.1371/journal.pmed.1001886}
+  \item Debray TP, Vergouwe Y, Koffijberg H, Nieboer D, Steyerberg EW, Moons KG (2015a). A new framework to enhance the interpretation of external validation studies of clinical prediction models. \emph{J Clin Epidemiol}, 68(3):279--289. DOI: \nolinkurl{10.1016/j.jclinepi.2014.06.018}
+  \item Gail MH, Pfeiffer RM (2005). On criteria for evaluating models of absolute risk. \emph{Biostatistics}, 6(2):227--239. DOI: \nolinkurl{10.1093/biostatistics/kxi005}
+  \item Gönen M, Heller G (2005). Concordance probability and discriminatory power in proportional hazards regression. \emph{Biometrika}, 92(4):965--970. DOI: \nolinkurl{10.1093/biomet/92.4.965}
+  \item Grootes I, Keeman R, Blows FM, Milne RL, Giles GG, Swerdlow AJ, et al. (2022). Incorporating progesterone receptor expression into the PREDICT breast prognostic model. \emph{Eur J Cancer}, 173:178--193. DOI: \nolinkurl{10.1016/j.ejca.2022.06.011}
+  \item Harrell FE Jr, Lee KL, Califf RM, Pryor DB, Rosati RA (1984). Regression modelling strategies for improved prognostic prediction. \emph{Stat Med}, 3(2):143--152. DOI: \nolinkurl{10.1002/sim.4780030207}
+  \item Heagerty PJ, Lumley T, Pepe MS (2000). Time-dependent ROC curves for censored survival data and a diagnostic marker. \emph{Biometrics}, 56(2):337--344. DOI: \nolinkurl{10.1111/j.0006-341X.2000.00337.x}
+  \item Hickey GL, Grant SW, Caiado C, Kendall S, Dunning J, Poullis M, et al. (2013). Dynamic prediction modeling approaches for cardiac surgery. \emph{Circ Cardiovasc Qual Outcomes}, 6(6):649--658. DOI: \nolinkurl{10.1161/CIRCOUTCOMES.111.000012}
+  \item Hilden J, Gerds TA (2014). A note on the evaluation of novel biomarkers: do not rely on integrated discrimination improvement and net reclassification index. \emph{Stat Med}, 33(19):3405--3414. DOI: \nolinkurl{10.1002/sim.5804}
+  \item Hlatky MA, Greenland P, Arnett DK, Ballantyne CM, Criqui MH, Elkind MS, et al. (2009). Criteria for evaluation of novel markers of cardiovascular risk: a scientific statement from the American Heart Association. \emph{Circulation}, 119(17):2408--2416. DOI: \nolinkurl{10.1161/CIRCULATIONAHA.109.192278}
+  \item Janssen KJ, Moons KG, Kalkman CJ, Grobbee DE, Vergouwe Y (2008). Updating methods improved the performance of a clinical prediction model in new patients. \emph{J Clin Epidemiol}, 61(1):76--86. DOI: \nolinkurl{10.1016/j.jclinepi.2007.04.018}
+  \item Jenkins DA, Martin GP, Sperrin M, Riley RD, Debray TPA, Collins GS, et al. (2021). Continual updating and monitoring of clinical prediction models: time for dynamic prediction systems? \emph{Diagn Progn Res}, 5(1):1. DOI: \nolinkurl{10.1186/s41512-020-00090-3}
+  \item Jenkins DA, Sperrin M, Martin GP, Peek N (2018). Dynamic models to predict health outcomes: current status and methodological challenges. \emph{Diagn Progn Res}, 2:23. DOI: \nolinkurl{10.1186/s41512-018-0045-2}
+  \item Justice AC, Covinsky KE, Berlin JA (1999). Assessing the generalizability of prognostic information. \emph{Ann Intern Med}, 130(6):515--524. DOI: \nolinkurl{10.7326/0003-4819-130-6-199903160-00016}
+  \item Kappen TH, van Klei WA, van Wolfswinkel L, Kalkman CJ, Vergouwe Y, Moons KGM (2018). Evaluating the impact of prediction models: lessons learned, challenges, and recommendations. \emph{Diagn Progn Res}, 2:11. DOI: \nolinkurl{10.1186/s41512-018-0033-6}
+  \item Kappen TH, Vergouwe Y, van Klei WA, van Wolfswinkel L, Kalkman CJ, Moons KG (2012). Adaptation of clinical prediction models for application in local settings. \emph{Med Decis Making}, 32(3):E1--10. DOI: \nolinkurl{10.1177/0272989X12439755}
+  \item Katki HA, Bebu I (2021). A simple framework to identify optimal cost-effective risk thresholds for a single screen: comparison to decision curve analysis. \emph{J R Stat Soc Ser A Stat Soc}, 184(3):887--903. DOI: \nolinkurl{10.1111/rssa.12680}
+  \item Kearns B, Ara R, Wailoo A, Manca A, Alava MH, Abrams K, et al. (2013). Good practice guidelines for the use of statistical regression models in economic evaluations. \emph{Pharmacoeconomics}, 31(8):643--652. DOI: \nolinkurl{10.1007/s40273-013-0069-y}
+  \item Leening MJ, Steyerberg EW, Van Calster B, D'Agostino RB Sr, Pencina MJ (2014b). Net reclassification improvement and integrated discrimination improvement require calibrated models: relevance from a marker and model perspective. \emph{Stat Med}, 33(19):3415--3418. DOI: \nolinkurl{10.1002/sim.6133}
+  \item Leening MJ, Vedder MM, Witteman JC, Pencina MJ, Steyerberg EW (2014a). Net reclassification improvement: computation, interpretation, and controversies: a literature review and clinician's guide. \emph{Ann Intern Med}, 160(2):122--131. DOI: \nolinkurl{10.7326/M13-1522}
+  \item McFadden D (1973). Conditional logit analysis of qualitative choice behavior. In: Zarembka P (ed.), \emph{Frontiers in Econometrics}. New York, pp. 105--142.
+  \item Mijderwijk HJ, van Beek S, Nieboer D (2022). Updating clinical prediction models: an illustrative case study. \emph{Acta Neurochir Suppl}, 134:109--113. DOI: \nolinkurl{10.1007/978-3-030-85292-4_14}
+  \item Moons KG, Altman DG, Vergouwe Y, Royston P (2009). Prognosis and prognostic research: application and impact of prognostic models in clinical practice. \emph{BMJ}, 338:b606. DOI: \nolinkurl{10.1136/bmj.b606}
+  \item Moons KG, Kengne AP, Grobbee DE, Royston P, Vergouwe Y, Altman DG, et al. (2012). Risk prediction models: II. External validation, model updating, and impact assessment. \emph{Heart}, 98(9):691--698. DOI: \nolinkurl{10.1136/heartjnl-2011-301247}
+  \item Nieboer D, Vergouwe Y, Ankerst DP, Roobol MJ, Steyerberg EW (2016). Improving prediction models with new markers: a comparison of updating strategies. \emph{BMC Med Res Methodol}, 16(1):128. DOI: \nolinkurl{10.1186/s12874-016-0231-2}
+  \item Pencina MJ, D'Agostino RB Sr, D'Agostino RB Jr, Vasan RS (2008). Evaluating the added predictive ability of a new marker: from area under the ROC curve to reclassification and beyond. \emph{Stat Med}, 27(2):157--172. DOI: \nolinkurl{10.1002/sim.2929}
+  \item Pencina MJ, D'Agostino RB Sr, Steyerberg EW (2011). Extensions of net reclassification improvement calculations to measure usefulness of new biomarkers. \emph{Stat Med}, 30(1):11--21. DOI: \nolinkurl{10.1002/sim.4085}
+  \item Pencina MJ, Goldstein BA, D'Agostino RB (2020). Prediction models -- development, evaluation, and clinical application. \emph{N Engl J Med}, 382(17):1583--1586. DOI: \nolinkurl{10.1056/NEJMp2000589}
+  \item Pepe MS, Fan J, Feng Z, Gerds T, Hilden J (2015). The net reclassification index (NRI): a misleading measure of prediction improvement even with independent test data sets. \emph{Stat Biosci}, 7(2):282--295. DOI: \nolinkurl{10.1007/s12561-014-9118-0}
+  \item Phung MT, Tin Tin S, Elwood JM (2019). Prognostic models for breast cancer: a systematic review. \emph{BMC Cancer}, 19(1):230. DOI: \nolinkurl{10.1186/s12885-019-5442-6}
+  \item Rajkomar A, Dean J, Kohane I (2019). Machine learning in medicine. \emph{N Engl J Med}, 380(14):1347--1358. DOI: \nolinkurl{10.1056/NEJMra1814259}
+  \item Ramspek CL, Jager KJ, Dekker FW, Zoccali C, van Diepen M (2021). External validation of prognostic models: what, why, how, when and where? \emph{Clin Kidney J}, 14(1):49--58. DOI: \nolinkurl{10.1093/ckj/sfaa188}
+  \item Rapsomaniki E, White IR, Wood AM, Thompson SG, et al. (2012). A framework for quantifying net benefits of alternative prognostic models. \emph{Stat Med}, 31(2):114--130. DOI: \nolinkurl{10.1002/sim.4362}
+  \item Reilly BM, Evans AT (2006). Translating clinical research into clinical practice: impact of using prediction rules to make decisions. \emph{Ann Intern Med}, 144(3):201--209. DOI: \nolinkurl{10.7326/0003-4819-144-3-200602070-00009}
+  \item Riley RD, Collins GS, Ensor J, Archer L, Booth S, Mozumder SI, et al. (2022). Minimum sample size calculations for external validation of a clinical prediction model with a time-to-event outcome. \emph{Stat Med}, 41(7):1280--1295. DOI: \nolinkurl{10.1002/sim.9275}
+  \item Riley RD, Debray TPA, Collins GS, Archer L, Ensor J, van Smeden M, et al. (2021). Minimum sample size for external validation of a clinical prediction model with a binary outcome. \emph{Stat Med}, 40(19):4230--4251. DOI: \nolinkurl{10.1002/sim.9025}
+  \item Riley RD, Ensor J, Snell KI, Debray TP, Altman DG, Moons KG, et al. (2016). External validation of clinical prediction models using big datasets from e-health records or IPD meta-analysis: opportunities and challenges. \emph{BMJ}, 353:i3140. DOI: \nolinkurl{10.1136/bmj.i3140}
+  \item Royston P, Altman DG (2013). External validation of a Cox prognostic model: principles and methods. \emph{BMC Med Res Methodol}, 13:33. DOI: \nolinkurl{10.1186/1471-2288-13-33}
+  \item Schnellinger EM, Yang W, Kimmel SE (2021). Comparison of dynamic updating strategies for clinical prediction models. \emph{Diagn Progn Res}, 5(1):20. DOI: \nolinkurl{10.1186/s41512-021-00110-w}
+  \item Siregar S, Nieboer D, Vergouwe Y, Versteegh MI, Noyez L, Vonk AB, et al. (2016). Improved prediction by dynamic modeling: an exploratory study in the adult cardiac surgery database of the Netherlands Association for Cardio-Thoracic Surgery. \emph{Circ Cardiovasc Qual Outcomes}, 9(2):171--181. DOI: \nolinkurl{10.1161/CIRCOUTCOMES.114.001645}
+  \item Siregar S, Nieboer D, Versteegh MIM, Steyerberg EW, Takkenberg JJM (2019). Methods for updating a risk prediction model for cardiac surgery: a statistical primer. \emph{Interact Cardiovasc Thorac Surg}, 28(3):333--338. DOI: \nolinkurl{10.1093/icvts/ivy338}
+  \item Steyerberg EW (2019). \emph{Clinical prediction models}. New York: Springer.
+  \item Steyerberg EW, Borsboom GJ, van Houwelingen HC, Eijkemans MJ, Habbema JD (2004). Validation and updating of predictive logistic regression models: a study on sample size and shrinkage. \emph{Stat Med}, 23(16):2567--2586. DOI: \nolinkurl{10.1002/sim.1844}
+  \item Steyerberg EW, Moons KG, van der Windt DA, Hayden JA, Perel P, Schroter S, et al. (2013). Prognosis research strategy (PROGRESS) 3: prognostic model research. \emph{PLoS Med}, 10(2):e1001381. DOI: \nolinkurl{10.1371/journal.pmed.1001381}
+  \item Steyerberg EW, Pencina MJ, Lingsma HF, Kattan MW, Vickers AJ, Van Calster B (2012). Assessing the incremental value of diagnostic and prognostic markers: a review and illustration. \emph{Eur J Clin Invest}, 42(2):216--228. DOI: \nolinkurl{10.1111/j.1365-2362.2011.02562.x}
+  \item Steyerberg EW, Vergouwe Y (2014). Towards better clinical prediction models: seven steps for development and an ABCD for validation. \emph{Eur Heart J}, 35(29):1925--1931. DOI: \nolinkurl{10.1093/eurheartj/ehu207}
+  \item Steyerberg EW, Vickers AJ (2008). Decision curve analysis: a discussion. \emph{Med Decis Making}, 28(1):146--149. DOI: \nolinkurl{10.1177/0272989X07312725}
+  \item Steyerberg EW, Vickers AJ, Cook NR, Gerds T, Gonen M, Obuchowski N, et al. (2010). Assessing the performance of prediction models: a framework for traditional and novel measures. \emph{Epidemiology}, 21(1):128--138. DOI: \nolinkurl{10.1097/EDE.0b013e3181c30fb2}
+  \item Stiggelbout AM, Van der Weijden T, De Wit MP, Frosch D, Legare F, Montori VM, et al. (2012). Shared decision making: really putting patients at the centre of healthcare. \emph{BMJ}, 344:e256. DOI: \nolinkurl{10.1136/bmj.e256}
+  \item Su TL, Jaki T, Hickey GL, Buchan I, Sperrin M (2018). A review of statistical updating methods for clinical prediction models. \emph{Stat Methods Med Res}, 27(1):185--197. DOI: \nolinkurl{10.1177/0962280215626466}
+  \item Toll DB, Janssen KJ, Vergouwe Y, Moons KG (2008). Validation, updating and impact of clinical prediction rules: a review. \emph{J Clin Epidemiol}, 61(11):1085--1094. DOI: \nolinkurl{10.1016/j.jclinepi.2008.04.008}
+  \item Uno H, Tian L, Cai T, Kohane IS, Wei LJ (2013). A unified inference procedure for a class of measures to assess improvement in risk prediction systems with survival data. \emph{Stat Med}, 32(14):2430--2442. DOI: \nolinkurl{10.1002/sim.5647}
+  \item Usher-Smith JA, Silarova B, Schuit E, Moons KG, Griffin SJ (2015). Impact of provision of cardiovascular disease risk estimates to healthcare professionals and patients: a systematic review. \emph{BMJ Open}, 5(10):e008717. DOI: \nolinkurl{10.1136/bmjopen-2015-008717}
+  \item Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW, et al. (2019). Calibration: the Achilles heel of predictive analytics. \emph{BMC Med}, 17(1):230. DOI: \nolinkurl{10.1186/s12916-019-1466-7}
+  \item Van Calster B, Van Hoorde K, Vergouwe Y, Bobdiwala S, Condous G, Kirk E, et al. (2017). Validation and updating of risk models based on multinomial logistic regression. \emph{Diagn Progn Res}, 1:2. DOI: \nolinkurl{10.1186/s41512-016-0002-x}
+  \item Van Calster B, Vickers AJ (2015). Calibration of risk prediction models: impact on decision-analytic performance. \emph{Med Decis Making}, 35(2):162--169. DOI: \nolinkurl{10.1177/0272989X14547233}
+  \item van den Boorn HG, Engelhardt EG, van Kleef J, Sprangers MAG, van Oijen MGH, Abu-Hanna A, et al. (2018). Prediction models for patients with esophageal or gastric cancer: a systematic review and meta-analysis. \emph{PLoS One}, 13(2):e0192310. DOI: \nolinkurl{10.1371/journal.pone.0192310}
+  \item van Houwelingen HC (2000). Validation, calibration, revision and combination of prognostic survival models. \emph{Stat Med}, 19(24):3401--3415. DOI: \nolinkurl{10.1002/1097-0258(20001230)19:24<3401::AID-SIM554>3.0.CO;2-2}
+  \item Vergouwe Y, Nieboer D, Oostenbrink R, Debray TPA, Murray GD, Kattan MW, et al. (2017). A closed testing procedure to select an appropriate method for updating prediction models. \emph{Stat Med}, 36(28):4529--4539. DOI: \nolinkurl{10.1002/sim.7179}
+  \item Vergouwe Y, Steyerberg EW, Eijkemans MJ, Habbema JD (2002). Validity of prediction models: when is a model clinically useful? \emph{Semin Urol Oncol}, 20(2):96--107. DOI: \nolinkurl{10.1053/suro.2002.32521}
+  \item Vickers AJ, Cronin AM (2010). Traditional statistical methods for evaluating prediction models are uninformative as to clinical value: towards a decision analytic framework. \emph{Semin Oncol}, 37(1):31--38. DOI: \nolinkurl{10.1053/j.seminoncol.2009.12.004}
+  \item Vickers AJ, Elkin EB (2006). Decision curve analysis: a novel method for evaluating prediction models. \emph{Med Decis Making}, 26(6):565--574. DOI: \nolinkurl{10.1177/0272989X06295361}
+  \item Wallace E, Smith SM, Perera-Salazar R, Vaucher P, McCowan C, Collins G, et al. (2011). Framework for the impact analysis and implementation of clinical prediction rules (CPRs). \emph{BMC Med Inform Decis Mak}, 11:62. DOI: \nolinkurl{10.1186/1472-6947-11-62}
+  \item Wasson JH, Sox HC, Neff RK, Goldman L (1985). Clinical prediction rules. Applications and methodological standards. \emph{N Engl J Med}, 313(13):793--799. DOI: \nolinkurl{10.1056/NEJM198509263131306}
+  \item Weng SF, Reps J, Kai J, Garibaldi JM, Qureshi N (2017). Can machine-learning improve cardiovascular risk prediction using routine clinical data? \emph{PLoS One}, 12(4):e0174944. DOI: \nolinkurl{10.1371/journal.pone.0174944}
+  \item Wishart GC, Azzato EM, Greenberg DC, Rashbass J, Kearins O, Lawrence G, et al. (2010). PREDICT: a new UK prognostic model that predicts survival following surgery for invasive breast cancer. \emph{Breast Cancer Res}, 12(1):R1. DOI: \nolinkurl{10.1186/bcr2464}
+  \item Wishart GC, Bajdik CD, Dicks E, Provenzano E, Schmidt MK, Sherman M, et al. (2012). PREDICT plus: development and validation of a prognostic model for early breast cancer that includes HER2. \emph{Br J Cancer}, 107(5):800--807. DOI: \nolinkurl{10.1038/bjc.2012.338}
+  \item Wishart GC, Rakha E, Green A, Ellis I, Ali HR, Provenzano E, et al. (2014). Inclusion of KI67 significantly improves performance of the PREDICT prognostication and prediction model for early breast cancer. \emph{BMC Cancer}, 14:908. DOI: \nolinkurl{10.1186/1471-2407-14-908}
+  \item Wong HS, Subramaniam S, Alias Z, Taib NA, Ho GF, Ng CH, et al. (2015). The predictive accuracy of PREDICT: a personalized decision-making tool for southeast Asian women with breast cancer. \emph{Medicine (Baltimore)}, 94(8):e593. DOI: \nolinkurl{10.1097/MD.0000000000000593}
+  \item Wood AM, Greenland P (2009). Evaluating the prognostic value of new cardiovascular biomarkers. \emph{Dis Markers}, 26(5--6):199--207. DOI: \nolinkurl{10.1155/2009/412947}
+  \item Wynants L, Van Calster B, Collins GS, Riley RD, Heinze G, Schuit E, et al. (2020). Prediction models for diagnosis and prognosis of covid-19: systematic review and critical appraisal. \emph{BMJ}, 369:m1328. DOI: \nolinkurl{10.1136/bmj.m1328}
+  \item Xanthakis V, Sullivan LM, Vasan RS, Benjamin EJ, Massaro JM, D'Agostino RB Sr, et al. (2014). Assessing the incremental predictive performance of novel biomarkers over standard predictors. \emph{Stat Med}, 33(15):2577--2584. DOI: \nolinkurl{10.1002/sim.6165}
+\end{comprefs}

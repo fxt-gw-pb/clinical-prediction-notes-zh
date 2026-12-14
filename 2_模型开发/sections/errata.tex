@@ -1,0 +1,140 @@
+% 由 board.py build 生成 errata.tex 的模板：各任务的行写在 errata.d/<任务>.tex，不要直接改 errata.tex。
+\section*{附录\quad 与原书的差异说明}
+\phantomsection\addcontentsline{toc}{section}{附录\quad 与原书的差异说明}
+
+下列各处原书有误或可疑，已用推导、代码或上下文核对。“本讲义”一栏是正文的写法；写“照译”的保留原文，未作改动。
+
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}p{2.8cm} p{4.0cm} p{3.0cm} p{4.4cm}@{}}
+\toprule
+位置 & 原书 & 本讲义 & 说明\\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+% ---- errata.d/S07a.tex ----
+第二部分导语 & Multiple imputation is a method is to generate & 照意译出 & 多印一个 is \\
+图 7.1 图注 & 右下子图标题 $b = 0.2$ & 照用原图，图注加注 & 应为 $b = -0.2$，图中红线斜率为负 \\
+7.2.2 节第 2 条 & 图 7.1；表 7.5 & 图 7.2；表 7.6 & 图表引用错位，加注 \\
+7.2.2 节第 3 条、图 7.2 & 截距 $-0.6$ & $-0.83$ & 按表 7.5 模拟结果改正，图注与正文加注 \\
+表 7.6 表题 & 所有缺失机制下 CC 均低估性能 & 照译，表题加注 & MCAR 下 CC 的 $R^2$ 未被低估 \\
+7.2.2 节第 6 条 & 模型 $y \sim x2$ 截距 $+0.62$ & $y \sim x1$ & 据表 7.5，加注 \\
+7.2.2 节第 7 条 & $y \sim x1$、$y \sim x1$ & $y \sim x1$、$y \sim x2$ & 重复印错，加注 \\
+7.3.3 节 & $m$ 与 $M$ 混用 & 统一为 $M$ & 加注 \\
+7.3.3 节 & mean--variance estimates & 平均方差估计值 & 多加连接号 \\
+% ---- errata.d/S07b.tex ----
+7.4 节 & 三个及以上有序水平用多分类 logistic 模型 & 照译，加注 & 第 4 章中多分类模型对应无序类别 \\
+7.4 节 & predicted mean matching & 预测均值匹配 & 应为 predictive mean matching \\
+表 7.8 表注 & 10\% 缺失示例中 $X$ 相互独立 & 照译，表注加注 & 与表头“$X$ 相关”及 $R^2 = 35\%$ 不符 \\
+表 7.8 & 完整病例分析 $n = 250$ & 照译，表注加注 & 右列完整病例约 125 人 \\
+表 7.8 表注 & $x3$--$x5$ 生成式；$X1$ & 照译，表注加注 & 生成式不满足两两协方差 0.2；$X1$ 应为 $x1$ \\
+表 7.8 表注 & 缺失性的协方差设为 50\% & 照译，表注加注 & 二元缺失指示变量的协方差不可能达到 0.5 \\
+7.6.5 节 & Glasgow Outcome Scale（运动评分） & Glasgow 昏迷量表 & 运动评分属 GCS，加注 \\
+习题 7.3 & Fig. 7.1（两处） & 图 7.2 & b1、b2 的偏倚见图 7.2，加注 \\
+% ---- errata.d/S08.tex ----
+表 8.2 & pH 合计可用率 40\% & 照录，表题加注 & 按各研究样本量加权约为 35\% \\
+表 8.2 & 瞳孔合计可用率 85\% & 照录 & 加权约 84\%，插补输出为 83.7\%（7143/8530），差在舍入范围附近，未加注 \\
+8.2.3 节 & 10 个关键预测因子中的 10 个缺失值 & 照译，加注 & 图 8.2 统计 11 个含缺失值的预测因子 \\
+8.3.2 节 & 插补模型纳入 5 分类 GOS & 照译，加注 & 代码实际纳入 unfav 与 mort \\
+8.3.2 节代码 & \texttt{pmat[,c(1:2, 10, 15:16)] <- 0} & 照录，加注 & 把完整变量和结局的列也设为 0，与正文不符 \\
+8.3.2 节 & 16 个变量，对应于表 8.3 & 照译，加注 & 表 8.3 为 15 个变量，清单不同 \\
+8.3.3 节 & 输出中 Brier 的脚注 1 挂在正文“complete”处 & 移到输出下方 & epub 锚点错位 \\
+8.3.3 节 & 表 8.5 含模型统计量与标准误 & 照译，加注 & 表 8.5 只有系数与评分 \\
+表 8.5 & CC 列运动评分 1 或 2 的系数 1.64 & 1.65 & 与表 8.4 及 R 输出（1.6454）一致 \\
+% ---- errata.d/S09.tex ----
+表 9.2、9.2.2 节 & 年龄 $\le 65$ 对比 $> 65$；$\le 60$、61--70、$\ge 70$ & $< 65$ 对比 $\ge 65$；$< 60$、60--69、$\ge 70$ & 按图 9.1 图例与配套代码改正，正文加注 \\
+9.2.1 节 & 4 个及以上导联；$\chi^2 = 259$ & 照译，加注 & 表 9.2、图 9.2 为 $> 4$ 个导联，$\chi^2 = 256$ \\
+9.3.1 节 & logarithmic (log(x) or ln(x), exp(x)) & 照译，加注 & exp(x) 为指数变换 \\
+9.3.4 节 & 完整数据集最优变换为 age$^2$ & 照译，加注 & 图 9.3 右图为 4 个自由度的 FP2（幂次 $-2$ 与 3） \\
+图 9.3 图注 & general additive models & 广义加性模型 & 应为 generalized \\
+图 9.5、图 9.6 图注 & probability & 照译，图注加注 & 原图纵轴为 logit \\
+9.5.1 节 & OR 1.6（未写比较方向） & 照译，加注 & 为 121 对比 142 mmHg \\
+习题 9.2(b) & For be useful? & 按上下文补全 & 原书残句，加注 \\
+% ---- errata.d/S10.tex ----
+10.1.3 节 & see Chap. 15 & 第 14 章 & 外部信息在第 14 章，已改并加注 \\
+10.2.2 节 & [439] Note that…；apply such as a predefined weighted score & 按语义译出 & 漏句号；多一 as \\
+表 10.2 题注 & 2041 例（221 例死亡） & 照译，加注 & 第 5 章 5.1.2 节引同一文献作 2031 例；配套数据为 2041 例，第 5 章处或有误 \\
+10.2.3 节 & genetic distance 0.5、0.25 & 照译，加注 & 实为相对一级亲属的权重 \\
+10.4.3 节 (3) & a single effect of CRC diagnosis & 确诊年龄 & 漏 age of，已加注 \\
+10.4.3 节 & CRC1、CRC2 在 $\ge 50$ 岁的系数 $-0.50$、1.82 & 照译，加注 & 图 10.1 右图约为 $-0.3$、$+1.3$ \\
+10.4.3 节 & CRCage10 定义后未再使用 & 加注 & 后文年龄变量均按 10 岁缩放 \\
+10.4.3 节 & CR1age & CRC1age & 印刷错误，已加注 \\
+表 10.3、10.4 表题 & alternative modes & 不同备选方式 & 应为 models \\
+图 10.3 & Adenoma proband: -36、-37 & 图注加注 & 漏小数点，应为 $-0.36$、$-0.37$ \\
+图 10.4 图注 & model 5a、model 5c & 图注加注 & 正文与表 10.4 未定义，即表 10.4 第 3、4 行 \\
+图 10.4 右图 & 纵轴 logodds 刻度 2--5 & 图注加注 & 与左图量级不符，似未计入截距 \\
+10.4.4 节 & sumCRC.Adenoma…age；CRC1stAge/CRC2ndAge & 加注 & 与后文 CRC.Adenoma…age、CRCage1st/2nd 不统一 \\
+10.4.5 节 & rother & 加注 & 下式作 OtherFam \\
+10.5 节 & prognostic information & 预测信息 & 本例为诊断问题，已加注 \\
+习题 10.1(b) & see also Chap. 4 & 第 5 章 & 第 2 版过拟合在第 5 章，已加注 \\
+% ---- errata.d/S11.tex ----
+11.2.2 节 & maximize Mallow's $C_p$ & 最小化 Mallows $C_p$ & 方向写反，人名误拼，已加注 \\
+11.2.3 节 & $\chi$ has to exceed $\log(n)$ & $\chi^2 > \log(n)$ & 漏平方，已加注 \\
+11.3.2 节 & see Chap. 16（自助法重放） & 第 17 章 & 第 2 版验证在第 17 章，已加注 \\
+11.4.1 节 & Chaps. 5 and 16 & 第 5 章和第 17 章 & 同上，已加注 \\
+表 11.3 题注 & 20 个小子样本 & 照译，加注 & 实列 17 行；单元格数值未说明（应为 OR）；末行按 111 个子样本 \\
+11.4.2 节 & (liberal selection for prediction [543], & 补全括号 & 漏右括号 \\
+图 11.3 图注 & 变量缩写漏 sex；hrt; & 图注加注；改冒号 & 漏列 sex \\
+11.4.4 节 & 渐近 SE 介于条件与无条件 SE 之间（逐个预测因子） & 照译，加注 & 表 11.5 中 hig、dia、ttr 不符，平均值符合 \\
+11.4.5 节 & otherwise, they would have been omitted & 否则就不会被剔除 & 漏 not，已加注 \\
+表 11.7 题注 & \#4，$n = 795$；23 个大子样本 & $n = 785$，加注 & 配套数据 sample4 为 785 例；表中数为 23 个子样本均值 \\
+11.7.3 节 & $\{M_1, M_2 \ldots, M_k\}$ & $M_K$ & 下标应为大写 K \\
+11.7.3 节 & $\Pr(\Delta / \mathrm{M}_k, D)$；$\Pr(M_k / D)$ & 条件竖线 & 斜杠误印 \\
+11.7.3 节 & 先验方差等于单个观测的期望信息矩阵 & 信息矩阵的逆 & 漏 inverse，已加注 \\
+11.7.3 节 & $\hat{\beta}_j$；集合 $A$ & $\hat{\beta}_{j,k}$，加注 & 缺模型下标，$A$ 未定义 \\
+11.7.4 节 & lasso minimizes the log likelihood & 最大化对数似然 & 已加注 \\
+11.7.4 节 & Garotte & 绞杀回归 & 拼写为 garrote \\
+习题 11.3 & Fig. 11.1 & 图 11.2 & 已加注 \\
+% ---- errata.d/S12.tex ----
+12.2.1 节 & cardioplegia; in 1997 & 照译，加注 & 晚于研究时期 1967--1994 年 \\
+12.2.2 节 & sample5，$n = 785$ & \code{sample4} & 785 例子样本为 sample4，已加注 \\
+图 12.1 图注 & 2850 deaths & 2851 例 & 与第 11、22、24 章及配套数据一致，已加注 \\
+12.2.3 节 & 图 12.1 作定量交互的例子 & 照译，加注 & 就 HRT 效应而言两线相交 \\
+图 12.2 & 子图无字母；c、d 标题缺 if AGE>55 与 $-55$ & 图注加注 & 与代码不符 \\
+12.2.3 节代码 & Interaction over age 50；full.int 未赋值 & 照录，加注 & 切点为 55 \\
+表 12.2 题注 & 8 dichotomized predictors & 照译，加注 & full8 含连续 AGE、有序 KILLIP \\
+表 12.3 & Design package & 照译，加注 & 已更名为 rms \\
+12.3.2 节 & 44 FP2 transformations & 36 种 FP2 变换 & 44 为 FP1 与 FP2 合计，已加注 \\
+12.4 节 & local upper normal value & 当地正常值上限 & 多一 upper \\
+图 12.3 图注 & 分布在各图底部 & 图注加注 & 右图在顶部 \\
+12.4 节 & GAM 起伏最明显（缩小比例） & 照译，加注 & 原图中似为 FP2 \\
+表 12.4 & $-1$. $-0.5$ & $-1$, $-0.5$ & 标点误印 \\
+表 12.4 & 单变量 FP1（化疗后大小）未加粗 & 照录 & 与表注不一致 \\
+12.4.2 节 & before for the FP analyses & 在 FP 分析前 & 多一 for \\
+12.4.2 节 & 6 个预测因子均 $P < 0.01$ & 照译，加注 & 表 12.4 化疗后大小为 0.012 \\
+图 12.4 图注 & if shown & 照译 & 应为 is shown \\
+12.4.3 节代码 & gam(NEC \textasciitilde{} …) & 照录，加注 & 结局应为 Tum \\
+12.5 节 & Sects. 12.2--12.4 & 12.2 节 & 例子都在 12.2 节，已加注 \\
+% ---- errata.d/S13.tex ----
+表 13.1 & lasso：restriction on the sum of the coefficients & 系数绝对值之和 & 漏 absolute values \\
+13.2.1 节 & difference in log likelihood & $-2$ 倍对数似然之差 & 漏 $-2$，已加注 \\
+表 13.2 题注 & 795 patients & 785 名 & sample4 为 785 例，已加注 \\
+13.3 节 & L2-norm（系数平方和） & 照译，加注 & 应为 $L_2$ 范数的平方 \\
+13.3.1 节 & matrix of second derivatives of the likelihood function & 对数似然的负二阶导数矩阵 & 已加注 \\
+13.3.1 节 & larger data sets require larger $\lambda$ & 照译，加注 & 指网格范围；最优 $\lambda$ 未必随样本量增大 \\
+13.3.2 节 & 有效收缩 0.87（Table 13.1）；more complex mode & 表 13.2；模型 & 表号误引，已加注 \\
+13.4.1 节 & lasso minimizing the log likelihood & 最大化对数似然 & 已加注 \\
+图 13.3 图注 & L1 Norm = |standardized betas| & 照译，加注 & 漏求和号；横轴为原始尺度系数之和（约 6.5） \\
+13.4.1 节 & 17 预测因子模型入选 14 个 & 照译，加注 & 图 13.3 右下图该处约为 12 个 \\
+13.4.1 节 & log(min($\lambda$))；1 standard error larger value of $\lambda$ & 照译，加注 & 指 lambda.min 与 1 个标准误规则 \\
+13.5.1 节 & 弹性网惩罚项缺 $\lambda$；“$\alpha$ and L1/L2 values” & 照译，加注 & 应为 $\alpha$ 与 $\lambda$ \\
+表 13.3 & 23 个大子样本 17 预测因子 lasso $c$ = 0.78 & 照录，加注 & 表 14.3 作 0.79 \\
+习题 13.3 & Sect. 13.3.3 & 13.6.1 节 & 已加注 \\
+% ---- errata.d/S14.tex ----
+14.1.2 节 & we may except some bias & 接受一定程度的偏倚 & 英文笔误（accept），只登记 \\
+表 14.2 题注、14.1.2 节 & between-study variance parameter $\tau$ & 照译，加注 & 按预测区间核算，$\tau$ 为研究间标准差 \\
+14.1.2 节公式 & $\mathrm{p}(\text{Mortality}) = \ldots + 0.61\ \text{irresponsive pupils}$ & $\mathrm{logit}(\mathrm{p}) = \ldots + 0.61 * \ldots$ & 右端为线性预测子，已改正并加注 \\
+14.1.5 节公式 & $(\beta_{\mathrm{m}\mid\mathrm{I}} - \beta_{\mathrm{m}\mid\mathrm{I}})$ & $(\beta_{\mathrm{m}\mid\mathrm{I}} - \beta_{\mathrm{u}\mid\mathrm{I}})$ & 印刷错误，已加注 \\
+14.1.5 节 & ignoring all covariances & 照译，加注 & 方差式的减号实为取 $\mathrm{cov}(\beta_{\mathrm{m}\mid\mathrm{I}}, \beta_{\mathrm{u}\mid\mathrm{I}}) \approx \mathrm{var}(\beta_{\mathrm{u}\mid\mathrm{I}})$ \\
+14.1.6 节公式 & $\beta_{\mathrm{u}\mid\mathrm{L}} + c(\beta_{\mathrm{m}\mid\mathrm{I}} - \beta_{\mathrm{u}\mid\mathrm{I}})$ & $\beta_{\mathrm{m}\mid\mathrm{I}} + c(\beta_{\mathrm{u}\mid\mathrm{L}} - \beta_{\mathrm{u}\mid\mathrm{I}})$ & 原式与 $c = 0$、无偏性和 $c_{\mathrm{opt}}$ 均不符，已加注 \\
+14.1.6、14.1.8 节 & $r(\beta_{\mathrm{m}\mid\mathrm{I}} - \beta_{\mathrm{u}\mid\mathrm{I}})$（4 处） & $r(\beta_{\mathrm{m}\mid\mathrm{I}}, \beta_{\mathrm{u}\mid\mathrm{I}})$ & 按表 14.5 表头改正，已加注 \\
+14.1.6 节 & adaptation factor 指乘子 $c$ & 照译，加注 & 14.1.5 节该词指系数之差 \\
+14.1.8 节 & $\pm 0.50$ & 约 0.50 & ± 作“约”用，只登记 \\
+表 14.3 & lasso，17 个预测因子，$c$ = 0.79 & 照录，加注 & 表 13.3 作 0.78 \\
+14.2.2 节 & between 0.81 and 0.91 & 照译，加注 & 表 14.5 上限为 0.92 \\
+表 14.6 题注 & 沿用表 14.5 表题 & 照译，加注 & 表中为系数差、适应后系数与评分 \\
+14.2.3 节 & 7.6\%，$-0.44$ & 照译，加注 & 246 例时为 7.3\%；两数对应 \code{AAA} 238 例完整病例 \\
+14.2.3 节 & subtracting $-0.44$ & 加上 $-0.44$ & 与算式 $-3.48 - 0.44$ 不符，已加注 \\
+\end{longtable}
+}

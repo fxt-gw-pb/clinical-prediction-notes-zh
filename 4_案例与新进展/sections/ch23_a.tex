@@ -1,0 +1,376 @@
+\section{生存分析案例研究：心血管事件的预测}
+
+\begin{chapbg}
+在预后研究中，生存是一类重要的长期结局，涉及心血管疾病、肿瘤学等诸多医学领域。本章考察一个用于预测症状性心血管疾病患者发生血管事件的模型，患者数据来自“动脉疾病二次表现”（Second Manifestations of ARTerial disease, SMART）研究。我们将依循第二部分介绍的开发有效预测模型核对清单的七步建模法展开，重点关注如何将基于 lasso 的模型设定和估计与缺失值的多重插补相结合。数据集与 R 代码均可在本书网站（www.clinicalpredictionmodels.org）获取。
+\end{chapbg}
+
+\subsection{SMART 研究中的预后}
+
+SMART 研究是一项持续开展的前瞻性队列研究，由荷兰乌得勒支大学医学中心（University Medical Center Utrecht）协调，并由 Van der Graaf 教授及其同事发起 [137, 512]。心血管疾病领域的许多预测模型均基于无临床显性动脉粥样硬化的研究对象开发 [666]，其中包括 Framingham 风险评分、PROCAM 和 SCORE [17, 590, 674]。这些模型或许能够按风险对临床显性疾病患者排序，但用于临床显性心血管疾病患者时，预期会低估绝对风险 [151]。
+
+绝对风险的评估对二级预防十分重要。按照现行指南，凡曾发生症状性心血管事件的患者均视为高风险人群（未来 10 年发生事件的绝对风险超过 20\%），目前尚无进一步分类。
+
+心血管疾病（冠状动脉疾病、脑动脉疾病、外周动脉疾病和腹主动脉瘤）患者的相关结局包括卒中、心肌梗死或心血管死亡。一般而言，硬结局更受青睐，因为它们在不同研究间具有更好的可比性，从而带来更佳的可推广性。本研究的目标是为心血管疾病患者开发预测模型，估计 1 年、3 年和 5 年发生血管事件（卒中、心肌梗死或心血管死亡）的风险。
+
+\subsubsection{SMART 研究的患者}
+
+本研究纳入 1996 年 9 月至 2006 年 3 月期间入组的 3873 例患者；此后该队列已进一步扩大 [609]。入组患者均具有动脉粥样硬化的临床表现（短暂性脑缺血发作、缺血性卒中、外周动脉疾病、腹主动脉瘤或冠心病）。签署书面知情同意后，患者在入组时接受标准化血管筛查，包括采集临床信息的健康问卷、实验室检查和人体测量。随访期间，每半年请患者填写一次关于住院及门诊就诊情况的问卷。本研究关注的终点为（急性）血管死亡、（非）致死性缺血性卒中或（非）致死性心肌梗死，以及由上述任一血管事件构成的复合终点（表 23.1）。若同一患者发生多次事件，分析中仅采用首次记录的事件。在平均 3.8 年（范围 0--9 年）的随访中，共收集 14,530 人年的随访数据，累计发生 460 起事件，对应 5 年累积发生率为 14.2\%（无事件比例的补数 $1 - 0.858$）。9 年发生率为 $1 - 0.725 = 27.5\%$，已高于临床界定的 10 年风险 20\% 阈值（图 23.1）。
+
+\begin{table}[htbp]
+\centering
+\caption{SMART 研究中开发有效预测模型的核对清单（译注：第 1 步的“表 23.2”原书作“表 23.3”）} % book: Table 23.1
+{\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+步骤 & 具体问题 & SMART 模型 \\
+\midrule
+\multicolumn{3}{c}{\emph{一般考虑}} \\
+研究问题 & 目的：预测因子还是预测？ & 侧重于预测 \\
+预期用途 & 临床实践还是科研？ & 临床实践 \\
+结局 & 是否具有临床相关性？ & 硬心血管事件 \\
+预测因子 & \makecell[l]{测量是否可靠？\\全面性} & 详尽检查；全面的候选预测因子集合 \\
+研究设计 & \makecell[l]{回顾性还是前瞻性？\\队列；病例对照} & 前瞻性队列 \\
+统计模型 & 是否适用于研究问题及结局类型？ & Cox 回归 \\
+样本量 & 是否足以满足研究目的？ & 3873 例患者，460 起事件：非常充足 \\
+\multicolumn{3}{c}{\emph{七步建模法}} \\
+1. 初步准备 & \makecell[l]{数据检视\\缺失值} & \makecell[l]{表 23.2\\多重插补} \\
+2. 预测因子编码 & \makecell[l]{连续预测因子\\合并分类预测因子\\合并效应相近的预测因子} & \makecell[l]{对连续预测因子采用缩尾处理和样条\\心血管病史采用总分} \\
+3. 模型设定 & \makecell[l]{主效应选择是否恰当？\\假定评估（分布、线性与可加性）？} & \makecell[l]{采用高 $P$ 值逐步选择与 lasso\\以交互项检验可加性\\检验比例风险假定} \\
+4. 模型估计 & \makecell[l]{是否纳入收缩？\\是否利用外部信息？} & \makecell[l]{采用 lasso 惩罚估计\\否} \\
+5. 模型性能 & 是否采用恰当指标？ & 侧重区分度 \\
+6. 模型验证 & \makecell[l]{内部验证是否涵盖模型设定与估计？\\外部验证？} & \makecell[l]{在插补数据集内采用自助法（bootstrap），涵盖全部建模步骤（如通过交叉验证确定 lasso 最优惩罚）\\无外部验证} \\
+7. 模型呈现 & 呈现形式是否适合受众 & 列线图 \\
+\multicolumn{3}{c}{\emph{效度}} \\
+内部效度：过拟合 & 是否充分控制并校正过拟合？ & 大样本量，预测因子源自文献，以 lasso 同时实现选择与收缩 \\
+外部效度：可推广性 & 预测对合理相关总体是否有效？ & 纳入大量预测因子以覆盖重要领域；本研究未评估 \\
+\bottomrule
+\end{tabular}}}
+\end{table}
+
+% book: Figure 23.1
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig23-1.png}
+  \caption{9 年随访期间总体无事件患者比例。共有 460 例患者发生心血管事件，5 年心血管事件风险为 14.2\%（$1 - 0.858$）。}
+\end{figure}
+
+\keepspace{0.5\textheight}
+\begin{supfig}{竞争死亡存在时 $1-\mathrm{KM}$ 与累积发生率函数的差异}
+\supgraphic[0.92]{S23-competing.pdf}
+模拟仿 SMART 队列规模（$n = 3\,873$，平均随访 3.89 年、最长 9 年，基线年龄中位数约 60 岁），同时生成心血管事件（490 例）与随年龄陡增的非心血管竞争死亡（172 例）。左图为全队列 0--9 年的朴素 $1-\mathrm{KM}$（将非心血管死亡当作普通右删失）与 Aalen--Johansen 累积发生率函数（CIF）；5 年时两者相差 0.4 个百分点（14.9\% 与 14.5\%），9 年时高估扩大至约 1.5 个百分点（28.7\% 与 27.1\%，同期非心血管死亡累积率为 10.6\%）。右图按基线年龄分层：60 岁以下（$n = 1\,987$）9 年非心血管死亡仅 3.7\%，两条曲线几乎重合（20.1\% 与 19.7\%）；70 岁及以上（$n = 727$）9 年非心血管死亡达 27.2\%，$1-\mathrm{KM}$ 较 CIF 高估约 8.0 个百分点（51.0\% 与 42.9\%）。存在不可忽略的竞争死亡时，将竞争事件作右删失处理会系统地高估目标事件的绝对风险，在长随访与高龄人群中尤为明显。竞争风险与累积发生率曲线的推导见《生存分析》讲义 9.IV--9.VI 节（PDF 第 304--322 页），竞争事件下的估计目标辨析见《因果推断》讲义卷二配套译读 Young 等（2020）（PDF 第 161 页起）。
+\end{supfig}
+
+\subsection{SMART 研究中的一般考虑}
+
+\subsubsection{研究问题与预期用途}
+
+本研究的目标是为长期结局开发预测模型。鉴于现有随访时长，可以可靠地评估 1 年、3 年和 5 年风险。与深入阐明各预测因子本身的效应相比，获得充分准确的预测更为重要（表 23.1）。该模型的预期用途为患者咨询\footnote{译注：原书作“inpatient counseling”（住院患者咨询），疑为“in patient counseling”漏印空格；SMART 的入组患者包括门诊患者。}：较高的绝对风险或许能够促使患者改变不良生活方式，并遵从用药方案。
+
+\subsubsection{结局与预测因子}
+
+主要结局为任何心血管事件，包括心血管死亡、非致死性卒中和非致死性心肌梗死。在血管病研究中，将不同事件合并为复合结局是提高统计效能的常见做法。随访期间，共有 460 例患者发生心血管事件。
+
+预测因子的选择参考了 Framingham 和 SCORE 模型所纳入的特征。此外，多项传统危险因素与未来事件的关联也已确立，包括高同型半胱氨酸血症、内膜中层厚度和肌酐。其他候选预测因子包括人口学特征（性别与年龄），以及一般人群的血管事件危险因素（吸烟、饮酒、体质指数（BMI）、舒张压与收缩压、血脂及糖尿病）。
+
+反映动脉粥样硬化程度的指标与预测症状性动脉粥样硬化患者的事件高度相关，这一点合乎情理。这类指标包括症状性血管疾病的部位（脑血管、冠状动脉、外周动脉疾病或腹主动脉瘤（AAA）），以及动脉粥样硬化程度的标志物（同型半胱氨酸、肌酐、白蛋白、内膜中层厚度（IMT）和颈动脉狭窄，表 23.2）。
+
+\begin{table}[htbp]
+\centering
+\caption{SMART 研究数据集中的潜在预测因子（$n = 3,873$）。不同血压测量方式对应的缺失值均相对较多} % book: Table 23.2
+{\small
+\begin{tabular}{ll}
+\toprule
+\multicolumn{2}{c}{特征} \\
+\midrule
+\multicolumn{2}{c}{\emph{人口学特征}} \\
+女性（\code{SEX}，$n$，缺失 0） & 975 (25\%) \\
+年龄（\code{AGE}，岁，缺失 0） & 60 [52--68] \\
+\multicolumn{2}{c}{\emph{经典危险因素}} \\
+吸烟（\code{SMOKING}，$n$ (\%)，缺失 25） &  \\
+\quad 从不 & 693 (18\%) \\
+\quad 曾经 & 2711 (70\%) \\
+\quad 当前 & 444 (12\%) \\
+包年（\code{PACKYRS}，年，缺失 21） & 20 [6--34] \\
+饮酒（\code{ALCOHOL}，$n$ (\%)，缺失 25） &  \\
+\quad 从不 & 751 (20\%) \\
+\quad 曾经 & 408 (11\%) \\
+\quad 当前 & 2689 (69\%) \\
+体质指数（\code{BMI}，kg/m\textsuperscript{2}，缺失 3） & 26.7 (24--29) \\
+糖尿病（\code{DIABETES}，$n$ (\%)，缺失 40） & 846 (22\%) \\
+\multicolumn{2}{c}{\emph{血压}} \\
+收缩压，手动测量（\code{SYSTH}，mmHg，缺失 1498） & 140 (126--155) \\
+收缩压，自动测量（\code{SYSTBP}，mmHg，缺失 1223） & 139 (127--154) \\
+舒张压，手动测量（\code{DIASTH}，mmHg，缺失 1499） & 82 (75--90) \\
+舒张压，自动测量（\code{DIASTBP}，mmHg，缺失 1221） & 79 (73--86) \\
+\multicolumn{2}{c}{\emph{血脂水平}} \\
+总胆固醇（\code{CHOL}，mmol/L，缺失 18） & 5.1 [4.4--5.9] \\
+高密度脂蛋白胆固醇（\code{HDL}，mmol/L，缺失 30） & 1.17 [0.96--1.42] \\
+低密度脂蛋白胆固醇（\code{LDL}，mmol/L，缺失 216） & 3.06 [2.39--3.83] \\
+甘油三酯（\code{TRIG}，mmol/L，缺失 28） & 1.54 [1.12--2.23] \\
+\multicolumn{2}{c}{\emph{先前症状性动脉粥样硬化}} \\
+脑血管（\code{CEREBRAL}，$n$ (\%)，缺失 0） & 1147 (30\%) \\
+冠状动脉（\code{CARDIAC}，$n$ (\%)，缺失 0） & 2160 (56\%) \\
+外周动脉（\code{PERIPH}，$n$ (\%)，缺失 0） & 940 (24\%) \\
+腹主动脉瘤（\code{AAA}，$n$ (\%)，缺失 0） & 416 (11\%) \\
+\multicolumn{2}{c}{\emph{动脉粥样硬化标志物}} \\
+同型半胱氨酸（\code{HOMOC}，$\mu$mol/L，缺失 463） & 12.8 [10.3--15.7] \\
+谷氨酰胺（\code{GLUT}，$\mu$mol/L，缺失 19） & 5.7 [5.3--6.5] \\
+肌酐清除率（\code{CREAT}，mL/min，缺失 17） & 89 [78--101] \\
+白蛋白（\code{ALBUMIN}，$n$ (\%)，缺失 207） &  \\
+\quad 无 & 2897 (79\%) \\
+\quad 微量 & 655 (18\%) \\
+\quad 大量 & 114 (3\%) \\
+内膜中层厚度（\code{IMT}，mm，缺失 98） & 0.88 [0.75--1.07] \\
+颈动脉狭窄 $>50\%$（\code{STENOSIS}，$n$ (\%)，缺失 93） & 722 (19\%) \\
+\bottomrule
+\end{tabular}\par\smallskip
+{\raggedright 译注：\code{GLUT} 的取值 5.7 [5.3--6.5] 与血浆谷氨酰胺的生理水平（约 500--700 $\mu$mol/L）不符，应为空腹血糖（glucose，mmol/L）；\code{CREAT} 应为血清肌酐（$\mu$mol/L），正文、图 23.4 和表 23.4 都按肌酐解释，取值越高风险越大；“白蛋白”指尿白蛋白分级（白蛋白尿）。\par}}
+\end{table}
+
+\subsubsection{研究设计与分析}
+
+SMART 研究设计为持续开展的前瞻性动态队列研究。患者到院就诊时入组，随访自入组之时起算。我们采用生存结局的默认统计模型——Cox 回归模型。该模型适用于相对短期结局的预测，例如 5 年心血管事件累积发生率。对于长期预测（如 10 年发生率），参数模型（例如 Weibull 模型）可能更合适，因为 Weibull 模型在随访末期能提供更稳定的估计 [89]。
+
+就样本量而言，460 起事件与约 25 个候选预测因子之间的比例相当合理（表 23.2），对应每变量事件数（EPV）为 18。
+
+\begin{supfig}{随访末端风险集缩小时 Cox 基线估计与 Weibull 参数外推的对比}
+\supgraphic[0.92]{S23-cox-weibull.pdf}
+按 Weibull 比例风险模型重复模拟 200 次（$n = 3\,873$，动态入组致平均随访 3.71 年、最长约 9 年；风险集中位数在 5 年、8 年与 9 年分别为 1\,169 例、177 例与 10 例），考察典型患者（$X = 0$，真实 5 年、9 年、10 年风险为 14.2\%、26.0\%、28.9\%）的风险估计。左上与左下为单次典型模拟及对应风险集人数衰减：第 7 年以后风险集迅速萎缩，半参数 Cox 模型的 Breslow 基线估计出现明显阶梯跳动与置信带展宽，且止步于最大随访时间；Weibull 参数模型则平滑延伸至 10 年。右图为 200 次模拟的估计误差分布：5 年时两者精度相近（RMSE 为 0.84 与 0.74 个百分点）；9 年时 Cox 的 RMSE 增至 2.41 个百分点（SD 2.39），明显高于 Weibull 的 1.40 个百分点（SD 1.40）；10 年外推处仅参数模型可用（Weibull 的 RMSE 为 1.57 个百分点）。在风险集稀疏的随访末端及外推区间，设定恰当的参数生存模型比非参数基线估计更稳定，但其外推精度依赖于危险率函数形态假定的合理性。参数生存模型与 Cox 模型的比较见《生存分析》讲义 7.III--7.IX 节（PDF 第 209--225 页）与第 7 章延伸（PDF 第 249--254 页）。
+\end{supfig}
+
+\subsection{SMART 队列中的初步建模步骤}
+
+在构建该预测模型的过程中，缺失值是一个重要问题。下文先讨论缺失值的模式，再讨论插补策略。
+
+\subsubsection{缺失值的模式}
+
+与血压测量相关的 4 个变量（2 个舒张压变量和 2 个收缩压变量）存在大量缺失值（缺失率 $>30\%$，图 23.2）。研究最初几年，血压是在测量颈动脉壁扩张性的同时测得的（\code{SYSTBP} 与 \code{DIASTBP} 变量）。研究启动四年后，决定同时采用常规血压计测量法（“手动测量”）测定血压。现行大多数指南均采用该测量方式，因此常规舒张压与收缩压测量值（\code{SYSTH} 与 \code{DIASTH} 变量）显然更适合作为模型的候选预测因子，而非自动测量值。几乎所有患者都至少具有一种血压测量值；在同时具备常规测量与自动测量值的 1155 例（收缩压）和 1156 例（舒张压）患者中，两种测量方式的 Pearson 相关系数分别为 0.69 和 0.59。这一相关性使得对 \code{SYSTH} 和 \code{DIASTH} 变量的插补具有较高准确度。
+
+% book: Figure 23.2
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig23-2.png}
+  \caption{SMART 研究中的缺失数据模式（$n = 3873$，\code{VIM} 包）。}
+\end{figure}
+
+同型半胱氨酸变量（\code{HOMOC}）有 463 个缺失值（12\%，表 23.2，图 23.2 左图\footnote{译注：原书作“表 23.3，图 23.2 左上图”；缺失数列在表 23.2，图 23.2 只有左右两幅。}）。在研究早期，同型半胱氨酸（\code{HOMOC}）与常规血压计测量血压（\code{SYSTH} 与 \code{DIASTH} 变量）均未开展，导致这些变量的缺失存在一定相关性（图 23.3）。
+
+\begin{table}[htbp]
+\centering
+\caption{SMART 研究单变量 Cox 回归模型中不同预测因子变换的影响（完整病例分析）。译注：$(\text{Age}-50)^{2}_{+}$ 的 \emph{df} 印作 2，按 23.4.4 节的代码和表 23.4 应为 1} % book: Table 23.3
+{\small
+\begin{tabular}{llll}
+\toprule
+预测因子 & 编码 & Wald $\chi^2$ & \emph{df} \\
+\midrule
+\multirow{7}{*}{年龄} & 线性 & 97 & 1 \\
+ & 平方项 & 125 & 2 \\
+ & $(\text{Age}-55)_{+}$：55 岁后的线性效应 & 119 & 1 \\
+ & $(\text{Age}-50)^{2}_{+}$：50 岁后的平方效应 & 130 & 2 \\
+ & 限制性立方样条，3 \emph{df} & 125 & 3 \\
+ & $<50$、50--59.9、60--69.9、$\ge 70$ & 93 & 3 \\
+ & $<60$、$\ge 60$ & 72 & 1 \\
+\multirow{4}{*}{肌酐} & 线性 & 93 & 1 \\
+ & 限制性立方样条，3 \emph{df} & 116 & 3 \\
+ & 限制性立方样条，2 \emph{df} & 99 & 2 \\
+ & 对数 & 131 & 1 \\
+\multirow{4}{*}{血压（常规测量）} & 收缩压，线性 & 15 & 1 \\
+ & 收缩压，限制性立方样条，2 \emph{df} & 15 & 2 \\
+ & 舒张压，线性 & 0.7 & 1 \\
+ & 舒张压，限制性立方样条，2 \emph{df} & 2 & 2 \\
+\multirow{7}{*}{先前症状性动脉粥样硬化} & 总分 0--4 & 96 & 1 \\
+ & 总分 0--5（AAA = 2） & 119 & 1 \\
+ & 分别纳入各项 & 123 & 4 \\
+ & 脑血管 & 36 & 1 \\
+ & 冠状动脉 & 19 & 1 \\
+ & 外周动脉 & 23 & 1 \\
+ & 腹主动脉瘤 & 97 & 1 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% book: Figure 23.3
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig23-3.png}
+  \caption{SMART 研究中缺失值组合的模式。}
+\end{figure}
+
+对其他变量，由于所有患者均遵循相同的筛查方案，我们也假定缺失主要源于操作流程原因。是否测量某变量并未明显依赖于其他观测值（非 MAR 机制）、该特征自身取值，或数据集中未收录的特征（非 MNAR 机制）。
+
+在 18 个潜在预测因子中，仅有 925 例患者完全没有缺失值（图 23.2 右图与图 23.3 右图）。共有 1975 例患者存在 2 个缺失值\footnote{译注：原书作“975”，图 23.3 右图为 1975；图中各项相加恰为 3873 例。}（多因某一种血压测量未执行）。少数患者缺失值较多（18 例患者有 7 个及以上缺失值，图 23.3 右图）。
+
+\subsubsection{缺失值的插补}
+
+若在多变量模型中仅使用完整病例，各预测因子上的缺失就会造成大量信息损失。因此，我们采用多重插补技术，并比较了两种主要策略：
+
+\begin{enumerate}
+  \item 单一插补：采用 \code{mice} 对象中的第 1 套插补数据作分析（单一插补，SI），同时与 \code{aregImpute} 生成的插补结果比较。为检验稳定性，另取一套插补数据重复了 SI 流程。
+  \item 多重插补：利用 \code{fit.mult.impute} 函数在 $m$ 个插补数据集上合并模型估计值，此处取插补次数 $m = 10$。随后构建带权重的堆叠数据集：将各插补数据集纵向拼接，每例患者赋权 $1/m$。因此在本案例中，堆叠数据集共有 $n = 38730$ 条记录，每条记录权重为 0.1。与在各个独立的补全数据集上分别处理结果相比，堆叠数据集更便于开展模型选择，这对逐步选择和 lasso 尤为重要。
+\end{enumerate}
+
+使用 \code{mice} 获得的缺失值替代值相当合理（图 23.4）；4 个血压测量变量的插补值与原始值，分布尤为相近。使用 \code{aregImpute} 也观察到类似结果。
+
+% book: Figure 23.4
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig23-4.png}
+  \caption{SMART 研究中使用 \code{mice} 所得插补值与原始值的分布。}
+\end{figure}
+
+\begin{supfig}{生存数据多重插补中结局信息设定对回归系数估计的影响}
+\supgraphic[0.92]{S23-mi-outcome.pdf}
+按 Weibull 比例风险模型（递增危险率，形状参数 $k = 2$）重复模拟 200 次（$n = 3\,873$，平均随访 3.78 年，平均 508 例事件），设缺失预测因子 $X_1$ 的真实对数危险率比 $\beta_1 = 0.60$，存在与之相关（$r = 0.69$，对应手动与自动测量的收缩压）的辅助变量 $X_2$ 及完整协变量 $X_3$；仿早期入组者未作手动血压测量的情形令 $X_1$ 缺失 39.0\%，使完整病例仅保留平均 130 例事件。左图比较完整病例（CC）与三种 $m = 10$ 重插补（按 Rubin 法则合并）的 $\hat\beta_1$ 分布，右图给出对应的均方根误差（RMSE）与 95\% 置信区间覆盖率。CC 虽几乎无偏（均值 0.609），但损失大量事件导致 RMSE 达 0.091；多重插补若省略结局信息，即使纳入强辅助变量 $X_2$，$\hat\beta_1$ 仍严重向零衰减（均值 0.347，RMSE 0.256，覆盖率 0.0\%）；纳入线性生存时间 $T$ 与事件指示 $E$ 后明显改善（均值 0.544，RMSE 0.087，覆盖率 87.0\%）；进一步改用 Nelson--Aalen 累积危险率 $\hat H_0(T)$、事件指示 $E$ 及 $\hat H_0(T)$ 与 $X_3$ 的交互项（White 与 Royston 近似），偏倚最小（均值 0.563）、RMSE 最低（0.081）且覆盖率最接近名义水平（95.5\%）。开发阶段的多重插补必须纳入生存结局信息，推荐以 Nelson--Aalen 累积危险率替代线性随访时间。Nelson--Aalen 估计见《生存分析》讲义第 2 章延伸（PDF 第 72--75 页），多重插补原理见《GLMLMM》讲义卷三 Fitzmaurice 18.1--18.2 节（第 18 章，PDF 第 417--445 页）。
+\end{supfig}
+
+\subsubsection{缺失值与插补的 R 代码}
+
+总体生存曲线易于绘制：
+
+\begin{RCode}[原书代码]
+survplot(npsurv(S1 ~ 1), n.risk=T, conf="band", ...) # Fig 23.1
+\end{RCode}
+
+借助 \code{VIM} 包中的 \code{aggr} 函数，可深入了解缺失值情况：
+
+\begin{RCode}[原书代码]
+aggr(SMART, sortVars=T, col=c("green", "red")) # End Fig 23.2
+\end{RCode}
+
+也可使用 \code{rms} 包中的 \code{na.patterns} 函数研究缺失模式\footnote{译注：\code{na.patterns} 是下面代码中的对象名，所用的函数是 \code{naclus} 和 \code{naplot}，出自 \code{Hmisc} 包。}：
+
+\begin{RCode}[原书代码]
+na.patterns <- naclus(SMART) # for 18 selected variables
+plot(na.patterns, ylab="Fraction of NAs in common", ...) # Fig 23.3 left
+naplot(na.patterns, which=c('na per obs'), ...)          # Fig 23.3 right
+\end{RCode}
+
+使用 \code{aregImpute} 插补\footnote{译注：下面代码中 \code{ALCOHOL)} 的右括号多余，应删去。}：
+
+\begin{RCode}[原书代码]
+SMARTM  <-
+   aregImpute(~I(TEVENT)+EVENT+SEX+I(AGE)+SYSTBP+DIASTBP+SYSTH+DIASTH+
+      DIABETES+CEREBRAL+CARDIAC+AAA+PERIPH+STENOSIS+I(LENGTH)+I(WEIGHT)+
+      I(BMI)+I(HISTCARD)+ I(CHOL)+I(HDL)+I(LDL)+I(TRIG)+I(HOMOC)+
+      I(GLUT)+I(CREAT)+I(IMT)+ALBUMIN+SMOKING+I(PACKYRS)+ALCOHOL),
+      n.impute=5, data=SMART)
+SMARTc <- SMART
+imputed <-impute.transcan(SMARTM, imputation=1, data=SMART, ...)
+SMARTc[names(imputed)] <- imputed # Imputed set with aregImpute
+\end{RCode}
+
+使用 \code{mice} 插补：
+
+\begin{RCode}[原书代码]
+gm <- mice(SMART, m=10, seed=1 ) # transformations are chosen based on type
+densityplot(gm) # Fig 23.4
+\end{RCode}
+
+构建 SI 数据集：
+
+\begin{RCode}[原书代码]
+SMART1 <- complete(gm, 1)
+\end{RCode}
+
+构建堆叠数据集\footnote{译注：下面代码末行的 \code{SMART1\$w} 应为 \code{SMART10\$w}；运行前需先定义 \code{m <- 10}。}：
+
+\begin{RCode}[原书代码]
+SMART10 <- complete(gm, 1)
+for (i in 2:m) { # add sets 2:10
+  SMART10 <- rbind(SMART10, complete(gm, i)) } # n=38730
+SMART1$w <- 1/m  # weight 0.1
+\end{RCode}
+
+\subsection{预测因子编码}
+
+\subsubsection{极端值}
+
+在开始任何建模之前，均先仔细检查所有潜在预测因子的分布以识别极端值。生物学上不合理的取值设为缺失值，其余极端值则通过缩尾处理，将约低于第 1 百分位数与高于第 99 百分位数的取值移至“截断点”（第 9 章）。
+
+以内膜中层厚度（IMT，图 23.5）为例：IMT 均值为 0.94 mm，但部分患者的测量值高达 4 mm。这些极高值源于颈动脉斑块形成，可能对心血管事件风险的估计产生过大的不当影响。共有 51 个高于 1.83 的取值移至 1.83（上截断点），13 个低于 0.47 的取值移至 0.47（下截断点）。这一缩尾处理对 IMT 与结局之间的关系产生了显著影响（图 23.5 右图）。基于原始 IMT 值拟合的限制性立方样条在高 IMT 处（$>1.5$ mm）趋于平缓，而基于缩尾后 IMT 值拟合的限制性立方样条则非常接近直线。这一发现表明，缩尾处理有时可免去非线性变换的需要。缩尾处理前，线性 IMT 变量的 Cox 回归系数为 0.91，处理后为 1.36；单变量模型 $\chi^2$ 也从处理前的 61 升至 75（1 \emph{df}）。同样地，我们对体质指数、血脂（胆固醇、HDL、LDL、甘油三酯）、同型半胱氨酸和肌酐水平均实施了缩尾处理，将低于第 1 百分位数和高于第 99 百分位数的取值移至截断点。
+
+% book: Figure 23.5
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig23-5.png}
+  \caption{截断前后内膜中层厚度（IMT，单位：mm）的分布（左图），以及单变量 Cox 回归模型中 IMT 对心血管事件效应的图示（右图）。原始 IMT 取值有时极高，导致样条曲线在高 IMT 处趋于平缓；缩尾处理后的 IMT 取值范围更小，呈现近乎线性的关系（实线为线性项，虚线为样条）。译注：原书图注作“点线”，图中为虚线；圆圈为截断前的样条。}
+\end{figure}
+
+\subsubsection{连续预测因子变换}
+
+年龄是心血管疾病的重要预测因子。我们考察了多种年龄变换形式（图 23.6，表 23.3）。在本队列中，线性拟合的 Wald $\chi^2$ 为 97。加入 $\text{age}^2$ 使 $\chi^2$ 增至 125，但 40 岁以下出现了生物学上不合理的风险升高。通过目视检查，可合理假定 55 岁之前无年龄效应、55 岁之后呈线性效应（“$(\text{Age}-55)_{+}$”变量，$\chi^2$ 为 119）。采用 $(\text{Age}-50)^{2}_{+}$ 这样的变换得到了更优的模型（$\chi^2$ 为 130，图 23.6）。3 \emph{df}（4 个结点）的限制性立方样条并未更好地刻画年龄与结局的关系（$\chi^2$ 为 125）。按四分位数分类化后性能明显下降（$\chi^2$ 为 93）\footnote{译注：表 23.3 中的切点是 50、60、70 岁，不是表 23.2 给出的四分位数 52、60、68 岁。}；不应采用这类分类化，因为预测值会出现不自然的跳跃。以 60 岁（接近中位数 61 岁\footnote{译注：表 23.2 中年龄的中位数为 60 岁。}）作二分化导致性能更大幅度下降（$\chi^2$ 为 72，表 23.3），印证了二分化是“糟糕的做法” [472]。
+
+% book: Figure 23.6
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig23-6.png}
+  \caption{SMART 研究单变量分析中的年龄变换。左上：年龄线性项，以及年龄加年龄平方项；右上：55 岁后呈线性（$(\text{Age}-55)_{+}$）与 50 岁后呈平方（$(\text{Age}-50)^{2}_{+}$）；左下：限制性立方样条，4 个结点，3 \emph{df}；右下：年龄分为 4 组（3 \emph{df}）。}
+\end{figure}
+
+其他连续预测因子也以类似方式考察，表 23.3 列出了若干示例。肌酐采用对数变换时拟合效果最佳。收缩压采用线性编码是合理的；把两个常规血压测量值（\code{SYSTH} 与 \code{DIASTH} 变量）同时纳入分析时，舒张压没有效应。
+
+\subsubsection{合并效应相近的预测因子}
+
+合并效应相近的预测因子可有效限制模型中预测因子的自由度（第 10 章）。在动脉粥样硬化患者中，多个变量共同反映动脉粥样硬化的程度，受累器官体现单个患者的动脉粥样硬化负荷。症状性事件的部位（脑血管、冠状动脉、腹主动脉瘤（AAA）、外周动脉疾病）可分别纳入模型，每个参数消耗 1 \emph{df}，所得模型 $\chi^2$ 为 123（4 \emph{df}，表 23.3）。若假定各部位权重相等，将先前血管事件合并为 1 个变量，模型 $\chi^2$ 为 96（1 \emph{df}）。两模型之差的 $\chi^2$ 为 27，在 3 \emph{df} 下高度显著，可见分别纳入各项的拟合效果明显更佳。检验各部位的单独贡献时发现，AAA 的贡献远高于其他部位。一旦为存在 AAA 赋予 2 分，该总分的表现便显著改善（范围 0--5，模型 $\chi^2$ 为 119，接近分别纳入各项时的 123，表 23.3）。
+
+\subsubsection{变量编码的 R 代码}
+
+缩尾处理前后的 IMT
+
+\begin{RCode}[原书代码]
+IMTOfit <- cph(Surv(TEVENT,EVENT) ~  rcs(IMTO,5), data=SMARTo) #original
+plot(x=seq(0,3,.1),y=predict(IMTOfit,newdata=seq(0,3,.1)),
+     ylab="log Relative Hazard", xlab="IMT (mm)", ...) # plot
+IMTfit <- cph(Surv(TEVENT,EVENT) ~  rcs(IMT,5), data=SMART) # winsorized
+lines(x=seq(0,3,.1), y=predict(IMTfit,newdata=seq(0,3,.1)), ...)
+IMTfitlin <- cph(Surv(TEVENT,EVENT) ~  IMT, data=SMART) # linear fit
+lines(x=seq(0,3,.1), y=predict(IMTfitlin,newdata=seq(0,3,.1)), ...) # Fig 23.5
+\end{RCode}
+
+年龄效应\footnote{译注：下面代码第 2 行的 \code{AGEfit <-} 之后漏写了 \code{cph(}；倒数第 2 行注释末尾的右括号多余。}
+
+\begin{RCode}[原书代码]
+S <- Surv(SMART$TEVENT, SMART$EVENT) # Short-cut; no missings in predictors
+AGEfit <- S ~  AGE, data=SMART) # linear
+pred <- seq(20,80,1) # range for predictions
+plot(x=pred, y=predict(AGEfit, pred), ...)
+anova(AGEfit) # chi-square statistic
+AGEfit2 <- cph(S~pol(AGE,2), data=SMART) # age + age^2
+AGEfit3 <- cph(S~ifelse(AGE>55,(AGE-55),0), ...) # age>55+
+AGEfit4 <- cph(S~ifelse(AGE>50,(AGE-50)^2,0), ...) # age>50+²)
+AGEfit5 <- cph(S~rcs(AGE,4), data=SMART) # rcs, 3 df
+\end{RCode}
+
+先前症状性动脉粥样硬化\footnote{译注：下面代码注释中的“Table 23.4”均应为“Table 23.3”；\code{anova(fitsum3))} 多一个右括号；单独成行的“weight”和“perfect”是上一行注释的续行。}
+
+\begin{RCode}[原书代码]
+# Score with individual terms, 4 df
+fitsum  <- cph(S~CEREBRAL+CARDIAC+AAA+PERIPH, data=SMART)
+anova (fitsum) # total chi-square 123, Table 23.4
+ Wald Statistics          Response: Surv(TEVENT, EVENT)
+ Factor     Chi-Square d.f. P
+ CEREBRAL    35.73     1    <.0001
+ CARDIAC     19.11     1    <.0001
+ AAA         96.62     1    <.0001
+ PERIPH      23.13     1    <.0001
+ TOTAL      122.61     4    <.0001
+
+# Score with each affected organ seperately in a score, assuming equal
+weight
+SMART$HISTCARD  <- SMART$CEREBRAL+SMART$CARDIAC+SMART$AAA+SMART$PERIPH
+fitsum2  <- cph(S ~ HISTCARD, data=SMART)
+anova(fitsum2) # total chi-square 96, Table 23.4
+# Score with each affected organ separately in a score, AAA doubled
+SMART$HISTCAR2  <- SMART$CEREBRAL+SMART$CARDIAC+2*SMART$AAA+SMART$PERIPH
+fitsum3  <- cph(S~HISTCAR2, data=SMART)
+anova(fitsum3)) # total chi-square 119, Table 23.4
+# Deviations from linear score HISTCAR2, start with AAA
+> anova(update(fitsum3, .~.+AAA)) # no change in chi-square, weight 2
+perfect
+
+ Factor     Chi-Square d.f. P
+ HISTCAR2    44.05     1    <.0001
+ AAA          0.00     1    0.9966
+ TOTAL      119.40     2    <.0001
+\end{RCode}

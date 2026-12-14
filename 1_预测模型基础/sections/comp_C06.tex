@@ -1,0 +1,289 @@
+\compstart{Christodoulou 等 2019}{系统综述表明机器学习在临床预测模型中相比 logistic 回归无性能优势}{A systematic review shows no performance benefit of machine learning over logistic regression for clinical prediction models}
+
+\begin{supnote}[导读]
+第 6 章用 StatLog、心血管疾病和创伤性脑损伤三组实例比较了回归与机器学习。本文（作者之一是原书作者 Steyerberg）把比较扩大到 2016--2017 年发表的 71 项研究、282 组头对头比较，结论是：在偏倚风险低的比较中，机器学习的平均 AUC 并不高于 logistic 回归；机器学习占优的结果集中在验证流程有缺陷的研究里。
+\begin{itemize}
+  \item \textbf{对应主线}：6.3 节（头对头比较）是本文的直接背景，6.4 节的结语与本文结论一致。文中批评的校准、决策曲线和内部验证问题，分别在第 15、16、17 章展开。
+  \item \textbf{记号与术语}：本文用 AUC 称呼原书的 $c$ 统计量，两者在二分类结局中相同；合并分析用的是 $\operatorname{logit}(\mathrm{AUC})$ 之差，不是 AUC 之差。本文把 lasso、岭回归等惩罚回归归入 logistic 回归一方，与 6.3 节的归类不同。
+  \item \textbf{阅读顺序}：先看 2.4 节的五项偏倚信号条目，再看 3.5 节按偏倚风险分层的结果（补充图 A），最后把原文表 A.19 当作设计和审阅算法比较研究的核对清单。
+\end{itemize}
+\end{supnote}
+
+\compsub{1}{引言}
+
+临床风险预测模型在诸多医学领域已十分普遍。这类模型利用个体层面的信息预测具有临床意义的结局。开发此类模型的传统途径是采用回归模型，例如以 logistic 回归（LR）预测疾病是否存在（诊断）或疾病转归（预后）（Steyerberg，2009）。作为预测与分类问题的备选途径，机器学习（ML）算法正日益受到关注，常见方法包括\term{人工神经网络}{artificial neural network, ANN}、支持向量机（SVM）和随机森林（RF）（Hastie 等，2009）。
+尽管机器学习方法在临床预测中早有零星应用（Kononenko，2001；Lisboa 与 Taktak，2006），但电子健康记录（EHR）等规模庞大、信息丰富的数据集日渐普及，重新激发了研究者探索此类方法的兴趣（Beam 与 Kohane，2018；Chen 与 Asch，2017；Goldstein 等，2017）。
+
+关于何为机器学习及其与统计建模的区别，文献中已有充分讨论（Breiman，2001），但二者边界并非泾渭分明（Moons 等，2014）。该议题的奠基之作是 Breiman（2001）对“两种文化”的评述：他将回归等基于理论的模型与决策树、人工神经网络、支持向量机、随机森林等经验算法加以对照。一种实用的界定是将机器学习视作着重于直接、自动从数据中学习的模型（Mitchell，1997b）。相比之下，回归模型立足于理论与假定，在模型设定时可借助人工干预与领域专业知识。例如，在纳入非线性关联与交互项方面，机器学习的建模过程较回归更为自动化（Boulesteix 与 Schmid，2014）。为此，机器学习算法通常具有高度灵活性，需要施加惩罚以避免过拟合，即防止预测结果对新数据泛化不良（Deo 与 Nallamothu，2016）。部分研究者将统计建模与机器学习的差异描述为一个连续谱（Beam 与 Kohane，2018），另一些研究者则将任何偏离基础回归模型的方法均贴上机器学习标签（He 与 Garcia，2009），如惩罚回归（lasso、弹性网）或广义加性模型（GAM）。按“自动从数据中学习”这一界定，此类方法并不属于机器学习，本研究亦未将其归入机器学习。
+
+凭借灵活性，机器学习常声称性能优于传统统计建模，且更能应对大量候选预测因子（Beam 与 Kohane，2018；Chen 与 Asch，2017；Goldstein 等，2017；Deo 与 Nallamothu，2016；Pochet 与 Suykens，2006；Rajkomar 等，2018；Luo 等，2016）。然而，近期研究表明，机器学习较 logistic 回归需要更大的数据量，这与上述主张相悖（van der Ploeg 等，2014）。此外，机器学习模型通常仅从区分度（如准确率、ROC 曲线下面积）加以评价，而风险预测的可靠性（即校准）却往往未受检验（Van Calster 等，2016）。因此，机器学习在临床预测中具有更优性能的主张尚未确立。
+
+本研究的主要目标是，针对基于临床数据开发的二分类结局诊断或预后临床预测模型，比较 logistic 回归与机器学习算法的预测性能。次要目标包括描述纳入研究的基本特征、所用机器学习算法类型、验证流程、logistic 回归与机器学习的建模细节、报告质量，以及比较回归与机器学习性能时的偏倚风险（Collins 等，2015）。
+
+\compsub{2}{材料与方法}
+
+本研究已在 PROSPERO 平台注册（注册号 CRD42018068587），并遵循\term{系统综述和 meta 分析优先报告条目}{Preferred Reporting Items for Systematic Reviews and Meta-Analyses, PRISMA}声明开展报告。
+
+\compsub{2.1}{研究检索}
+
+我们于 2017 年 8 月 8 日检索 MEDLINE 数据库，采用宽泛的机器学习工作定义构造高灵敏度检索式（详见原文附录 A），检索词涵盖机器学习、支持向量机、神经网络、多层感知机、随机森林、lasso、岭回归、核方法、贝叶斯网络、分类树、回归树、相关向量机、最近邻、概率估计树、弹性网、集成、惩罚或正则化、bagging、boosting、模糊逻辑、朴素贝叶斯、深度学习、遗传算法，以及各类 logistic 回归与比例优势回归。为聚焦近期研究，检索范围限定于 2016 年 1 月 1 日至 2017 年 8 月 8 日发表的文献。
+
+\compsub{2.2}{研究筛选}
+
+所有文献摘要均由两名评审员（EC、JM）独立筛选，分歧由第三名评审员（BVC 或 JYV）裁决。初筛入选文献的全文由三名评审员（EC、JM、BVC）独立评估合格性，分歧通过共识解决。
+
+\compsub{2.3}{纳入与排除标准}
+
+符合以下两项条件的研究均纳入本综述：
+\begin{itemize}
+  \item 描述了基于两个及以上预测因子、用于个体化预测的诊断或预后临床预测模型开发；
+  \item 比较了基于 logistic 回归与基于机器学习算法的预测模型。
+\end{itemize}
+
+存在以下任一情形的研究均排除：
+\begin{itemize}
+  \item 提出新建模方法（即以方法学研发为重点）（Boulesteix 等，2013；Hand，2006）；
+  \item 模型面向非人类对象开发；
+  \item 模型针对单幅影像或单段信号而非研究对象个体作出预测；
+  \item 模型基于高维数据模态开发；
+  \item 研究首要关注危险因素评估而非预测建模；
+  \item 属于文献综述；
+  \item 无法获取全文。
+\end{itemize}
+
+\compsub{2.4}{数据提取与偏倚风险}
+
+数据提取聚焦于模型开发中的方法学问题，以及可能损害 logistic 回归与机器学习算法性能比较公平性的环节。数据提取条目清单以 CHARMS 系统综述评价清单（Moons 等，2014）和 QUADAS-2 偏倚风险评价工具（Whiting 等，2011）为基础，经作者充分讨论修订而成，涵盖研究一般特征、所用算法及其特征、数据驱动变量选择以及模型性能等维度（原文附表 A.1）（Steyerberg，2009；Hastie 等，2009；He 与 Garcia，2009；Probst 等，2018；Collins 等，2016；Steyerberg 等，2001）。
+
+我们为每篇文献界定了五项指示潜在偏倚的\term{信号条目}{signaling item}（详见原文附表 A.2）：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{模型性能验证不清或存在偏倚}：我们从两项基本准则评估验证过程。第一，须明确模型仅基于训练数据开发；第二，若采用重抽样验证——包括重复数据拆分、交叉验证或自助法（bootstrap）——须明确全部建模步骤均在每个训练数据集中完整重复（Steyerberg 等，2001）\footnote{译注：原文补充材料中的文献编号整体多移一位，此处误引为 Pepe（2003）。}。其他临时性缺陷亦逐一记录归类。
+  \item \textbf{拟合前是否采用数据驱动变量选择存在差异}：指在施加算法之前，logistic 回归模型先做了数据驱动变量选择而机器学习模型未做，或反之。此项不涉及不同数据驱动选择方法的差别，亦不涉及算法自身固有的变量选择机制（例如 lasso 自动包含变量选择）。
+  \item \textbf{拟合前连续变量的处理方式存在差异}：指 logistic 回归模型使用分类化后的连续变量作为预测因子，而机器学习模型保留连续形式，或反之。此项不涉及算法自身处理连续变量的固有差异（例如 CART 在建树过程中自动二分连续变量）。
+  \item \textbf{考察的候选预测因子不同}：指 logistic 回归与机器学习模型所考察的候选预测因子集合是否一致。
+  \item \textbf{结局不平衡校正仅用于一方}：部分研究针对结局事件率远偏离 50\% 的情形采取了不平衡校正措施；此项指此类措施仅用于 logistic 回归而未用于机器学习，或反之。
+\end{enumerate}
+
+多数文献开发了不止一个 logistic 回归或机器学习模型，因而包含多组 logistic 回归与机器学习的比较。我们逐一在比较层面评定上述五项信号条目，每项评为“无（不存在）”“不清”或“有（存在）”。当且仅当五项均评为“无”时，该组比较判定为低偏倚风险；只要至少有一项评为“不清”或“有”，即归为高偏倚风险。我们同时在研究层面汇总五项信号条目，取该研究全部比较中的最差情形（无、不清、有）。
+
+\compsub{2.5}{数据分析}
+
+结果采用描述性统计汇总。在每篇文献内部，按以下准则识别全部 logistic 回归与机器学习的比较（原文附录 C）：
+\begin{itemize}
+  \item 比较双方须为标准或惩罚 logistic 回归与某一机器学习方法；
+  \item 判别分析、Poisson 回归、广义估计方程（GEE）与广义加性模型（GAM）视作传统统计方法，不计为机器学习；
+  \item 同一篇文献中出现多组比较的来源包括：应用多种机器学习算法、预测多个结局、基于多套明确界定的预测因子集合建模（如仅含临床变量与兼含实验室指标），或在不同亚组中分别建模，配对比较均限定在同一结局、同一亚组与同一预测因子集合内；
+  \item 双方模型的 AUC 均须可用且至少精确至小数点后两位。
+\end{itemize}
+
+尽管文献检索式将惩罚方法置于机器学习一侧与标准 logistic 回归对照检索，分析时我们仍将惩罚 logistic 回归（如 lasso、岭回归、弹性网）归入 logistic 回归而非机器学习。性能比较以受试者工作特征曲线（ROC 曲线）下面积（AUC）之差为准，提取 AUC 时按外部验证、内部验证、训练数据（无验证）的优先顺序取值。根据提取结果，机器学习算法划分为五大类：单棵分类树、随机森林、人工神经网络、支持向量机及其他算法。我们先对全部比较分析 AUC 差值，再按偏倚风险分层分析。为兼顾同一篇文献内多组比较的聚集性，我们采用随机效应 \term{meta 回归}{meta-regression}模型分析 logit 变换后 AUC 之差（即 $\operatorname{logit}(\mathrm{AUC}_{\mathrm{ML}}) - \operatorname{logit}(\mathrm{AUC}_{\mathrm{LR}})$），并以验证样本量的平方根作为权重。采用 $\operatorname{logit}(\mathrm{AUC})$ 是为了克服 AUC 受限于 $[0,1]$ 区间的有界性（Pepe，2003）。
+
+\compsub{3}{结果}
+
+文献检索共检出 2016 年 1 月至 2017 年 8 月间发表的 927 篇文献。依据标题与摘要排除 802 篇，全文筛选阶段再排除 54 篇，最终纳入 71 项研究（完整文献列表见原文附表 A.3 与参考文献 [27--97]）。纳入研究横跨多个临床学科，以肿瘤学（12 项，17\%）和心血管医学（10 项，14\%）最为常见，其次为重症医学（8 项，11\%）与内分泌学（8 项，11\%）（原文附表 A.4）。
+
+\compsub{3.1}{纳入研究的一般特征}
+
+最常见的研究设计为队列研究（$n = 39$，55\%）和横断面研究（$n = 18$，25\%），其余包括干预研究汇总数据（6 项，8\%）、（巢式）病例对照研究（2 项，3\%）、队列与干预研究混合数据（2 项，3\%）、横断面与队列混合数据（1 项，1\%）及设计不清（3 项，4\%）（原文附表 A.5）。总体上，50 项研究（70\%）关注预后结局，19 项（27\%）关注诊断结局，2 项（3\%）两者兼有。绝大多数研究（$n = 64$，90\%）基于已有数据（回顾性利用，前瞻性收集仅 3 项，4\%），27 项（38\%）采用基于医院的多中心数据（单中心医院数据 22 项，31\%；基于人群数据 19 项，27\%），多中心研究的中位中心数为 5 个（范围 2--1,137）（原文附表 A.6）。
+
+纳入研究的中位总样本量为 1,250 例（范围 72--3,994,872），中位候选预测因子数为 19 个（范围 5--563；多分类预测因子计为 1 个）。71 篇文献共预测 102 个结局（其中 9 篇预测多个结局），中位事件率为 0.18（范围 0.002--0.50）；事件数定义为较小结局类别的研究对象例数。训练数据中，中位每预测因子事件数仅为 8（范围 0.3--6,697；四分位距 4--34，共涉及 128 个建模场景，其中 26 个因信息缺失无法推算）。
+
+关于缺失数据处理，32 项研究（45\%）未说明或表述不清（原文附表 A.7--A.8）。16 项研究（23\%）采用完整病例分析，14 项（20\%）采用权宜做法（包括均值等定值插补、缺失指示变量法、删除变量或其组合），9 项（13\%）\footnote{译注：原文正文作 11\%；按 $9/71$ 计算及原文附表 A.7 应为 13\%。}采用单一或多重\term{随机插补}{stochastic imputation}，但记录大多简略不清。
+
+\compsub{3.2}{算法概况}
+
+全部 71 项研究中，64 项采用标准（极大似然）logistic 回归，其中 9 项同时采用惩罚 logistic 回归（lasso、岭回归或弹性网），1 项同时采用 boosting logistic 回归（原文表 1 及附表 A.9）。另有 6 项仅采用惩罚 logistic 回归，1 项仅采用 bagging logistic 回归（归作机器学习）。在 15 项采用惩罚 logistic 回归的研究中，使用 lasso 8 项、弹性网 5 项、岭回归 4 项，另有 2 项将 lasso 或岭回归作为调参选项（部分研究同时采用多种惩罚形式）。
+
+43 项研究使用了不止一种机器学习算法。最常用的机器学习算法依次为分类树（$n = 30$，42\%；其中 CART 20 项、C4.5 5 项、CHAID 4 项、条件推断树 1 项、类型不清 2 项）、随机森林（28 项，39\%）、人工神经网络（26 项，37\%）和支持向量机（24 项，34\%）。在 26 项使用人工神经网络的研究中，22 项采用单隐藏层，3 项采用多隐藏层，1 项隐藏层数不清。在 24 项使用支持向量机的研究中，Gaussian 核（“径向基函数”核）最为常见（$n = 10$），其余包括线性核 5 项、将核函数纳入调参 5 项、多项式核 2 项及核函数不清 7 项（部分研究考察多种核函数）。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 1}\quad 纳入研究所使用的算法（$n = 71$ 项研究）}
+{\small
+\begin{tabular}{ll}
+\toprule
+算法类型 & 研究数（\%） \\
+\midrule
+logistic 回归（LR）方法 & 71（100\%） \\
+\quad 仅标准 LR & 54 \\
+\quad 标准 LR 与惩罚 LR & 9 \\
+\quad 仅惩罚 LR & 6 \\
+\quad 标准 LR 与 boosting LR & 1 \\
+\quad bagging LR & 1 \\
+备选机器学习方法 & \\
+\quad 分类树（如 CART、C4.5） & 30（42\%） \\
+\quad 随机森林（RF） & 28（39\%） \\
+\quad 支持向量机（SVM） & 24（34\%） \\
+\quad 人工神经网络（ANN） & 26（37\%） \\
+\quad 其他算法 & 30（42\%） \\
+\quad\quad boosting 树方法（如梯度 boosting 机） & 16 \\
+\quad\quad 朴素贝叶斯 & 9 \\
+\quad\quad 多种方法集成\textsuperscript{a} & 4 \\
+\quad\quad $K$ 近邻（KNN） & 3 \\
+\quad\quad 多元自适应回归样条（MARS） & 3 \\
+\quad\quad 贝叶斯网络 & 2 \\
+\quad\quad bagging 分类树 & 1 \\
+\quad\quad 贝叶斯加性回归树（BART） & 1 \\
+\quad\quad 遗传算法 & 1 \\
+\quad\quad RF 与 LR 结合 & 1 \\
+\quad\quad RF 与 SVM 结合 & 1 \\
+\quad\quad 模糊逻辑 & 1 \\
+\quad\quad logistic 模型树 & 1 \\
+\quad\quad 朴素贝叶斯树 & 1 \\
+\quad\quad 树增强朴素贝叶斯 & 1 \\
+备选传统统计方法 & 5（7\%） \\
+\quad 广义加性模型（GAM） & 2 \\
+\quad 判别分析 & 1 \\
+\quad Poisson 回归 & 1 \\
+\quad 广义估计方程（GEE） & 1 \\
+\bottomrule
+\end{tabular}}
+\par\smallskip
+{\small\raggedright 注：计数均以文献篇数为单位；例如一篇文献若使用多种分类树，仅计一次。\textsuperscript{a} 不含简单的 bagging 与 boosting。\par}
+\end{table}
+
+\compsub{3.3}{模型开发}
+
+不区分算法（logistic 回归与机器学习合并）来看，14 项研究（20\%）未明确交代建模过程中连续预测因子的处理方式（原文附表 A.10）。18 项研究（25\%）对部分或全部连续变量实施了\term{离散化}{discretization}\footnote{译注：原文正文写作“对部分或全部算法”，与附表 A.10 不符（“因算法而异”另列 2 项），此处按附表改正。}（切分为两类或更多类，其中分类化 10 项占 14\%，二分化 8 项占 11\%）；37 项（52\%）保留连续建模，但文中往往未明确说明；2 项（3\%）的处理方式因算法而异。41 项研究（58\%）报告在拟合模型前执行了数据驱动变量选择（22 项仅用于部分算法，占 31\%；19 项用于全部算法，占 27\%），28 项（39\%）预先设定变量，2 项（3\%）不清。
+
+专就 logistic 回归而言，71 项研究中有 47 项（66\%）对连续预测因子的处理不清。在这 47 项中，有 33 项保留了部分或全部连续变量（29 项全保留连续、4 项部分离散化），但未说明是否考察非线性关联；其余 14 项完全未交代连续变量的处理方式。仅 1 项研究（1\%）明确假定连续变量与结局呈线性关联。20 项研究（28\%）对部分或全部连续预测因子做了离散化（其中 16 项全部离散化，4 项部分离散化），而仅 7 项研究（10\%）实际考察了非线性（2 项改用 GAM 作为替代、2 项在结果中呈现分段效应但方法不清、1 项采用限制性立方样条、1 项采用惩罚样条、1 项因预期非线性而将体质指数分类化）。对于交互作用，63 项研究（89\%）未明确提及 logistic 回归是否纳入交互项；其余 8 项（11\%）虽涉及交互项，但具体做法往往表述模糊（原文附表 A.11）。
+
+惩罚 logistic 回归以及许多机器学习算法均包含决定模型复杂度与灵活性的超参数。针对五类最常用算法，至少半数研究未明言\term{超参数调优}{hyperparameter tuning}的具体方式（原文附表 A.12）：要么未说明超参数是经过调优还是采用默认设置（惩罚 LR 20\%、分类树 33\%、RF 21\%、SVM 29\%、ANN 19\%），要么虽声称已调优但未交代调优流程（惩罚 LR 47\%、分类树 37\%、RF 29\%、SVM 46\%、ANN 50\%）；明确报告调优流程的研究比例在五类算法中仅介于 13\% 至 27\% 之间。
+
+\compsub{3.4}{模型验证}
+
+在模型验证策略上（原文表 2），29 项研究（41\%）采用单次随机拆分，将数据划分为训练集-测试集或训练集-验证集-测试集；25 项研究（35\%）采用重抽样（其中交叉验证 15 项、重复随机拆分 9 项、自助法 1 项）；7 项研究（10\%）采用某种形式的外部验证，最常见为按时间拆分训练集与测试集（4 项），其余为按中心拆分、内部–外部交叉验证和独立数据集各 1 项；7 项研究（10\%）未验证模型性能；3 项研究（4\%）的验证方式因算法而异。在 48 项研究（68\%）中，至少一种算法的验证流程存在报告不清或潜在偏倚。常见原因包括在全部数据上完成超参数调优或变量选择（或未明确说明所用数据集），以及采用重抽样验证时未在每次重抽样中完整重复全部建模步骤（原文附表 A.13）。按具体原因统计，明确存在偏倚的突出情形包括无性能验证（10 项）、利用测试集优化模型（5 项）、重抽样中未重复变量选择（4 项）、选择性仅报告表现最佳的机器学习算法（3 项）以及全数据变量选择后再拆分训练测试集（2 项）；报告不清则最常表现为未说明超参数在何数据上调优（27 项）、未说明变量选择所用数据（4 项）及可能以同一重抽样同时调参与验证（4 项）。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 2}\quad 研究层面的模型验证方法与验证偏倚风险概况（$n = 71$ 项研究）}
+{\small
+\begin{tabular}{llll}
+\toprule
+\multirow{2}{*}{验证类型} & \multicolumn{2}{l}{验证偏倚风险分类\textsuperscript{a}} & \multirow{2}{*}{合计，研究数（\%）} \\
+\cmidrule(lr){2-3}
+ & 无 & 不清／有 & \\
+\midrule
+无验证 & & 7 & 7（10\%） \\
+单次随机拆分 & 10 & 19 & 29（41\%） \\
+重抽样 & 6 & 19 & 25（35\%） \\
+\quad 重复随机拆分 & 3 & 6 & 9 \\
+\quad 交叉验证 & 3 & 12 & 15 \\
+\quad 自助法 & & 1 & 1 \\
+外部验证 & 7 & & 7（10\%） \\
+\quad 按时间拆分 & 4 & & 4 \\
+\quad 按中心拆分 & 1 & & 1 \\
+\quad 内部–外部交叉验证 & 1 & & 1 \\
+\quad 独立数据集 & 1 & & 1 \\
+因算法而异 & & 3 & 3（4\%） \\
+\midrule
+总计，$n$（\%） & 23（32\%） & 48（68\%） & 71 \\
+\bottomrule
+\end{tabular}}
+\par\smallskip
+{\small\raggedright 注：计数均以文献篇数为单位。“无”指该研究全部模型在此条目均评为无偏倚；“不清／有”指该研究至少一个模型在此条目评为“不清”或“有偏倚”。\textsuperscript{a} 模型验证偏倚风险对应五项偏倚信号条目中的第一项，评定准则为：（1）须明确模型仅基于训练数据开发；（2）若采用重抽样验证（重复数据拆分、交叉验证、自助法），须明确全部建模步骤在每个训练集中均予重复；其余临时性缺陷另行记录列表。\par}
+\end{table}
+
+在性能评价指标方面，AUC 报告最为频繁（64 项研究，90\%），其次为灵敏度（45 项，63\%）、特异度（43 项，61\%）、阳性预测值（31 项，44\%）、总体准确率（29 项，41\%）与阴性预测值（25 项，35\%），而 Brier 分数仅 4 项（6\%）报告（原文附表 A.14）。56 项研究（79\%）完全未讨论校准性能（原文附表 A.15）。在讨论校准的 15 项研究中，最常用的方法为分组校准图（$n = 7$）；附表 A.15 细列各项校准方法（部分研究采用多种）为分组校准图或表 8 项、校准截距与斜率 3 项、仅训练集 Hosmer--Lemeshow 检验 3 项、验证集 Hosmer--Lemeshow 检验 3 项、校准斜率 1 项、平滑校准图 1 项以及总体预测与观测事件数比较 1 项。仅有 1 项研究（1\%）采用决策曲线分析评价了临床效用。
+
+另有 21 项研究（30\%）针对\term{结局不平衡}{outcome imbalance}（即事件率远偏离 50\%）采取了校正措施（原文附表 A.16），其中\term{欠采样}{undersampling} 8 项、加权法 5 项、尝试多种方法 3 项（2 项尝试了欠采样与\term{合成少数类过采样技术}{synthetic minority oversampling technique, SMOTE}，1 项尝试了欠采样、过采样与 SMOTE）、方法不清 3 项、单独使用 SMOTE 1 项以及抽样构造平衡训练集 1 项（详见第 4 节讨论）。
+
+\compsub{3.5}{logistic 回归与机器学习的性能比较}
+
+在五项偏倚风险信号条目中，问题最突出的是验证流程不清或存在偏倚（原文图 2 及附表 A.17）。按“存在偏倚或报告不清”汇总，五项条目在研究层面（$N = 71$）与比较层面（$N = 282$）的分布依次为：验证流程 48 项（68\%）／119 组（42\%），变量选择 24 项（32\%）\footnote{译注：$24/71$ 应为 34\%；原文附表 A.17 的例数与百分比不一致，照录。}／39 组（14\%），连续预测因子处理 16 项（23\%）／44 组（16\%），候选预测因子数量 6 项（8\%）／14 组（5\%），结局不平衡处理 3 项（4\%）／5 组（2\%）。
+
+我们从 58 篇文献中识别出 282 组标准或惩罚 logistic 回归（AUC 范围 0.52--0.97）与机器学习模型（AUC 范围 0.58--0.99）的比较。其余 13 篇文献未纳入比较的原因为：7 篇未报告 AUC，3 篇仅报告部分算法的 AUC，1 篇 AUC 仅保留一位小数，1 篇仅采用标准与惩罚 logistic 回归，1 篇仅采用 bagging logistic 回归与随机森林。282 组比较中，145 组（51\%）判定为低偏倚风险，137 组（49\%）为高偏倚风险。
+
+随机效应 meta 回归分析显示，合并全部 282 组比较时，机器学习的 $\operatorname{logit}(\mathrm{AUC})$ 平均较 logistic 回归高 $0.25$（95\% CI $0.12$ 至 $0.38$）。然而，按偏倚风险分层后结果截然不同：在 145 组低偏倚风险比较中，机器学习与 logistic 回归的 $\operatorname{logit}(\mathrm{AUC})$ 平均差值为 $0.00$（95\% CI $-0.18$ 至 $0.18$）；而在 137 组高偏倚风险比较中，机器学习的 $\operatorname{logit}(\mathrm{AUC})$ 平均高出 $0.34$（95\% CI $0.20$ 至 $0.47$）。按机器学习算法类别分层（原文图 4 汇总估计），单棵分类树在各类比较中均劣于其他机器学习算法，其余几类机器学习算法表现相近。具体而言，在低偏倚风险比较中，单棵分类树（$N = 16$）的 $\operatorname{logit}(\mathrm{AUC})$ 差值为 $-0.34$（95\% CI $-0.65$ 至 $-0.04$），明显低于 logistic 回归；随机森林（$N = 39$）为 $0.06$（95\% CI $-0.15$ 至 $0.26$），支持向量机（$N = 17$）为 $0.03$（95\% CI $-0.20$ 至 $0.26$），人工神经网络（$N = 27$）为 $-0.12$（95\% CI $-0.35$ 至 $0.12$），其他机器学习算法（$N = 46$）为 $-0.09$（95\% CI $-0.30$ 至 $0.12$），均无优于 logistic 回归的证据。相反，在高偏倚风险比较中，人工神经网络（$N = 25$）的 $\operatorname{logit}(\mathrm{AUC})$ 差值高达 $0.71$（95\% CI $0.55$ 至 $0.88$），随机森林（$N = 20$）为 $0.41$（95\% CI $0.22$ 至 $0.60$），支持向量机（$N = 26$）为 $0.33$（95\% CI $0.19$ 至 $0.48$），其他机器学习算法（$N = 40$）为 $0.31$（95\% CI $0.15$ 至 $0.47$），仅单棵分类树（$N = 26$）为 $0.05$（95\% CI $-0.10$ 至 $0.20$）。（总体未分层时，分类树、随机森林、支持向量机、人工神经网络与其他算法的 $\operatorname{logit}(\mathrm{AUC})$ 差值分别为 $0.00$、$0.33$、$0.24$、$0.47$ 与 $0.22$。）
+
+\begin{supfig}{机器学习与 logistic 回归的 AUC 差异：按偏倚风险分层}
+\supgraphic[0.96]{C06-logit-auc.pdf}
+图 A 汇总原文图 4：点为 $\operatorname{logit}(\mathrm{AUC})$ 的平均差值，横线为 95\% 置信区间，大于 0 表示机器学习更好。在低偏倚风险的比较（蓝）中，没有一类算法优于 logistic 回归，单棵分类树还明显更差；机器学习的优势只出现在高偏倚风险的比较（橙）中，人工神经网络最突出。图 B 把差值换算成 AUC：高偏倚风险比较的平均差 0.34，在 logistic 回归的 AUC 为 0.70、0.80、0.90 时，分别相当于 AUC 提高 0.066、0.049 和 0.027。验证流程的缺陷足以造成这种幅度的“提高”。
+\end{supfig}
+
+此外，原文附表 A.18 还记录了正文篇幅所限未能详述的方法学与报告失误，包括预测因子测量尺度与最终模型入选变量数频繁缺失、预后研究未界定预测时间窗或用横断面数据构建预后模型、仅绘制按切点二分类后的二值 ROC 曲线而非基于绝对风险预测的 ROC 曲线、先按年龄与性别匹配病例与对照再将二者作为预测因子、依据名义预测因子各水平与结局的关联赋予数值编码，以及在观测事件率仅 1\% 的数据中删去几乎全部非事件样本以凑出 50\% 平衡数据集等。
+
+\compsub{4}{讨论}
+
+本系统综述对比较 logistic 回归与机器学习临床预测模型的研究加以评估，得出以下主要结论：方法学与结果的报告普遍残缺含糊，模型验证流程仍常存在缺陷，风险预测的校准极少得到检验，且在低偏倚风险比较中，logistic 回归与机器学习的平均 AUC 并无差异。后一发现与传统统计方法往往表现颇佳的论断相吻合（Hand，2006）。
+
+基于上述发现，我们提出四项方法学与报告建议（原文表 A.19）。第一，详尽报告全部建模步骤与分析细节，以最大限度提升透明度与可重复性；建议遵循 TRIPOD 报告规范（Collins 等，2015），必要时在补充材料中提供完整说明；面对复杂流程，绘制涵盖开发与验证全过程的清晰流程图大有助益（例如 Yahya 等，2016）。第二，若采用重抽样开展内部验证，模型开发应基于全部可用数据完成，同时在重抽样中完整重复建模所用的全部步骤以估计预测性能（纳入研究中往往未在全部数据上拟合最终模型）；此外，应完整披露最终模型信息，以便开展独立外部验证。第三，同时报告训练性能与验证性能，两者之差能直观反映模型的乐观度与过拟合程度。第四，从校准（风险估计是否准确）与临床效用（是否改善临床决策）两个维度评价模型性能（Van Calster 等，2016）。校准评价宜采用校准曲线，并避免使用 Hosmer--Lemeshow 检验（Van Calster 等，2016；Austin 与 Steyerberg，2014；Harrell，2015）；临床效用可借助医学领域应用日广的决策曲线分析加以评估（Van Calster 等，2018）。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 A.19}\quad 针对算法比较研究的改进建议及其理由与说明}
+{\small
+\begin{tabular}{p{0.27\linewidth}p{0.67\linewidth}}
+\toprule
+建议 & 理由与进一步说明 \\
+\midrule
+完整报告全部建模步骤 & 报告不全使人无法判断模型的稳健性与效度。完整报告应包括：总数据集及各拆分集的样本量与结局事件数；数据驱动建模所考察的全部候选预测因子及其筛选方式；超参数调优细节；logistic 回归如何处理连续变量及是否、如何纳入交互项的明确说明；是否开展及采用何种数据驱动变量选择；以及每次重抽样数据集中完整建模过程的清晰描述。 \\
+\addlinespace
+采用重抽样内部验证时，同时基于全数据集开发并报告最终模型 & 若研究以开发面向医疗实践的临床预测模型为目标，须完整报告并公开模型以便后续外部验证。采用单次训练-测试集拆分时，开发数据即训练集，基于训练集构建的模型应用于测试集并应公开供外部验证；采用重抽样验证时，测试性能源于从总样本生成的多个训练集与测试集，此时开发数据为全部研究样本，故应基于全部数据拟合最终模型并公开以供验证。 \\
+\addlinespace
+同时报告训练性能与验证性能 & 开发数据上的性能因偏乐观常被省略，但其与内部验证性能（无论是单次测试集还是重抽样所得）之间的落差，能够直接提示模型的乐观度与过拟合程度。 \\
+\addlinespace
+评价风险预测的校准 & 在临床医学中，风险预测用于支持个体化决策，仅有区分度并不足够，还须评价预测风险的校准，以了解预测风险是否存在高估或低估。例如，过拟合模型往往低估低风险、高估高风险；校准不良会削弱模型的临床效用。 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+我们发现，机器学习文献与统计文献在若干概念与实践上存在分歧。首先，在机器学习文献中，“校准”常指将非概率型模型输出转换为概率的步骤（Chen 等，2018）；而在本文及临床预测统计文献中，校准指对概率（风险）估计可靠性的评价（Van Calster 等，2016），将模型输出转化为概率本身属于模型开发环节。其次，机器学习文献同样关注模型效用，例如\term{代价曲线}{cost curve}（Drummond 与 Holte，2006）与决策曲线分析在思路上颇为相近。
+最后，类别不平衡问题在机器学习文献中屡见不鲜（He 与 Garcia，2009），其根源在于该领域侧重分类任务及基于 50\% 风险切点的总体准确率。然而，人为校正类别不平衡会扭曲患病率（事件率）并产生失真的风险预测，这在临床风险预测中不可接受。尤其是欠采样会缩减样本量，不仅效率低下，而且近期研究已明确表明此举会增大过拟合风险（van Smeden 等，2019）。
+
+logistic 回归与机器学习的 AUC 比较结果取决于偏倚风险与机器学习的界定方式。本研究采用五项信号条目将比较划为低或高偏倚风险，但未考察 logistic 回归是否施加惩罚，也未考察是否纳入非线性项或交互项。回归有时仅被视作假定线性与可加性的方法（Goldstein 等，2017；Deo，2015），在比较研究中也多如此实现，例如两项依托公开数据集仓库的大型基准比较研究（Fernández-Delgado 等，2014；Couronné 等，2018）。有批评指出，强行假定线性与可加性可能压低回归的性能，不过这一影响取决于样本量大小。对于机器学习的界定，本研究采取较宽泛的标准，聚焦于 logistic 回归的备选算法，仅排除传统统计方法（同时排除了 GAM，尽管部分学者视其为机器学习方法）。其依据在于 logistic 回归长期作为临床预测的标准方法，更现代的算法往往以之为参照展开讨论（Chen 与 Asch，2017；Goldstein 等，2017；Pochet 与 Suykens，2006；Rajkomar 等，2018；Luo 等，2016；van der Ploeg 等，2014；Deo，2015；Ennis 等，1998）。
+
+未来研究应更着力于明确各类算法最能发挥优势的预测问题类型。例如，信噪比可能是决定机器学习成败的关键因素（Hastie 等，2009；Hand，2006；Ennis 等，1998）。机器学习往往在信噪比较强的问题中表现出色（Mitchell，1997a），如手写体识别、博弈或电力负荷预测；而临床预测问题的信噪比通常偏低（Ennis 等，1998）。
+
+本研究存在三项局限。第一，未考察样本量、预测因子数量、超参数调优等因素如何影响性能差异；此类探讨固然重要，但宜在同一批数据集上设置不同情景加以比较，以避免混杂（Couronné 等，2018）。第二，尽管文献一再警示（Steyerberg，2009；van der Ploeg 等，2014；Harrell，2015；van Smeden 等，2019；Steyerberg 等，2018），众多纳入研究的每候选预测因子事件数仍相当有限，该问题亟待重视。有学者主张，当仅考察有限的预设预测因子时机器学习未必胜过 logistic 回归，其优势在于应对海量预测因子（Kononenko，2001；Goldstein 等，2017；Deo 与 Nallamothu，2016；Rajkomar 等，2018；Luo 等，2016；Deo，2015）。遗憾的是，本综述纳入的 7 项含超过 100 个预测因子的研究所贡献的全部 23 组比较均属高偏倚风险；即便如此，这 23 组比较的中位 AUC 差值仍为 $-0.005$。与上述主张相反，近期模拟研究表明机器学习比 logistic 回归需要更多数据（van der Ploeg 等，2014）。第三，就此宽泛议题开展严谨细致的系统综述耗时甚久，期间必有新研究陆续发表；尽管方法学与报告质量可能有所改观，但即便在更长时间跨度内，报告规范颁布后的质量提升也往往十分缓慢（Pouwels 等，2016；Michelessi 等，2017；Kim 等，2019）。
+
+总之，目前缺乏证据支持临床预测模型中机器学习的 AUC 优于 logistic 回归的主张。比较两类算法的论文亟须改进报告质量，并遵循规范的验证流程（Boulesteix，2015）；除区分度外，还应同步评价校准与临床效用，从而界定现代方法真正优于传统回归的具体场景。
+
+\compsub{}{参考文献}
+
+{\small\raggedright
+\begin{comprefs}
+  \item Austin PC, Steyerberg EW. Graphical assessment of internal and external calibration of logistic regression models by using loess smoothers. Stat Med 2014;33:517--35. doi:\nolinkurl{10.1002/sim.5941}.
+  \item Beam AL, Kohane IS. Big data and machine learning in health care. JAMA 2018;319:1317--8.
+  \item Boulesteix AL. Ten simple rules for reducing overoptimistic reporting in methodological computational research. PLoS Comput Biol 2015;11:e1004191. doi:\nolinkurl{10.1371/journal.pcbi.1004191}.
+  \item Boulesteix AL, Lauer S, Eugster MJA. A plea for neutral comparison studies in computational sciences. PLoS One 2013;8:e61562. doi:\nolinkurl{10.1371/journal.pone.0061562}.
+  \item Boulesteix AL, Schmid M. Machine learning versus statistical modeling. Biom J 2014;56:588--93. doi:\nolinkurl{10.1002/bimj.201300226}.
+  \item Breiman L. Statistical modeling: the two cultures (with comments and a rejoinder by the author). Stat Sci 2001;16:199--231. doi:\nolinkurl{10.1214/ss/1009213726}.
+  \item Chen JH, Asch SM. Machine learning and prediction in medicine --- beyond the peak of inflated expectations. N Engl J Med 2017;376:2507--9. doi:\nolinkurl{10.1056/NEJMp1702071}.
+  \item Chen W, Sahiner B, Samuelson F, Pezeshk A, Petrick N. Calibration of medical diagnostic classifier scores to the probability of disease. Stat Methods Med Res 2018;27:1394--409. doi:\nolinkurl{10.1177/0962280216661371}.
+  \item Collins GS, Ogundimu EO, Cook JA, Le Manach Y, Altman DG. Quantifying the impact of different approaches for handling continuous predictors on the performance of a prognostic model. Stat Med 2016;35:4124--35.
+  \item Collins GS, Reitsma JB, Altman DG, Moons KGM. Transparent reporting of a multivariable prediction model for individual prognosis or diagnosis (TRIPOD): the TRIPOD statement. J Clin Epidemiol 2015;68:134--43.
+  \item Couronné R, Probst P, Boulesteix AL. Random forest versus logistic regression: a large-scale benchmark experiment. BMC Bioinformatics 2018;19:270. doi:\nolinkurl{10.1186/s12859-018-2264-5}.
+  \item Deo RC. Machine learning in medicine. Circulation 2015;132:1920--30. doi:\nolinkurl{10.1161/CIRCULATIONAHA.115.001593}.
+  \item Deo RC, Nallamothu BK. Learning about machine learning: the promise and pitfalls of big data and the electronic health record. Circ Cardiovasc Qual Outcomes 2016;9:618--20. doi:\nolinkurl{10.1161/CIRCOUTCOMES.116.003308}.
+  \item Drummond C, Holte RC. Cost curves: an improved method for visualizing classifier performance. Mach Learn 2006;65:95--130. doi:\nolinkurl{10.1007/s10994-006-8199-5}.
+  \item Ennis M, Hinton G, Naylor D, Revow M, Tibshirani R. A comparison of statistical learning methods on the Gusto database. Stat Med 1998;17:2501--8.
+  \item Fernández-Delgado M, Cernadas E, Barro S, Amorim D. Do we need hundreds of classifiers to solve real world classification problems? J Mach Learn Res 2014;15:3133--81.
+  \item Goldstein BA, Navar AM, Carter RE. Moving beyond regression techniques in cardiovascular risk prediction: applying machine learning to address analytic challenges. Eur Heart J 2017;38:1805--14. doi:\nolinkurl{10.1093/eurheartj/ehw302}.
+  \item Hand DJ. Classifier technology and the illusion of progress. Stat Sci 2006;21:1--14.
+  \item Harrell FE Jr. Regression Modeling Strategies. New York: Springer; 2015. doi:\nolinkurl{10.1007/978-3-319-19425-7}.
+  \item Hastie T, Tibshirani R, Friedman J. The Elements of Statistical Learning: Data Mining, Inference, and Prediction (2nd ed). New York: Springer; 2009. doi:\nolinkurl{10.1007/978-0-387-84858-7}.
+  \item He H, Garcia EA. Learning from imbalanced data. IEEE Trans Knowl Data Eng 2009;21:1263--84.
+  \item Kim DY, Park HS, Cho S, Yoon HS. The quality of reporting randomized controlled trials in the dermatology literature in an era where the CONSORT statement is a standard. Br J Dermatol 2019;180:1361--7. doi:\nolinkurl{10.1111/bjd.17432}.
+  \item Kononenko I. Machine learning for medical diagnosis: history, state of the art and perspective. Artif Intell Med 2001;23:89--109.
+  \item Lisboa PJ, Taktak AFG. The use of artificial neural networks in decision support in cancer: a systematic review. Neural Netw 2006;19:408--15. doi:\nolinkurl{10.1016/j.neunet.2005.10.007}.
+  \item Luo W, Phung D, Tran T, Gupta S, Rana S, Karmakar C, et al. Guidelines for developing and reporting machine learning predictive models in biomedical research: a multidisciplinary view. J Med Internet Res 2016;18:e323. doi:\nolinkurl{10.2196/jmir.5870}.
+  \item Michelessi M, Lucenteforte E, Miele A, Oddone F, Crescioli G, Fameli V, et al. Diagnostic accuracy research in glaucoma is still incompletely reported: an application of Standards for Reporting of Diagnostic Accuracy Studies (STARD) 2015. PLoS One 2017;12:e0189716.
+  \item Mitchell T. Does machine learning really work? AI Mag 1997a;18:11. doi:\nolinkurl{10.1609/aimag.v18i3.1303}.
+  \item Mitchell TM. Machine Learning. New York: McGraw Hill; 1997b.
+  \item Moons KGM, de Groot JAH, Bouwmeester W, Vergouwe Y, Mallett S, Altman DG, et al. Critical appraisal and data extraction for systematic reviews of prediction modelling studies: the CHARMS checklist. PLoS Med 2014;11:e1001744.
+  \item Pepe MS. The Statistical Evaluation of Medical Tests for Classification and Prediction. New York: Oxford University Press; 2003.
+  \item Pochet NLMM, Suykens JAK. Support vector machines versus logistic regression: improving prospective performance in clinical decision-making. Ultrasound Obstet Gynecol 2006;27:607--8. doi:\nolinkurl{10.1002/uog.2791}.
+  \item Pouwels KB, Widyakusuma NN, Groenwold RHH, Hak E. Quality of reporting of confounding remained suboptimal after the STROBE guideline. J Clin Epidemiol 2016;69:217--24.
+  \item Probst P, Bischl B, Boulesteix AL. Tunability: importance of hyperparameters of machine learning algorithms. arXiv preprint arXiv:1802.09596 2018.
+  \item Rajkomar A, Oren E, Chen K, Dai AM, Hajaj N, Liu PJ, et al. Scalable and accurate deep learning for electronic health records. npj Digit Med 2018;1:18. doi:\nolinkurl{10.1038/s41746-018-0029-1}.
+  \item Steyerberg EW. Clinical Prediction Models. New York: Springer; 2009. doi:\nolinkurl{10.1007/978-0-387-77244-8}.
+  \item Steyerberg EW, Harrell FE Jr, Borsboom GJJM, Eijkemans MJC, Vergouwe Y, Habbema JDF. Internal validation of predictive models: efficiency of some procedures for logistic regression analysis. J Clin Epidemiol 2001;54:774--81.
+  \item Steyerberg EW, Uno H, Ioannidis JPA, Van Calster B. Poor performance of clinical prediction models: the harm of commonly applied methods. J Clin Epidemiol 2018;98:133--43.
+  \item Van Calster B, Nieboer D, Vergouwe Y, De Cock B, Pencina MJ, Steyerberg EW. A calibration hierarchy for risk models was defined: from utopia to empirical data. J Clin Epidemiol 2016;74:167--76.
+  \item Van Calster B, Wynants L, Verbeek JFM, Verbakel JY, Christodoulou E, Vickers AJ, et al. Reporting and interpreting decision curve analysis: a guide for investigators. Eur Urol 2018;74:796--804. doi:\nolinkurl{10.1016/j.eururo.2018.08.038}.
+  \item van der Ploeg T, Austin PC, Steyerberg EW. Modern modelling techniques are data hungry: a simulation study for predicting dichotomous endpoints. BMC Med Res Methodol 2014;14:137.
+  \item van Smeden M, Moons KGM, de Groot JAH, Collins GS, Altman DG, Eijkemans MJC, et al. Sample size for binary logistic prediction models: beyond events per variable criteria. Stat Methods Med Res 2019;28:2455--74. doi:\nolinkurl{10.1177/0962280218784726}.
+  \item Whiting PF, Rutjes AWS, Westwood ME, Mallett S, Deeks JJ, Reitsma JB, et al. QUADAS-2: a revised tool for the quality assessment of diagnostic accuracy studies. Ann Intern Med 2011;155:529--36.
+  \item Yahya N, Ebert MA, Bulsara M, House MJ, Kennedy A, Joseph DJ, et al. Statistical-learning strategies generate only modestly performing predictive models for urinary symptoms following external beam radiotherapy of the prostate: a comparison of conventional and machine-learning methods. Med Phys 2016;43:2040. doi:\nolinkurl{10.1118/1.4944738}.
+\end{comprefs}}

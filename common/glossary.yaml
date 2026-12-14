@@ -1,0 +1,1229 @@
+terms:
+# ---- 本书固定译法（B0 2026-12-13，STYLE 第 2 节） ----
+- {en: "risk", zh: "风险", avoid: [], note: "预测概率；与 hazard 区分"}
+- {en: "hazard", zh: "危险率", avoid: ["风险率"], note: "与因果推断讲义一致；《生存分析》讲义译“风险”"}
+- {en: "hazard ratio (HR)", zh: "危险率比（HR）", avoid: [], note: "每章首次出现注明《生存分析》讲义译作“风险比”"}
+- {en: "case-mix", zh: "病例构成", avoid: ["病例混合"]}
+- {en: "overfitting", zh: "过拟合", avoid: []}
+- {en: "prediction model; clinical prediction model", zh: "预测模型；临床预测模型", avoid: []}
+- {en: "predictor; candidate predictor", zh: "预测因子；候选预测因子", avoid: ["预测变量"], note: "统计意义上泛指自变量时也可写“预测变量”，本书统一“预测因子”"}
+- {en: "outcome", zh: "结局", avoid: []}
+- {en: "events per variable (EPV)", zh: "每变量事件数（EPV）", avoid: []}
+- {en: "testimation bias", zh: "检验估计偏倚", avoid: [], note: "先检验后估计造成的系数高估；Steyerberg 也称 selection bias（本书译“筛选偏倚”）"}
+- {en: "selection bias (of coefficients after variable selection)", zh: "筛选偏倚", avoid: [], note: "本书第 5、11 章语境；与因果推断讲义的“选择偏倚”含义不同，首次出现加译注"}
+- {en: "model uncertainty; parameter uncertainty", zh: "模型不确定性；参数不确定性", avoid: []}
+- {en: "heuristic shrinkage factor", zh: "启发式收缩因子", avoid: []}
+- {en: "uniform shrinkage", zh: "均匀收缩", avoid: []}
+- {en: "penalized maximum likelihood", zh: "惩罚极大似然", avoid: ["惩罚最大似然"]}
+- {en: "bootstrap; bootstrap resampling", zh: "自助法；自助重抽样", avoid: [], note: "与 ESL 讲义一致；每章首次出现写“自助法（bootstrap）”"}
+- {en: "regression to the mean", zh: "向均值回归", avoid: []}
+# ---- 配套译读 C04：Steyerberg 第 5 章（2026-12-04）----
+- {en: "optimism; optimism-corrected performance", zh: "乐观度；乐观度校正性能", avoid: []}
+- {en: "apparent performance", zh: "表观性能", avoid: []}
+- {en: "effective degrees of freedom; generalized degrees of freedom (GDF)", zh: "有效自由度；广义自由度（GDF）", avoid: []}
+- {en: "candidate predictor", zh: "候选预测因子", avoid: []}
+- {en: "case-mix", zh: "病例组合", avoid: []}
+- {en: "testimation bias; winner's curse", zh: "检验后估计偏倚；赢家诅咒", avoid: []}
+- {en: "Stein's paradox", zh: "Stein 悖论", avoid: []}
+- {en: "selection bias", zh: "选择偏倚", avoid: []}
+- {en: "model uncertainty; parameter uncertainty", zh: "模型不确定性；参数不确定性", avoid: []}
+- {en: "noise variable", zh: "噪声变量", avoid: []}
+- {en: "regression to the mean", zh: "向均值回归", avoid: []}
+- {en: "calibration; calibration slope", zh: "校准；校准斜率", avoid: []}
+- {en: "c statistic", zh: "c 统计量", avoid: []}
+- {en: "internal validation; external validation; split-sample validation", zh: "内部验证；外部验证；样本拆分验证", avoid: []}
+- {en: "bootstrap validation; out-of-sample bootstrap; .632 / .632+ bootstrap", zh: "自助法验证；样本外自助法；0.632／0.632+ 自助法", avoid: []}
+- {en: "percentile method; bias-corrected percentile method (BCa)", zh: "百分位数法；偏倚校正百分位数法（BCa）", avoid: [], note: "照 Steyerberg 原文（卷一 C04 译注说明）：他描述的只是偏倚校正，相当于 CASI 11.3 节的 BC；严格的 BC 与 BCa 区分见下面 CASI 11.3、11.4 节两条"}
+- {en: "elastic net", zh: "弹性网", avoid: []}
+# ---- 配套译读 C05：卷一末专题（Steyerberg 第 15、16 章 + RMS 第 5 章，2026-12-05）----
+- {en: "sensitivity; specificity; Youden index", zh: "灵敏度；特异度；Youden 指数", avoid: ["敏感度", "约登指数"], note: "C05；sensitivity analysis 仍作“敏感性分析”"}
+- {en: "true positive (TP); false positive (FP); true negative (TN); false negative (FN)", zh: "真阳性；假阳性；真阴性；假阴性", avoid: []}
+- {en: "ROC curve (receiver operating characteristic)", zh: "ROC 曲线", avoid: [], note: "C05；医学文献常称“受试者工作特征曲线”，正文首次出现时括注"}
+- {en: "explained variation", zh: "解释变异", avoid: []}
+- {en: "logarithmic scoring rule; quadratic scoring rule", zh: "对数评分规则；二次评分规则", avoid: []}
+- {en: "scaled Brier score", zh: "尺度化 Brier 分数", avoid: []}
+- {en: "discrimination slope (Yates slope)", zh: "区分斜率（Yates 斜率）", avoid: ["判别斜率"]}
+- {en: "Lorenz (concentration) curve; Gini index", zh: "Lorenz（集中）曲线；Gini 指数", avoid: ["洛伦兹曲线", "基尼系数"]}
+- {en: "incremental value (of a marker); reclassification", zh: "增量价值；重分类", avoid: []}
+- {en: "net reclassification improvement (NRI); weighted NRI (wNRI); integrated discrimination index (IDI)", zh: "净重分类改善（NRI）；加权 NRI（wNRI）；综合区分指数（IDI）", avoid: ["净重新分类指数"]}
+- {en: "predictiveness curve; relative utility", zh: "预测度曲线；相对效用", avoid: []}
+- {en: "calibration-in-the-large", zh: "整体校准", avoid: ["大样本校准"], note: "C05；固定斜率为 1 时的校准截距 a"}
+- {en: "mean / weak / moderate / strong calibration", zh: "均值校准／弱校准／中等校准／强校准", avoid: []}
+- {en: "miscalibration; recalibration; recalibration test", zh: "校准不良；再校准；再校准检验", avoid: ["重新校准"]}
+- {en: "calibration plot; validation plot", zh: "校准图；验证图", avoid: []}
+- {en: "observed-to-expected ratio (O/E)", zh: "观测-期望比（O/E 比）", avoid: []}
+- {en: "Harrell's E statistic; estimated calibration index (ECI)", zh: "Harrell E 统计量；估计校准指数（ECI）", avoid: []}
+- {en: "Goeman–Le Cessie test", zh: "Goeman–Le Cessie 检验", avoid: []}
+- {en: "clinical usefulness", zh: "临床效用", avoid: ["临床有用性"]}
+- {en: "decision threshold; threshold probability; default policy", zh: "决策阈值；阈值概率；默认策略", avoid: [], note: "C05；分类用的概率界值沿用“切点”（cutoff）"}
+- {en: "harm-to-benefit ratio; undertreatment; overtreatment", zh: "危害/获益比；治疗不足；过度治疗", avoid: []}
+- {en: "net benefit (NB); standardized net benefit; test harm", zh: "净获益（NB）；标准化净获益；检测危害", avoid: ["净收益"]}
+- {en: "decision curve; decision curve analysis (DCA)", zh: "决策曲线；决策曲线分析（DCA）", avoid: []}
+- {en: "treat all; treat none", zh: "全部治疗；全部不治疗", avoid: []}
+- {en: "net interventions avoided", zh: "净减少干预", avoid: []}
+- {en: "accuracy rate; error rate; weighted accuracy", zh: "准确率；错误率；加权准确率", avoid: []}
+- {en: "verification bias", zh: "证实偏倚", avoid: ["验证偏倚", "核实偏倚"], note: "C05；只有部分对象得到金标准结果造成的偏倚；“验证”留给 validation"}
+- {en: "decision rule (clinical); impact analysis", zh: "决策规则；影响分析", avoid: [], note: "C05；Steyerberg 16.3 节"}
+- {en: "adherence; efficacy; effectiveness", zh: "依从性；效力；效果", avoid: []}
+- {en: "data splitting; strong internal validation; example validation", zh: "数据拆分；强内部验证；示例验证", avoid: ["实例验证"], note: "C05；Harrell RMS 5.3.1 节"}
+- {en: "phantom degrees of freedom", zh: "隐形自由度", avoid: [], note: "C05；建模时考察过、未留在最终模型里的参数所消耗的自由度"}
+- {en: "overfitting-corrected (index); randomization method (permuting Y)", zh: "过拟合校正的（指标）；随机置换法", avoid: []}
+- {en: "double bootstrap loop; ABCLOC", zh: "双层自助循环；ABCLOC（非对称自助置信限）", avoid: []}
+- {en: "redundancy analysis; uniqueness analysis", zh: "冗余分析；唯一性分析", avoid: []}
+- {en: "categorization (of a continuous predictor)", zh: "分类化（把连续预测因子切成若干组）", avoid: [], note: "C06；dichotomization 本书译“二分化”"}
+- {en: "residual confounding", zh: "残余混杂", avoid: ["剩余混杂"], note: "C06"}
+- {en: "inflection point", zh: "拐点", avoid: [], note: "C06"}
+- {en: "threshold effect", zh: "阈值效应", avoid: [], note: "C06"}
+- {en: "glycated hemoglobin (HbA1c)", zh: "糖化血红蛋白", avoid: [], note: "C06"}
+- {en: "bi-linear regression", zh: "两段线性回归", avoid: [], note: "C06"}
+- {en: "jolt (third derivative)", zh: "急动度", avoid: [], note: "C06；三阶导数"}
+- {en: "bin width", zh: "分箱宽度", avoid: [], note: "C06"}
+- {en: "moving linear regression", zh: "移动线性回归", avoid: [], note: "C06"}
+- {en: "super smoother (supsmu)", zh: "超级平滑器", avoid: [], note: "C06；Friedman"}
+- {en: "pretesting", zh: "预检验", avoid: [], note: "C06；先检验线性再决定最终检验"}
+- {en: "tensor spline", zh: "张量样条", avoid: [], note: "C06；与 tensor product basis（张量积基）同一思路"}
+- {en: "pooled test (of interactions)", zh: "合并检验", avoid: [], note: "C06"}
+- {en: "hemorrhagic stroke; pulse pressure; mean arterial pressure", zh: "出血性卒中；脉压；平均动脉压", avoid: [], note: "C06"}
+- {en: "backfitting (algorithm)", zh: "向后拟合（算法）", avoid: ["后退拟合", "反向拟合"], note: "S12；与 S10 一致"}
+- {en: "local scoring algorithm", zh: "局部得分算法", avoid: [], note: "S12；算法 9.2"}
+- {en: "scatterplot smoother; surface smoother; periodic smoother", zh: "散点图平滑器；曲面平滑器；周期平滑器", avoid: [], note: "S12"}
+- {en: "semiparametric model; partially linear model; log-additive model; sparse additive model", zh: "半参数模型；部分线性模型；对数加性模型；稀疏加性模型", avoid: [], note: "S12"}
+- {en: "Gauss–Seidel algorithm", zh: "Gauss--Seidel 算法", avoid: [], note: "S12；人名照写英文"}
+- {en: "confusion matrix", zh: "混淆矩阵", avoid: [], note: "S12"}
+- {en: "regression tree; classification tree; CART", zh: "回归树；分类树；分类与回归树（CART）", avoid: [], note: "S12"}
+- {en: "recursive binary partition / splitting; binary split; multiway split", zh: "递归二分切分；二分切分；多路切分", avoid: ["二元切分"], note: "S12；binary 译“二分”，与 bivariate“二元”区分"}
+- {en: "splitting variable; split point", zh: "切分变量；切分点", avoid: [], note: "S12"}
+- {en: "pruning; cost-complexity pruning; weakest link pruning", zh: "剪枝；代价复杂度剪枝；最弱连接剪枝", avoid: [], note: "S12；collapse（an internal node）译“折叠”"}
+- {en: "node impurity; internal (non-terminal) node; terminal node; pure node", zh: "结点不纯度；内部（非终端）结点；终端结点；纯结点", avoid: ["节点"], note: "S12"}
+- {en: "majority class", zh: "多数类", avoid: [], note: "S12"}
+- {en: "loss matrix", zh: "损失矩阵", avoid: [], note: "S12"}
+- {en: "surrogate split; surrogate variable", zh: "代理切分；代理变量", avoid: ["替代切分"], note: "S12；9.2.4、9.6 节"}
+- {en: "linear combination split; soft split; hard split", zh: "线性组合切分；软切分；硬切分", avoid: [], note: "S12"}
+- {en: "perspective plot", zh: "透视图", avoid: [], note: "S12"}
+- {en: "patient rule induction method (PRIM); bump hunting", zh: "耐心规则归纳法（PRIM）；寻峰", avoid: [], note: "S12"}
+- {en: "peeling; pasting (PRIM)", zh: "剥离；粘贴", avoid: [], note: "S12"}
+- {en: "box support; rule set", zh: "盒子支持度；规则集", avoid: [], note: "S12"}
+- {en: "multivariate adaptive regression splines (MARS); reflected pair; backward deletion", zh: "多元自适应回归样条（MARS）；反射对；向后删除", avoid: [], note: "S12；PolyMARS 照写"}
+- {en: "hierarchical mixtures of experts (HME); expert network; gating network", zh: "层级混合专家（HME）；专家网络；门控网络", avoid: [], note: "S12"}
+- {en: "latent class model", zh: "潜类别模型", avoid: [], note: "S12"}
+- {en: "prognostic factor; risk screening", zh: "预后因素；风险筛查", avoid: [], note: "S12"}
+- {en: "hybrid (approaches; stepwise selection)", zh: "组合（方法；逐步选择）", avoid: ["混合方法"], note: "V1；与 hybrid models 译“组合模型”一致，mixed 才译“混合”"}
+- {en: "standard error bar", zh: "标准误棒", avoid: [], note: "图中表示 ±1 个标准误的竖线；standard error band 译标准误带"}
+- {en: "out-of-bag (OOB) sample; OOB error", zh: "袋外（OOB）样本；袋外误差", avoid: []}
+- {en: "variable importance; permutation importance", zh: "变量重要性；置换重要性", avoid: []}
+- {en: "proximity plot; proximity matrix", zh: "邻近图；邻近矩阵", avoid: []}
+- {en: "multidimensional scaling (MDS)", zh: "多维缩放", avoid: [], note: "经典多元统计也作“多维标度”"}
+- {en: "de-correlation; de-correlated (trees)", zh: "去相关；去相关的（树）", avoid: []}
+- {en: "relevant variable (vs noise variable)", zh: "有关变量（与噪声变量相对）", avoid: ["相关变量"], note: "“相关变量”留给 correlated variables"}
+- {en: "fully grown tree", zh: "充分生长的树", avoid: ["完全生长的树"]}
+- {en: "minimum node size", zh: "最小结点规模", avoid: ["最小结点大小"]}
+- {en: "daughter node", zh: "子结点", avoid: ["子节点"]}
+- {en: "gradient boosting; gradient boosted model (GBM)", zh: "梯度 boosting；梯度 boosting 模型（GBM）", avoid: ["梯度提升"]}
+- {en: "interaction order; interaction depth", zh: "交互作用阶数；交互作用深度", avoid: []}
+- {en: "nested spheres (example)", zh: "嵌套球（例子）", avoid: []}
+- {en: "mean absolute error", zh: "平均绝对误差", avoid: []}
+- {en: "sampling correlation", zh: "抽样相关", avoid: []}
+- {en: "permutation distribution", zh: "置换分布", avoid: []}
+- {en: "axis-oriented", zh: "沿坐标轴方向的", avoid: []}
+- {en: "decision region", zh: "决策区域", avoid: []}
+- {en: "random subspace", zh: "随机子空间", avoid: []}
+- {en: "randomized tree; stochastic perturbation", zh: "随机化树；随机扰动", avoid: []}
+- {en: "sub-sampling (without replacement)", zh: "子抽样（不放回）", avoid: []}
+- {en: "AdaBoost.M1; Discrete AdaBoost; Real AdaBoost", zh: "AdaBoost.M1；Discrete AdaBoost；Real AdaBoost", avoid: [], note: "S14；保留英文"}
+- {en: "weak classifier", zh: "弱分类器", avoid: [], note: "S14"}
+- {en: "additive expansion; basis function expansion", zh: "加性展开；基函数展开", avoid: ["可加展开"], note: "S14"}
+- {en: "forward stagewise additive modeling", zh: "向前分步加性建模", avoid: ["前向分步可加建模"], note: "S14；与 forward stagewise regression 的“向前分步”一致"}
+- {en: "exponential loss", zh: "指数损失", avoid: [], note: "S14"}
+- {en: "population minimizer", zh: "总体极小值点", avoid: ["总体最小化子"], note: "S14"}
+- {en: "binomial deviance; multinomial deviance", zh: "二项偏差；多项偏差", avoid: [], note: "S14；ESL 第 10 章的偏差不乘 2，即负对数似然"}
+- {en: "surrogate loss function", zh: "代理损失函数", avoid: [], note: "S14"}
+- {en: "absolute loss; absolute error loss; Huber loss", zh: "绝对损失；绝对误差损失；Huber 损失", avoid: [], note: "S14"}
+- {en: "M-regression", zh: "M-回归", avoid: [], note: "S14；10.6 节"}
+- {en: "off-the-shelf (procedure)", zh: "现成（方法／过程）", avoid: [], note: "S14；10.7 节标题加引号"}
+- {en: "predictive learning; black box (method)", zh: "预测学习；黑箱（方法）", avoid: [], note: "S14"}
+- {en: "computational scalability; interpretability", zh: "计算可扩展性；可解释性", avoid: [], note: "S14；表 10.1"}
+- {en: "base learner", zh: "基学习器", avoid: [], note: "S14；与 weak learner 弱学习器、base classifier 基分类器并列"}
+- {en: "tree boosting; boosted tree (model)", zh: "树 boosting；boosting 树（模型）", avoid: ["提升树"], note: "S14；boosting 保留英文"}
+- {en: "relative importance; partial dependence; partial dependence plot", zh: "相对重要性；偏依赖；偏依赖图", avoid: ["部分依赖"], note: "S14；10.8、10.13 节"}
+- {en: "slow learning", zh: "慢学习", avoid: [], note: "S14；10.1.1 节"}
+- {en: "meta-parameter; empirical risk", zh: "元参数；经验风险", avoid: [], note: "S14；10.9 节"}
+- {en: "combinatorial optimization; modal class; tree induction", zh: "组合优化；众数类别；树归纳", avoid: [], note: "S14；10.9 节"}
+- {en: "scaled classification tree", zh: "缩放分类树", avoid: [], note: "S14；10.9 节，β T(x; Θ) 且 γ ∈ {−1, 1}"}
+- {en: "Platt scaling; isotonic regression (calibration)", zh: "Platt 缩放；保序回归（校准）", avoid: [], note: "S14 延伸框"}
+- {en: "steepest descent", zh: "最速下降", avoid: []}
+- {en: "step length; line search", zh: "步长；线搜索", avoid: []}
+- {en: "gradient tree boosting", zh: "梯度树 boosting", avoid: ["梯度树提升"]}
+- {en: "generalized residuals; pseudo residuals", zh: "广义残差；伪残差", avoid: []}
+- {en: "multiple additive regression trees (MART)", zh: "多重加性回归树（MART）", avoid: []}
+- {en: "ANOVA expansion", zh: "ANOVA 展开（方差分析展开）", avoid: []}
+- {en: "decision stump", zh: "决策树桩", avoid: []}
+- {en: "right-sized trees; tree size", zh: "规模合适的树；树的规模", avoid: ["树的大小"], note: "与 9.2 节“树的规模”、第 15 章“最小结点规模”统一"}
+- {en: "early stopping", zh: "早停", avoid: []}
+- {en: "stochastic gradient boosting", zh: "随机梯度 boosting", avoid: []}
+- {en: "relevance (of a predictor)", zh: "重要程度", avoid: ["相关度"], note: "形容词 relevant 仍译“有关”"}
+- {en: "marginal average", zh: "边际平均", avoid: []}
+- {en: "average absolute error (AAE)", zh: "平均绝对误差（AAE）", avoid: []}
+- {en: "spatial autoregression", zh: "空间自回归", avoid: []}
+- {en: "boosted regression trees (BRT)", zh: "boosting 回归树", avoid: []}
+- {en: "abundance; species richness", zh: "多度；（物种）丰富度", avoid: []}
+- {en: "presence/absence data", zh: "出现/未出现数据", avoid: ["存在/缺失数据"], note: "“缺失”留给 missing data"}
+- {en: "relative influence (gbm)", zh: "相对影响", avoid: []}
+- {en: "null rate (error rate of always predicting the largest class)", zh: "零模型错误率", avoid: []}
+- {en: "multiclass exponential loss", zh: "多类指数损失", avoid: []}
+- {en: "symmetric logistic transform", zh: "对称 logistic 变换", avoid: []}
+- {en: "PAC (probably approximately correct) learning; computational learning theory; VC theory", zh: "PAC 学习；计算学习理论；VC 理论", avoid: []}
+- {en: "martingale residual", zh: "鞅残差", avoid: []}
+- {en: "two-part model; smearing estimator (Duan)", zh: "两部模型；涂抹估计（Duan）", avoid: []}
+- {en: "direct standardization; g-formula", zh: "直接标准化；G 公式", avoid: []}
+- {en: "composite predictor", zh: "复合的预测函数", avoid: ["复合预测子"]}
+- {en: "error-correcting output codes (ECOC)", zh: "纠错输出编码（ECOC）", avoid: []}
+- {en: "coding matrix", zh: "编码矩阵", avoid: []}
+- {en: "Hamming distance", zh: "Hamming 距离", avoid: []}
+- {en: "ill-posed", zh: "不适定", avoid: []}
+- {en: "bet on sparsity principle", zh: "“押注稀疏”原则", avoid: []}
+- {en: "dense (coefficients)", zh: "稠密", avoid: []}
+- {en: "noise-to-signal ratio (NSR)", zh: "噪信比（NSR）", avoid: []}
+- {en: "monotone lasso", zh: "单调 lasso", avoid: []}
+- {en: "augmented dictionary", zh: "增广字典", avoid: []}
+- {en: "maximal-margin; margin-maximizing", zh: "最大间隔；最大化间隔", avoid: []}
+- {en: "normalized L1 margin", zh: "归一化 L1 间隔", avoid: []}
+- {en: "margin-symmetric solution", zh: "间隔对称解", avoid: []}
+- {en: "post-processing; post-processor", zh: "后处理；后处理器", avoid: []}
+- {en: "importance sampling", zh: "重要性抽样", avoid: []}
+- {en: "characteristic width", zh: "特征宽度", avoid: []}
+- {en: "importance sampled learning ensemble (ISLE)", zh: "重要性抽样学习集成（ISLE）", avoid: []}
+- {en: "rule ensemble; RuleFit", zh: "规则集成；RuleFit", avoid: []}
+- {en: "kernel trick", zh: "核技巧", avoid: []}
+- {en: "hidden unit", zh: "隐藏单元", avoid: ["隐单元"]}
+- {en: "informative missing; non-ignorable non-response", zh: "信息性缺失；不可忽略无响应", avoid: []}
+- {en: "serial data", zh: "序列数据", avoid: []}
+- {en: "full likelihood model", zh: "完全似然模型", avoid: []}
+- {en: "missingness indicator (method)", zh: "缺失指示变量（法）", avoid: []}
+- {en: "recursive partitioning", zh: "递归划分", avoid: ["递归分割"]}
+- {en: "unconstrained imputation", zh: "无约束插补", avoid: []}
+- {en: "recipient (in imputation)", zh: "受体", avoid: []}
+- {en: "approximate Bayesian bootstrap", zh: "近似贝叶斯自助法", avoid: []}
+- {en: "apparent variance; apparent standard error", zh: "表观方差；表观标准误", avoid: []}
+- {en: "Type 1 matching (PMM)", zh: "1 型匹配", avoid: []}
+- {en: "Rubin's rules", zh: "Rubin 法则", avoid: []}
+- {en: "improper imputation", zh: "非恰当插补", avoid: []}
+- {en: "chi-squared discount (factor)", zh: "（$\\chi^2$）折扣因子", avoid: []}
+- {en: "fraction of missing information", zh: "缺失信息比例", avoid: []}
+- {en: "posterior stacking", zh: "后验堆叠", avoid: []}
+- {en: "effective sample size (with missing data)", zh: "有效样本量", avoid: []}
+- {en: "jackknife; jackknife estimate of standard error", zh: "刀切法；刀切法标准误估计", avoid: ["折刀法"], note: "CASI 第 10 章"}
+- {en: "bootstrap sample; bootstrap replication", zh: "自助样本；自助重复值", avoid: ["自助法样本"], note: "“B 次自助重复”指次数，单个统计量值称自助重复值"}
+- {en: "bootstrap distribution; bootstrap standard error; ideal bootstrap estimate", zh: "自助法分布；自助法标准误；理想自助法估计", avoid: []}
+- {en: "bias-corrected (BC) percentile method; bias-correction value z0", zh: "偏倚校正（BC）百分位数法；偏倚校正值", avoid: [], note: "CASI 11.3 节；与 BCa 区分"}
+- {en: "BCa method (bias-corrected and accelerated); acceleration a", zh: "BCa 方法（偏倚校正与加速）；加速 a", avoid: [], note: "CASI 11.4 节"}
+- {en: "bootstrap-t interval", zh: "自助法 t 区间", avoid: []}
+- {en: "standard interval (theta-hat ± 1.96 se)", zh: "标准区间", avoid: []}
+- {en: "resampling vector; resampling plan", zh: "重抽样向量；重抽样方案", avoid: []}
+- {en: "infinitesimal jackknife", zh: "无穷小刀切法", avoid: []}
+- {en: "multisample bootstrap; moving block bootstrap; Bayesian bootstrap", zh: "多样本自助法；移动块自助法；贝叶斯自助法", avoid: []}
+- {en: "jackknife-after-bootstrap", zh: "自助后刀切法", avoid: []}
+- {en: "median unbiased; transformation invariance", zh: "中位数无偏；变换不变性", avoid: []}
+- {en: "pivotal quantity; pivotal argument", zh: "枢轴量；枢轴论证", avoid: []}
+- {en: "Neyman's construction", zh: "Neyman 构造", avoid: []}
+- {en: "fiducial inference", zh: "信任推断", avoid: ["信念推断"], note: "数学名词作“信任”（信任分布、信任区间）"}
+- {en: "second-order accurate", zh: "二阶精确", avoid: []}
+- {en: "noncentral chi-square", zh: "非中心卡方", avoid: []}
+- {en: "dummy variable (argument of a function)", zh: "哑元", avoid: [], note: "数学上的占位变元；回归中的 0-1 变量仍译“哑变量”"}
+- {en: "divide-and-conquer", zh: "分治", avoid: []}
+- {en: "split-variable randomization", zh: "切分变量随机化", avoid: []}
+- {en: "bootstrap frequency vector", zh: "自助频数向量", avoid: []}
+- {en: "maximal-depth tree", zh: "最大深度的树", avoid: []}
+- {en: "adaptive nearest-neighbor estimator", zh: "自适应最近邻估计量", avoid: []}
+- {en: "Jensen's inequality", zh: "Jensen 不等式", avoid: []}
+- {en: "split criterion", zh: "切分准则", avoid: []}
+- {en: "best-first (tree growing)", zh: "最优优先（生长）", avoid: [], note: "CASI 17.2：每次切分残差平方和下降最多的终端结点；d 次切分得 d + 1 个终端结点"}
+- {en: "amyotrophic lateral sclerosis (ALS); Lou Gehrig's disease", zh: "肌萎缩侧索硬化（ALS）；Lou Gehrig 病", avoid: [], note: "俗称“渐冻症”，只在导读里说明，译文不加"}
+- {en: "under-shrunk (ensemble)", zh: "收缩不足（的集成）", avoid: []}
+- {en: "smoothing operator", zh: "平滑算子", avoid: []}
+- {en: "block-coordinate (fashion)", zh: "分块坐标（方式）", avoid: []}
+- {en: "plurality vote", zh: "相对多数投票", avoid: []}
+- {en: "Bayesian trees", zh: "贝叶斯树", avoid: []}
+- {en: "global method (interpretation)", zh: "全局方法", avoid: [], note: "C10；与“局部方法”相对"}
+- {en: "range rule", zh: "极差法则", avoid: [], note: "C10；极差除以 4 粗估标准差"}
+- {en: "accumulated local effects (ALE) plot", zh: "累积局部效应图（ALE 图）", avoid: []}
+- {en: "individual conditional expectation (ICE) plot", zh: "个体条件期望图（ICE 图）", avoid: []}
+- {en: "centered ICE plot (c-ICE); anchor point", zh: "中心化 ICE 图；锚点", avoid: []}
+- {en: "derivative ICE plot (d-ICE)", zh: "导数 ICE 图", avoid: []}
+- {en: "permutation feature importance", zh: "置换特征重要性", avoid: [], note: "C10；与 variable importance 的“置换重要性”同义"}
+- {en: "model reliance", zh: "模型依赖度", avoid: [], note: "Fisher 等（2018）"}
+- {en: "variance-based feature importance; Sobol index; functional ANOVA", zh: "基于方差的特征重要性；Sobol 指数；函数型方差分析", avoid: []}
+- {en: "model-agnostic; model-specific", zh: "模型无关；模型专用", avoid: ["模型不可知", "模型特异"]}
+- {en: "feature value (Molnar: a sample's value on a feature)", zh: "特征取值", avoid: ["特征值"], note: "C10；避免与矩阵的特征值（eigenvalue）混淆"}
+- {en: "coalitional game theory; coalition; player; payout", zh: "合作博弈论；联盟；玩家；收益", avoid: []}
+- {en: "Shapley value", zh: "Shapley 值", avoid: ["沙普利值"]}
+- {en: "value function (cooperative game)", zh: "价值函数", avoid: []}
+- {en: "marginal contribution", zh: "边际贡献", avoid: []}
+- {en: "attribution method; feature attribution", zh: "归因方法；特征归因", avoid: []}
+- {en: "Efficiency / Symmetry / Dummy / Additivity (Shapley axioms)", zh: "效率性／对称性／哑元性／可加性", avoid: [], note: "C10；Shapley 值的四条公理，统计里的 efficiency 仍译“效率”"}
+- {en: "interventional (marginal) vs conditional value function", zh: "介入式（边际）价值函数／条件期望价值函数", avoid: [], note: "C10 补充图与复现框用语"}
+- {en: "conditional sampling", zh: "条件抽样", avoid: []}
+- {en: "SHAP (SHapley Additive exPlanations)", zh: "SHAP（Shapley 加性解释）", avoid: []}
+- {en: "KernelSHAP; TreeSHAP; SHAP kernel", zh: "KernelSHAP；TreeSHAP；SHAP 核", avoid: []}
+- {en: "additive feature attribution method; explanation model", zh: "加性特征归因方法；解释模型", avoid: []}
+- {en: "coalition vector; simplified features; superpixel", zh: "联盟向量；简化特征；超像素", avoid: []}
+- {en: "local accuracy; missingness; consistency (SHAP properties)", zh: "局部准确性；缺失性；一致性", avoid: [], note: "C10；SHAP 的三条性质。统计估计的 consistency 仍译“相合性”"}
+- {en: "force plot", zh: "力图", avoid: []}
+- {en: "SHAP feature importance; SHAP summary plot; SHAP dependence plot", zh: "SHAP 特征重要性；SHAP 汇总图；SHAP 依赖图", avoid: []}
+- {en: "Shapley interaction index; SHAP interaction values", zh: "Shapley 交互作用指数；SHAP 交互作用值", avoid: []}
+- {en: "contrastive explanation", zh: "对比解释", avoid: []}
+- {en: "leave-one-covariate-out (LOCO) importance", zh: "LOCO 重要性（去掉一个变量重新拟合）", avoid: []}
+- {en: "slack variable", zh: "松弛变量", avoid: []}
+- {en: "cost parameter (SVM)", zh: "代价参数", avoid: []}
+- {en: "soft margin", zh: "软间隔", avoid: []}
+- {en: "nonsupport point", zh: "非支持点", avoid: []}
+- {en: "inner product kernel; polynomial kernel; radial basis kernel", zh: "内积核；多项式核；径向基核", avoid: []}
+- {en: "squared hinge loss; margin maximizing loss function", zh: "平方合页损失；最大化间隔的损失函数", avoid: []}
+- {en: "regularization parameter", zh: "正则化参数", avoid: []}
+- {en: "decision function", zh: "决策函数", avoid: []}
+- {en: "convex combination", zh: "凸组合", avoid: []}
+- {en: "hierarchical basis", zh: "层级基", avoid: []}
+- {en: "skin of the orange (example)", zh: "橘子皮（例子）", avoid: []}
+- {en: "additive spline; BRUTO", zh: "加性样条；BRUTO", avoid: []}
+- {en: "epsilon-insensitive error measure; support vector regression", zh: "ε 不敏感误差度量；支持向量回归", avoid: []}
+- {en: "VC complexity; structural risk minimization", zh: "VC 复杂度；结构风险最小化", avoid: []}
+- {en: "Gaussian node network; single-layer / multi-layer perceptron", zh: "Gaussian 结点网络；单层／多层感知机", avoid: []}
+- {en: "flexible discriminant analysis (FDA)", zh: "灵活判别分析（FDA）", avoid: []}
+- {en: "penalized discriminant analysis (PDA)", zh: "惩罚判别分析（PDA）", avoid: []}
+- {en: "mixture discriminant analysis (MDA); subclass; mixture center", zh: "混合判别分析（MDA）；子类；混合中心", avoid: []}
+- {en: "canonical coordinates (LDA)", zh: "典型坐标", avoid: [], note: "4.3.3 节的 discriminant coordinates 译“判别坐标”"}
+- {en: "blurred response matrix", zh: "模糊响应矩阵", avoid: []}
+- {en: "class profile", zh: "类别剖面", avoid: []}
+- {en: "correspondence analysis", zh: "对应分析", avoid: []}
+- {en: "subspace reduction", zh: "子空间降维", avoid: []}
+- {en: "K-means clustering; cluster center", zh: "K 均值聚类；聚类中心", avoid: []}
+- {en: "prototype classifier; nearest prototype classification", zh: "原型分类器；最近原型分类", avoid: []}
+- {en: "multimodal (distribution)", zh: "多峰（的）", avoid: []}
+- {en: "waveform data", zh: "波形数据", avoid: []}
+- {en: "softmax", zh: "softmax", avoid: []}
+- {en: "association rule; market basket analysis", zh: "关联规则；购物篮分析", avoid: ["市场篮子分析"], note: "S17"}
+- {en: "item set; frequent item set", zh: "项集；频繁项集", avoid: [], note: "S17"}
+- {en: "support; confidence; lift (association rules)", zh: "支持度；置信度；提升度", avoid: [], note: "S17；变量的取值集合（support of a variable）仍译“支集”"}
+- {en: "antecedent; consequent (association rules)", zh: "前件；后件", avoid: [], note: "S17"}
+- {en: "expected confidence", zh: "期望置信度", avoid: [], note: "S17"}
+- {en: "Apriori algorithm", zh: "Apriori 算法", avoid: [], note: "S17"}
+- {en: "conjunctive rule; conjunction; disjunction", zh: "合取规则；合取；析取", avoid: [], note: "S17"}
+- {en: "generalized association rule; generalized item set", zh: "广义关联规则；广义项集", avoid: [], note: "S17"}
+- {en: "reference density; density ratio", zh: "参照密度；密度比", avoid: [], note: "S17（14.2.4 节）"}
+- {en: "cluster analysis; data segmentation", zh: "聚类分析；数据分割", avoid: [], note: "S17"}
+- {en: "similarity; dissimilarity; dissimilarity matrix", zh: "相似度；相异度；相异度矩阵", avoid: ["相异性"], note: "S17"}
+- {en: "attribute (clustering)", zh: "属性", avoid: [], note: "S17；即变量"}
+- {en: "object dissimilarity", zh: "对象相异度", avoid: [], note: "S17"}
+- {en: "combinatorial algorithm; mixture modeling; mode seeking (bump hunting)", zh: "组合算法；混合建模；众数寻找（寻峰）", avoid: [], note: "S17（14.3.4 节）"}
+- {en: "encoder (clustering); cluster assignment", zh: "编码器；聚类分配", avoid: [], note: "S17；k = C(i)"}
+- {en: "point scatter; within-cluster point scatter; between-cluster point scatter", zh: "点散布；类内点散布；类间点散布", avoid: [], note: "S17（式 14.28–14.29）"}
+- {en: "within-cluster sum of squares", zh: "类内平方和", avoid: [], note: "S17"}
+- {en: "K-medoids; medoid", zh: "K 中心点；中心点", avoid: ["K 中位点"], note: "S17"}
+- {en: "Lloyd's algorithm", zh: "Lloyd 算法", avoid: [], note: "S17；即 K 均值的交替算法"}
+- {en: "vector quantization (VQ); codebook; codeword", zh: "向量量化（VQ）；码本；码字", avoid: [], note: "S17"}
+- {en: "lossy compression; lossless compression; distortion; rate (bits per pixel)", zh: "有损压缩；无损压缩；失真；码率", avoid: [], note: "S17"}
+- {en: "Gap statistic", zh: "Gap 统计量", avoid: ["间隙统计量"], note: "S17（14.3.11 节）"}
+- {en: "hierarchical clustering; agglomerative; divisive", zh: "层次聚类；凝聚；分裂", avoid: ["系统聚类"], note: "S17"}
+- {en: "dendrogram", zh: "树状图", avoid: ["谱系图"], note: "S17"}
+- {en: "cophenetic dissimilarity; cophenetic correlation coefficient", zh: "共表型相异度；共表型相关系数", avoid: [], note: "S17"}
+- {en: "ultrametric inequality", zh: "超度量不等式", avoid: [], note: "S17（式 14.40）"}
+- {en: "single linkage; complete linkage; group average (average linkage)", zh: "单连接；完全连接；组平均（平均连接）", avoid: ["单链接", "全连接"], note: "S17"}
+- {en: "nearest-neighbor technique; furthest-neighbor technique", zh: "最近邻法；最远邻法", avoid: [], note: "S17（层次聚类）"}
+- {en: "chaining (single linkage); diameter (of a cluster)", zh: "链式效应；（类的）直径", avoid: [], note: "S17"}
+- {en: "singleton (cluster); daughter cluster", zh: "单元素类；子类", avoid: [], note: "S17"}
+- {en: "clustering tendency", zh: "聚类趋势", avoid: [], note: "S17"}
+- {en: "self-organizing map (SOM); principal curve", zh: "自组织映射；主曲线", avoid: [], note: "S17 首次出现；14.4、14.5 节详述"}
+- {en: "Stirling number of the second kind", zh: "第二类 Stirling 数", avoid: [], note: "S17（式 14.30）"}
+- {en: "constrained topological map; topological lattice; neighborhood function", zh: "约束拓扑映射；拓扑网格；邻域函数", avoid: []}
+- {en: "reconstruction error", zh: "重构误差", avoid: []}
+- {en: "document retrieval; term-document matrix; corpus", zh: "文档检索；词项-文档矩阵；语料库", avoid: []}
+- {en: "left singular vector; right singular vector", zh: "左奇异向量；右奇异向量", avoid: []}
+- {en: "manifold; linear manifold", zh: "流形；线性流形", avoid: []}
+- {en: "Procrustes transformation; Procrustes distance; Procrustes average", zh: "Procrustes 变换；Procrustes 距离；Procrustes 平均", avoid: []}
+- {en: "Frobenius matrix norm", zh: "Frobenius 矩阵范数", avoid: []}
+- {en: "affine-invariant average", zh: "仿射不变平均", avoid: []}
+- {en: "preshape; preshape space", zh: "预形状；预形状空间", avoid: []}
+- {en: "morphometrics; landmark", zh: "形态测量学；标志点", avoid: []}
+- {en: "principal curve; principal surface", zh: "主曲线；主曲面", avoid: []}
+- {en: "principal points; Voronoi region", zh: "主点；Voronoi 区域", avoid: []}
+- {en: "spectral clustering", zh: "谱聚类", avoid: []}
+- {en: "similarity graph; similarity matrix; adjacency matrix", zh: "相似图；相似度矩阵；邻接矩阵", avoid: []}
+- {en: "mutual K-nearest-neighbor graph; fully connected graph", zh: "互 K 近邻图；全连接图", avoid: [], note: "原书定义用“或”，实为对称 K 近邻图，见 14.5.3 节译注"}
+- {en: "graph Laplacian; unnormalized / normalized graph Laplacian", zh: "图 Laplacian；未归一化 / 归一化图 Laplacian", avoid: []}
+- {en: "vertex; edge; degree (of a vertex)", zh: "顶点；边；度", avoid: []}
+- {en: "graph partition; connected component", zh: "图划分；连通分量", avoid: []}
+- {en: "random walk; transition probability matrix", zh: "随机游走；转移概率矩阵", avoid: []}
+- {en: "kernel principal components (kernel PCA); Gram matrix; double-centered", zh: "核主成分（核 PCA）；Gram 矩阵；双重中心化", avoid: []}
+- {en: "sparse principal components (sparse PCA); SCoTLASS", zh: "稀疏主成分（稀疏 PCA）；SCoTLASS", avoid: []}
+- {en: "corpus callosum", zh: "胼胝体", avoid: []}
+- {en: "non-negative matrix factorization (NMF)", zh: "非负矩阵分解（NMF）", avoid: []}
+- {en: "archetypal analysis; archetype", zh: "原型分析；原型", avoid: [], note: "与 prototype（原型）同译；archetype 指位于数据凸包顶点附近的“纯”原型"}
+- {en: "latent variable; factor analysis; factor loadings; factor rotation", zh: "潜变量；因子分析；因子载荷；因子旋转", avoid: []}
+- {en: "psychometrics", zh: "心理测量学", avoid: []}
+- {en: "independent component analysis (ICA); independent component; mixing matrix", zh: "独立成分分析（ICA）；独立成分；混合矩阵", avoid: []}
+- {en: "blind source separation; cocktail party problem", zh: "盲源分离；鸡尾酒会问题", avoid: []}
+- {en: "whitening; pre-whitened", zh: "白化；预白化", avoid: []}
+- {en: "differential entropy; mutual information; Kullback-Leibler distance", zh: "微分熵；互信息；Kullback-Leibler 距离", avoid: []}
+- {en: "negentropy; kurtosis", zh: "负熵；峰度", avoid: []}
+- {en: "electroencephalography (EEG); artifact", zh: "脑电图（EEG）；伪迹", avoid: []}
+- {en: "exploratory projection pursuit; projection index", zh: "探索性投影寻踪；投影指标", avoid: []}
+- {en: "tilted Gaussian density; quartic spline", zh: "倾斜 Gaussian 密度；四次样条", avoid: []}
+- {en: "fixed point algorithm", zh: "不动点算法", avoid: []}
+- {en: "Amari metric; condition number", zh: "Amari 度量；条件数", avoid: []}
+- {en: "power method", zh: "幂法", avoid: []}
+- {en: "dynamic time warping", zh: "动态时间规整", avoid: []}
+- {en: "stress function; least squares scaling; Kruskal–Shepard scaling", zh: "应力函数；最小二乘缩放；Kruskal–Shepard 缩放", avoid: ["压力函数"], note: "S19；原书印作 Shephard"}
+- {en: "Sammon mapping", zh: "Sammon 映射", avoid: []}
+- {en: "classical scaling; classical MDS; metric scaling; nonmetric scaling", zh: "经典缩放；经典 MDS；度量缩放；非度量缩放", avoid: ["经典标度"], note: "multidimensional scaling 仍译“多维缩放”"}
+- {en: "local multidimensional scaling (local MDS); manifold mapping", zh: "局部多维缩放（局部 MDS）；流形映射", avoid: []}
+- {en: "isometric feature mapping (ISOMAP); geodesic distance", zh: "等距特征映射（ISOMAP）；测地距离", avoid: []}
+- {en: "locally linear embedding (LLE); embedding; affine mixture; trailing eigenvectors", zh: "局部线性嵌入（LLE）；嵌入；仿射混合；尾特征向量", avoid: [], note: "原书作 local linear embedding；trailing eigenvectors 指最小特征值对应的特征向量"}
+- {en: "graph layout", zh: "图布局", avoid: []}
+- {en: "PageRank; outlink; incoming link; link matrix", zh: "PageRank；出链；入链；链接矩阵", avoid: []}
+- {en: "irreducible (Markov chain); aperiodic", zh: "不可约；非周期", avoid: [], note: "irreducible error 仍译“不可约误差”"}
+- {en: "shape registration; dynamic projection pursuit; principal points", zh: "形状配准；动态投影寻踪；主点", avoid: []}
+- {en: "product-marginal distribution", zh: "边际分布的乘积", avoid: [], note: "同 14.2.6 节"}
+- {en: "iterative proportional scaling", zh: "迭代比例缩放", avoid: []}
+- {en: "genomics; proteomics; computational biology", zh: "基因组学；蛋白质组学；计算生物学", avoid: []}
+- {en: "diagonal linear discriminant analysis (diagonal LDA); independence rule", zh: "对角线性判别分析（对角 LDA）；独立规则", avoid: []}
+- {en: "nearest shrunken centroids; nearest centroid classifier; nearest medoids", zh: "最近收缩质心；最近质心分类器；最近中心点", avoid: []}
+- {en: "discriminant score; pooled within-class standard deviation", zh: "判别得分；合并类内标准差", avoid: []}
+- {en: "gene expression array; over-expression; under-expression", zh: "基因表达阵列；过表达；低表达", avoid: []}
+- {en: "small round blue-cell tumors (SRBCT)", zh: "小圆蓝细胞肿瘤（SRBCT）", avoid: [], note: "BL、EWS、NB、RMS 译 Burkitt 淋巴瘤、Ewing 肉瘤、神经母细胞瘤、横纹肌肉瘤"}
+- {en: "recursive feature elimination", zh: "递归特征消除", avoid: []}
+- {en: "one versus all (OVA); one versus one (OVO); margin tree", zh: "一对多（OVA）；一对一（OVO）；间隔树", avoid: []}
+- {en: "affine subspace", zh: "仿射子空间", avoid: []}
+- {en: "protein mass spectrometry; time of flight; mass-to-charge ratio (m/z)", zh: "蛋白质质谱；飞行时间；质荷比（m/z）", avoid: []}
+- {en: "baseline subtraction; warping (of spectra)", zh: "基线扣除；规整", avoid: []}
+- {en: "fused lasso; fused lasso signal approximator", zh: "融合 lasso；融合 lasso 信号近似器", avoid: []}
+- {en: "comparative genomic hybridization (CGH); copy number", zh: "比较基因组杂交（CGH）；拷贝数", avoid: []}
+- {en: "proximity matrix; string kernel; feature map; kernelize", zh: "邻近矩阵；字符串核；特征映射；核化", avoid: []}
+- {en: "bag of words", zh: "词袋", avoid: []}
+- {en: "acute lymphoblastic leukemia (ALL); acute myeloid leukemia (AML)", zh: "急性淋巴细胞白血病（ALL）；急性髓系白血病（AML）", avoid: []}
+- {en: "mean operator", zh: "均值算子", avoid: []}
+- {en: "supervised principal components; thresholded PLS", zh: "监督主成分；阈值化 PLS", avoid: ["有监督主成分"]}
+- {en: "pre-conditioning; pre-conditioned lasso", zh: "预条件化；预条件化 lasso", avoid: []}
+- {en: "latent factor; latent-structure model", zh: "潜因子；潜结构模型", avoid: []}
+- {en: "censored survival data; right censored", zh: "删失生存数据；右删失", avoid: []}
+- {en: "Kaplan–Meier estimate; survival function; log-rank test", zh: "Kaplan–Meier 估计；生存函数；对数秩检验", avoid: []}
+- {en: "Cox proportional hazards regression model; Cox score", zh: "Cox 比例风险回归模型；Cox 得分", avoid: []}
+- {en: "multiple hypothesis testing; family-wise error rate (FWER)", zh: "多重假设检验；族错误率（FWER）", avoid: []}
+- {en: "Bonferroni method; Benjamini–Hochberg (BH) procedure", zh: "Bonferroni 方法；Benjamini–Hochberg（BH）方法", avoid: []}
+- {en: "positive false discovery rate (pFDR); q-value; local false discovery rate", zh: "正错误发现率（pFDR）；q 值；局部错误发现率", avoid: []}
+- {en: "significance analysis of microarrays (SAM); differentially expressed genes", zh: "微阵列显著性分析（SAM）；差异表达基因", avoid: []}
+- {en: "pooled null distribution; positive dependence", zh: "合并原假设分布；正相依", avoid: []}
+- {en: "data piling; maximal data piling direction", zh: "数据堆积；最大数据堆积方向", avoid: []}
+- {en: "large-scale hypothesis testing; large-scale testing", zh: "大规模假设检验；大规模检验", avoid: []}
+- {en: "two-groups model; mixture density; null proportion", zh: "两群模型；混合密度；原假设比例", avoid: []}
+- {en: "false-discovery proportion (Fdp); Bayes false-discovery rate (Fdr)", zh: "错误发现比例（Fdp）；贝叶斯错误发现率（Fdr）", avoid: []}
+- {en: "tail-area false-discovery rate; true-discovery rate (tdr)", zh: "尾部面积错误发现率；真发现率（tdr）", avoid: []}
+- {en: "theoretical null; empirical null; permutation null", zh: "理论原假设分布；经验原假设分布；置换原假设分布", avoid: ["理论零分布", "经验零分布"]}
+- {en: "Bonferroni bound; Holm's procedure", zh: "Bonferroni 界；Holm 方法", avoid: []}
+- {en: "relevance (of other cases, CASI 15.6); relevance function", zh: "关联性；关联性函数", avoid: []}
+- {en: "zero set (locfdr null interval)", zh: "零集", avoid: []}
+- {en: "Lehmann alternative; root mean square correlation", zh: "Lehmann 备择；均方根相关", avoid: []}
+- {en: "diffusion tensor imaging (DTI); voxel; dyslexia", zh: "弥散张量成像（DTI）；体素；阅读障碍", avoid: []}
+- {en: "sharp null hypothesis; attained significance level", zh: "精确原假设；实得显著性水平", avoid: []}
+- {en: "input attributes (vs. features, CS229)", zh: "输入属性", avoid: []}
+- {en: "least mean squares (LMS); batch gradient descent", zh: "最小均方（LMS）；批量梯度下降", avoid: []}
+- {en: "monomial", zh: "单项式", avoid: []}
+- {en: "valid kernel; Mercer kernel; Mercer's theorem; Moore–Aronszajn theorem", zh: "有效核；Mercer 核；Mercer 定理；Moore–Aronszajn 定理", avoid: []}
+- {en: "kernel perceptron", zh: "核感知机", avoid: []}
+- {en: "Lagrangian; generalized Lagrangian", zh: "Lagrange 函数；广义 Lagrange 函数", avoid: ["拉格朗日函数"]}
+- {en: "primal (optimization) problem; dual (optimization) problem; primal / dual variable", zh: "原（优化）问题；对偶（优化）问题；原变量／对偶变量", avoid: []}
+- {en: "weak duality; strong duality; strictly feasible; Slater's condition", zh: "弱对偶；强对偶；严格可行；Slater 条件", avoid: []}
+- {en: "KKT dual complementarity condition; complementary slackness; active constraint", zh: "KKT 对偶互补条件；互补松弛条件；活跃约束", avoid: []}
+- {en: "optimal margin classifier; functional margin; geometric margin", zh: "最优间隔分类器；函数间隔；几何间隔", avoid: []}
+- {en: "sequential minimal optimization (SMO); maximal violating pair; working set selection", zh: "序列最小优化（SMO）；最大违反对；工作集选择", avoid: []}
+- {en: "coordinate ascent", zh: "坐标上升", avoid: []}
+- {en: "box constraint; clipping; convergence tolerance; heuristic", zh: "箱形约束；截断；收敛容差；启发式方法", avoid: []}
+- {en: "least-squares kernel machine; sequence kernel association test (SKAT)", zh: "最小二乘核机器；序列核关联检验（SKAT）", avoid: []}
+- {en: "partial likelihood; log partial likelihood", zh: "偏似然；对数偏似然", avoid: ["部分似然"], note: "V3 统一；卷二第 10 章、C12 同"}
+# ---- 待定项的决定（主会话 2026-12-13）----
+- {en: internal validity; external validity, zh: 内部效度；外部效度, avoid: ["外部有效性"], note: "同因果推断讲义；第 19 章章名译“外部效度的模式”"}
+- {en: Cox proportional hazards model; Cox regression; proportional hazards assumption, zh: Cox 比例风险模型；Cox 回归；比例风险假定, avoid: [], note: "习惯专名保留“比例风险”，虽然 hazard 本书译“危险率”"}
+- {en: subdistribution hazard; subdistribution hazard ratio (sHR), zh: 部分分布危险率；部分分布危险率比（sHR）, avoid: [], note: "同因果推断讲义"}
+- {en: proportional odds model; proportional odds assumption, zh: 比例优势模型；比例优势假定, avoid: ["比例比数模型"], note: "习惯专名；odds 本身仍译“比值”"}
+- {en: Brier score; scaled Brier score; time-dependent Brier score, zh: Brier 分数；尺度化 Brier 分数；时间依赖 Brier 分数, avoid: ["Brier 得分"], note: "同 ESL 讲义"}
+- {en: meta-analysis, zh: meta 分析, avoid: ["荟萃分析"], note: "同因果推断讲义"}
+- {en: dichotomization; dichotomize, zh: 二分化；二分, avoid: ["二分划分"], note: "ESL 讲义作“二分划分”，本书用更常见的“二分化”"}
+- {en: multilevel model; multilevel analysis; multilevel imputation, zh: 多层模型；多层分析；多层插补, avoid: [], note: "同 GLMLMM、ESL 讲义；医学文献也称“多水平模型”"}
+- {en: non-collapsibility, zh: 不可折叠性, avoid: ["不可压缩性"], note: "同因果推断讲义"}
+- {en: lasso; LASSO; least absolute shrinkage and selection operator, zh: lasso, avoid: ["套索", "LASSO"], note: "原书写 LASSO，本书一律小写，同 ESL 讲义"}
+- {en: power; statistical power; underpowered, zh: （检验）效能；效能不足, avoid: ["功效不足"], note: "同 ESL 讲义"}
+- {en: null hypothesis; alternative hypothesis, zh: 原假设；备择假设, avoid: ["零假设"], note: "同 ESL 讲义"}
+- {en: Type I error; Type II error, zh: 第一类错误；第二类错误, avoid: ["I 型错误", "II 型错误"], note: "同 ESL 讲义"}
+- {en: log-rank test, zh: 对数秩检验, avoid: [], note: "同 ESL 讲义；《生存分析》讲义作“log-rank 检验”"}
+- {en: risk ratio; relative risk, zh: 风险比；相对危险度, avoid: [], note: "同 ESL、因果推断讲义；不要与 hazard ratio（危险率比）混淆"}
+- {en: landmark; landmarking; landmark analysis, zh: 界标；界标法；界标分析, avoid: [], note: "动态预测语境；首次出现括注 landmark"}
+- {en: median odds ratio (MOR), zh: 中位比值比（MOR）, avoid: [], note: "第 21 章；因果推断讲义的 MOR 指边际比值比，首次出现说明"}
+- {en: full model, zh: 全模型, avoid: [], note: "本书指纳入全部预先设定的候选预测因子的模型，与逐步选择后的缩减模型相对"}
+- {en: knot, zh: 结点, avoid: ["节点"], note: "样条的结点、树的结点，同 ESL 讲义"}
+# ---- Gemini 按章起草（2026-12-13，主会话合并；与上文重复的已去掉）----
+- {en: clinical prediction model; prediction model, zh: 临床预测模型；预测模型, avoid: ["预报模型"], note: "前言首见，全书核心概念；综合多项特征估计个体诊断或预后绝对风险；沿用 ESL“预测”"}
+- {en: diagnostic outcome; prognostic outcome, zh: 诊断结局；预后结局, avoid: [], note: "前言首见；前者针对当前是否患病，后者针对未来事件或转归；沿用 ESL outcome 译“结局”"}
+- {en: personalized evidence-based medicine, zh: 个体化循证医学, avoid: ["个性化循证医学"], note: "前言首见，第 1 章详述；将循证医学群体证据与个体化绝对风险预测结合"}
+- {en: routinely collected data, zh: 常规收集数据, avoid: [], note: "前言首见；日常诊疗、登记库与医保系统常规记录的医疗数据"}
+- {en: omics; genomics; proteomics; metabolomics; transcriptomics; glycomics, zh: 组学；基因组学；蛋白质组学；代谢组学；转录组学；糖组学, avoid: [], note: "前言首见，第 1、6 章提及；高维分子特征来源"}
+- {en: critical appraisal, zh: 批判性评价, avoid: ["严格评阅"], note: "前言首见，第 24 章（CHARMS）详述；系统评价预测模型研究偏倚风险与适用性"}
+- {en: simulation study, zh: 模拟研究, avoid: [], note: "前言首见，全书多章使用；通过设定的数据生成过程检验统计方法性能"}
+- {en: screening; overdiagnosis, zh: 筛查；过度诊断, avoid: [], note: "第 1 章；在无症状人群中早期检出疾病，以及筛查检出本不影响寿命的惰性病变"}
+- {en: diagnostic test; diagnostic workup; natural history, zh: 诊断试验；诊断流程；自然史, avoid: [], note: "第 1 章；诊断流程含序贯有创或昂贵检查路径，自然史指未干预时的疾病自然病程"}
+- {en: prognosis research; prognostic factor; prognostic model, zh: 预后研究；预后因素；预后模型, avoid: [], note: "前言与第 1 章首见；沿用 ESL“预后因素”；预后因素研究重单因素关联，预后模型整合多因素预测绝对风险"}
+- {en: evidence-based medicine (EBM), zh: 循证医学（EBM）, avoid: [], note: "前言首见，第 1 章表 1.1 详述"}
+- {en: reference class problem, zh: 参照类问题, avoid: ["参考类问题"], note: "第 1 章（1.1.1 节）；RCT 群体平均结果应用于具体个体时的适用范围张力；“参照”与 ESL reference group 一致"}
+- {en: personalized medicine; stratified medicine; precision medicine, zh: 个体化医学；分层医学；精准医学, avoid: ["个性化医学"], note: "第 1 章表 1.1；利用生物标志物缩小参照类以实现个体化决策"}
+- {en: Big Data, zh: 大数据, avoid: [], note: "前言首见，第 1 章表 1.1 与第 24 章详述；医疗语境指登记库、理赔库及多源链接数据"}
+- {en: registry data; claims data; administrative database, zh: 登记数据；医保理赔数据；行政管理数据库, avoid: ["注册表数据"], note: "第 1 章首见，第 3、17、21 章详述；常规医疗大数据来源，但易存在编码偏倚与混杂缺失"}
+- {en: machine learning (ML); data mining; artificial intelligence (AI), zh: 机器学习（ML）；数据挖掘；人工智能（AI）, avoid: [], note: "前言首见，第 1 章表 1.1 详述；沿用 ESL“机器学习；数据挖掘”"}
+- {en: shared decision-making (SDM), zh: 医患共同决策（SDM）, avoid: [], note: "前言首见，第 1 章表 1.1 详述；医患共同权衡个体风险与偏好"}
+- {en: randomized controlled trial (RCT), zh: 随机对照试验（RCT）, avoid: [], note: "前言首见，第 1、2 章详述；沿用 ESL"}
+- {en: biomarker; genetic marker, zh: 生物标志物；遗传标志物, avoid: [], note: "第 1 章首见，第 3 章表 3.6 详述开发分期"}
+- {en: etiologic research, zh: 病因学研究, avoid: [], note: "第 1 章；探索生物学机制与因果关系，区别于以绝对风险估计为目标的预测研究"}
+- {en: additivity; additive effect, zh: 可加性；加性效应, avoid: ["可加效应"], note: "第 1 章首见，第 12 章详述；沿用 ESL；指线性预测子尺度上各效应相加"}
+- {en: linearity; nonlinearity, zh: 线性；非线性, avoid: [], note: "第 1 章首见，第 9、12 章详述；连续变量效应与结局变换尺度间的函数关系"}
+- {en: aleatory uncertainty, zh: 偶然不确定性, avoid: ["随机性不确定"], note: "第 1 章（1.2.2 节）；又称随机不确定性，指个体在已知真实概率下仍无法避免的结局随机性"}
+- {en: epistemic uncertainty; systematic uncertainty, zh: 认知不确定性；系统不确定性, avoid: ["知识不确定性"], note: "第 1 章（1.2.2 节）；源于模型结构、参数估计与跨场景差异、可借更多数据与知识缩减的不确定性"}
+- {en: prespecified model, zh: 预设模型, avoid: ["先验模型"], note: "第 1 章首见，第 5、10 章详述；分析数据前即固定变量与函数形式的模型"}
+- {en: regression coefficient; standard error (SE); confidence interval (CI); p-value, zh: 回归系数；标准误（SE）；置信区间（CI）；P 值, avoid: [], note: "第 1 章；沿用 ESL；正文按国内医学统计惯例用大写斜体 P 值"}
+- {en: reproducibility, zh: 可重复性, avoid: ["可复现性"], note: "第 1 章首见，第 17 章详述；内部效度／内部有效性的直观同义词，与 ESL reproducibility crisis 统一"}
+- {en: generalizability; transportability, zh: 可推广性；可迁移性, avoid: ["泛化性"], note: "前言与第 1 章首见，第 17、19 章详述；沿用因果推断讲义；“泛化”留给机器学习 generalization"}
+- {en: incidence; event rate, zh: 发病率；事件率, avoid: [], note: "第 1 章首见，第 3、16 章常用；疾病新发译“发病率”，一般临床结局译“发生率／事件率”"}
+- {en: univariate analysis; unadjusted analysis; multivariable analysis; adjusted analysis, zh: 单变量分析；未校正分析；多变量分析；校正分析, avoid: [], note: "第 1、4、11 章常用；沿用 ESL“单变量”；多变量（multivariable）指多预测变量对单一结局，区别于多结局多元分析（multivariate）"}
+- {en: functional form, zh: 函数形式, avoid: [], note: "第 1 章表 1.2，第 9、12 章详述；模型中连续变量的非线性变换与交互项结构"}
+- {en: retrodiction, zh: 回溯预测, avoid: ["回测"], note: "第 1 章（1.3.2 节）；对已有历史样本结局的事后拟合，与面向未来新患者的真正预测相对"}
+- {en: acute myocardial infarction (AMI / acute MI), zh: 急性心肌梗死（AMI）, avoid: [], note: "第 1 章首见，第 22 章（GUSTO-I）核心临床疾病；沿用 ESL“心肌梗死（MI）”"}
+- {en: 30-day mortality, zh: 30 天死亡率, avoid: [], note: "第 1 章首见，第 5、6、20、22 章高频临床硬终点"}
+- {en: renal artery stenosis (RAS), zh: 肾动脉狭窄（RAS）, avoid: [], note: "第 1 章首见，第 2、3、10、17、18 章贯穿诊断案例"}
+- {en: esophageal cancer, zh: 食管癌, avoid: [], note: "第 1 章首见，第 3、5、10 章临床案例"}
+- {en: breast cancer; hereditary breast cancer; familial breast cancer, zh: 乳腺癌；遗传性乳腺癌；家族性乳腺癌, avoid: [], note: "第 1 章首见，第 2 章详述预防与风险预测模型"}
+- {en: traumatic brain injury (TBI), zh: 创伤性脑损伤（TBI）, avoid: ["脑外伤（非正式）"], note: "前言首见，第 2、4、6、8、14、19、24 章核心临床案例"}
+- {en: odds; odds ratio (OR); log odds, zh: 比值；比值比（OR）；对数比值, avoid: ["优势比", "胜算比"], note: "第 2 章首见，全书高频；沿用 ESL 与《生存分析》"}
+- {en: decision analysis; decision-analytic approach, zh: 决策分析；决策分析方法, avoid: [], note: "前言首见，第 2、16 章详述；通过定量权衡获益与危害指导临床决策"}
+- {en: cost-effectiveness analysis; cost-effectiveness, zh: 成本-效果分析；成本-效果, avoid: ["性价比"], note: "前言首见，第 2、16 章详述"}
+- {en: treatment threshold; threshold probability; decision threshold, zh: 治疗阈值；阈值概率；决策阈值, avoid: [], note: "第 2 章首见，第 16 章详述；沿用 ESL C05；治疗与不治疗期望效用相等时的概率界值"}
+- {en: test-treatment thresholds; two thresholds; test ordering, zh: 检查-治疗双阈值；双阈值；检查开具决策, avoid: [], note: "第 2 章（2.3.1、2.3.3 节）；低阈值下免查免治，高阈值上直接治疗，区间内行进一步诊断检查"}
+- {en: pretest probability, zh: 验前概率, avoid: ["检测前概率"], note: "第 2 章（2.3.4 节）；进行辅助诊断检查前基于临床特征估计的患病概率"}
+- {en: gold standard; reference standard; reference test, zh: 金标准；参考标准；参考试验, avoid: [], note: "第 2 章首见，第 3、7 章详述；诊断研究中界定目标疾病真实状态的对照标准"}
+- {en: overtreatment; undertreatment, zh: 过度治疗；治疗不足, avoid: [], note: "第 2 章首见，第 16 章详述；沿用 ESL C05"}
+- {en: clinical prediction rule; prediction rule, zh: 临床预测规则；预测规则, avoid: [], note: "第 2 章首见，第 16、18 章与 clinical decision rule 对比区分"}
+- {en: prognostic index (PI); prognostic score, zh: 预后指数（PI）；预后评分, avoid: [], note: "第 2 章首见，第 20 章（20.7 节）详述生存模型更新；与因果推断讲义“预后评分”一致"}
+- {en: differential treatment effect; subgroup effect; subgroup analysis, zh: 差异化治疗效应；亚组效应；亚组分析, avoid: [], note: "第 2 章首见，第 12 章详述；检验亚组差异须行交互检验而非仅看亚组内 P 值"}
+- {en: main effect, zh: 主效应, avoid: [], note: "第 2 章首见，第 11、12 章详述；沿用 ESL"}
+- {en: watchful waiting; conservative approach, zh: 观察等待；保守策略, avoid: [], note: "第 2 章（2.3.8 节）；对惰性疾病或良好预后者暂缓积极干预"}
+- {en: inclusion and exclusion criteria, zh: 纳入与排除标准, avoid: [], note: "第 2 章首见，第 19 章详述其对病例构成宽窄的影响"}
+- {en: stratification; stratum (strata), zh: 分层；层, avoid: [], note: "第 2 章首见，第 4、8、14 章常用；沿用 ESL 与因果推断；严禁用于 hierarchical（层级）"}
+- {en: covariate; covariate adjustment, zh: 协变量；协变量校正, avoid: [], note: "第 2 章（2.4.3 节）首见，第 8、16、22 章详述；沿用 ESL“协变量”；RCT 中校正基线预后因素以提升检验效能"}
+- {en: confounder; confounding; confounder adjustment; residual confounding, zh: 混杂因素；混杂；混杂校正；残余混杂, avoid: ["混淆因素", "剩余混杂"], note: "第 2 章（2.4.6 节）首见，第 7、16、21 章常用；沿用 ESL 与因果推断"}
+- {en: confounding by indication, zh: 适应证混杂, avoid: ["适应症混杂"], note: "第 2 章（2.4.6 节）；沿用因果推断讲义；临床特征同时决定治疗选择与结局所致混杂"}
+- {en: bias a priori; bias a posteriori, zh: 先验偏倚；后验偏倚, avoid: [], note: "第 2 章（2.4.3 节）；RCT 随机化保证先验无偏，但基线偶然不平衡可致后验偏倚"}
+- {en: propensity score; propensity score matching; caliper, zh: 倾向评分；倾向评分匹配；卡钳值, avoid: ["倾向得分"], note: "第 2 章（2.4.7 节）首见，第 16 章提及；沿用 ESL 与因果推断"}
+- {en: risk-standardized mortality rate (RSMR), zh: 风险标准化死亡率（RSMR）, avoid: [], note: "第 2 章（2.4.10 节）；经病例构成校正后的医疗机构死亡率"}
+- {en: deep venous thrombosis (DVT); D-dimer test, zh: 深静脉血栓形成（DVT）；D-二聚体检测, avoid: [], note: "第 2 章（2.3.4 节）；验前概率与序贯诊断路径经典临床案例"}
+- {en: stroke, zh: 卒中, avoid: ["中风"], note: "第 2 章首见，第 21、23 章重要临床案例；沿用 ESL"}
+- {en: atrial fibrillation; anticoagulants, zh: 心房颤动；抗凝药, avoid: [], note: "第 2 章；房颤抗凝防卒中与出血风险权衡案例"}
+- {en: coronary heart disease (CHD); coronary artery bypass grafting (CABG), zh: 冠心病（CHD）；冠状动脉旁路移植术（CABG）, avoid: [], note: "第 2 章首见，第 4、21、23 章常用；中文临床亦简作“冠脉搭桥术”"}
+- {en: statin therapy; serum cholesterol; low-density lipoprotein (LDL); high-density lipoprotein, zh: 他汀治疗；血清胆固醇；低密度脂蛋白（LDL）；高密度脂蛋白（HDL）；甘油三酯, avoid: [], note: "第 2 章首见，第 18、23、24 章心血管风险预测常用血脂与用药变量"}
+- {en: atypical hyperplasia; BRCA1/2 mutation; chemoprophylaxis; tamoxifen; prophylactic, zh: 非典型增生；BRCA1/2 突变；化学预防；他莫昔芬；预防性手术, avoid: [], note: "第 2 章（2.2.2 节）；乳腺癌风险模型与预防性干预临床术语"}
+- {en: renal angiography; renal scintigraphy; abdominal bruit, zh: 肾动脉造影；肾脏核素显像；腹部血管杂音, avoid: [], note: "第 2 章（2.3.2 节）；肾动脉狭窄诊断案例临床术语"}
+- {en: non-seminomatous testicular cancer; testicular cancer, zh: 非精原细胞性睾丸癌；睾丸癌, avoid: [], note: "第 2 章首见，第 4、10、12、15、16、18、19、24 章贯穿核心案例"}
+- {en: chemotherapy; high-dose chemotherapy; treatment toxicity, zh: 化学治疗（化疗）；高剂量化疗；治疗毒性, avoid: [], note: "第 2 章首见，第 16、18 章提及"}
+- {en: prostate cancer; indolent prostate cancer; prostate-specific antigen (PSA); Gleason, zh: 前列腺癌；惰性前列腺癌；前列腺特异性抗原（PSA）；Gleason 评分, avoid: [], note: "第 2 章首见，第 9、16、17、18、20 章高频案例；沿用 ESL"}
+- {en: subfertility; spontaneous pregnancy; in vitro fertilization (IVF), zh: 生育力低下；自然妊娠；体外受精（IVF）, avoid: [], note: "第 2 章（2.3.9 节）首见，第 17、21 章提及"}
+- {en: mechanical heart valve; outlet strut fracture, zh: 机械心脏瓣膜；出口支架断裂, avoid: [], note: "第 2 章（2.3.11 节）、第 4 章（4.5.7 节）、第 11、12 章心脏瓣膜案例"}
+- {en: surgical mortality; operative mortality; perioperative mortality; elective surgery, zh: 手术死亡率；围手术期死亡率；择期手术, avoid: [], note: "第 2、3 章首见，第 5、6、14、20、24 章高频临床术语"}
+- {en: comorbidity; Charlson comorbidity index, zh: 合并症；Charlson 合并症指数, avoid: [], note: "第 2 章首见，第 10、14、21 章高频"}
+- {en: palliative treatment, zh: 姑息治疗, avoid: [], note: "第 2 章首见，第 3、16 章详述；旨在缓解症状而不以根治为目的"}
+- {en: Killip class; infarct location; ST elevation; tachycardia, zh: Killip 分级；梗死部位；ST 段抬高；心动过速, avoid: [], note: "第 2、9、12 章首见，第 4、20、22、24 章急性心梗核心临床变量"}
+- {en: hypertension; systolic blood pressure (SBP); diastolic blood pressure (DBP); heart, zh: 高血压；收缩压（SBP）；舒张压（DBP）；心率, avoid: [], note: "第 1–2、11 章首见，全书心血管与 TBI 案例高频生命体征；沿用 ESL“收缩压”"}
+- {en: diabetes; chronic obstructive pulmonary disease (COPD); body mass index (BMI); serum, zh: 糖尿病；慢性阻塞性肺疾病（COPD）；体质指数（BMI）；血清肌酐, avoid: [], note: "第 2 章首见，全书多案例共用临床基线变量"}
+- {en: cohort study; prospective cohort study; retrospective cohort study, zh: 队列研究；前瞻性队列研究；回顾性队列研究, avoid: [], note: "第 1 章首见，第 3 章（3.1 节）详述；沿用 ESL"}
+- {en: cross-sectional study, zh: 横断面研究, avoid: [], note: "第 1 章首见，第 3 章（3.2 节）详述；诊断预测模型研究的标准设计；沿用 ESL"}
+- {en: case–control study; nested case–control study, zh: 病例对照研究；巢式病例对照研究, avoid: [], note: "第 2 章首见，第 3 章（3.1.7、3.2.3 节）与第 19 章详述；沿用 ESL“病例对照”；巢式设计已知抽样比，可校正基线风险"}
+- {en: observational study; longitudinal study, zh: 观察性研究；纵向研究, avoid: [], note: "第 2–3 章首见，第 4 章提及；沿用 ESL"}
+- {en: multicenter study; single-center study; case series, zh: 多中心研究；单中心研究；病例系列, avoid: [], note: "第 3 章首见，第 21、24 章详述；多中心协作有助于提升可推广性与检验跨中心异质性"}
+- {en: target disease; index test, zh: 目标疾病；待评价试验, avoid: ["索引试验"], note: "第 3 章（3.2 节）；诊断准确性与诊断预测研究的标准流行病学术语"}
+- {en: blinding; blinded assessment, zh: 盲法；盲法评估, avoid: [], note: "第 3 章首见，第 9、16、24 章常用；诊断与预后研究中对结局或预测变量设盲以防偏倚"}
+- {en: measurement bias; information bias, zh: 测量偏倚；信息偏倚, avoid: [], note: "第 3 章（3.1.5、3.2.1 节）；因果推断讲义（L1703）统译“测量偏倚”并注明流行病学传统常称“信息偏倚”"}
+- {en: incorporation bias, zh: 纳入偏倚, avoid: [], note: "第 3 章（3.2.1 节）；待评价试验或预测变量信息被纳入参考标准诊断中导致的高估偏倚"}
+- {en: spectrum bias, zh: 疾病谱偏倚, avoid: ["谱偏倚"], note: "第 3 章（3.6 节）；方便样本或病例/对照病情极端化导致标志物性能被高估"}
+- {en: measurement error; reliability, zh: 测量误差；信度, avoid: ["可靠性（指测量信度时）"], note: "第 2 章首见，第 3 章（3.4 节）详述；沿用 ESL（测量语境 reliability 译“信度”；预测校准语境 reliability 译“可靠性”）"}
+- {en: observer variability; interobserver variability; intraobserver variability; biological, zh: 观察者变异；观察者间变异；观察者内变异；生物学变异, avoid: [], note: "第 3 章（3.4.1、3.4.3 节）；分别指主观判读误差与生理指标自身波动"}
+- {en: regression dilution bias, zh: 回归稀释偏倚, avoid: ["回归衰减偏倚"], note: "第 3 章（3.4.4 节）；预测变量随机测量误差导致关联效应（OR）与区分度被低估"}
+- {en: kappa statistic; central review, zh: kappa 统计量；中心复核, avoid: [], note: "第 3 章（3.4.1–3.4.2 节）；度量分类观察者一致性以及通过专家盲法复审降低变异"}
+- {en: misclassification, zh: 错分；误分类, avoid: [], note: "第 3 章首见，第 16 章常用；流行病学变量错分译“错分”，分类模型错误率沿用 ESL“误分类率”"}
+- {en: prevalence, zh: 患病率, avoid: ["流行率"], note: "第 3 章首见，全书常用；沿用 ESL；指二分类预测变量出现比例时可按语境译“阳性率／占比”"}
+- {en: hard end point; soft end point; primary end point, zh: 硬终点；软终点；主要终点, avoid: [], note: "第 3 章（3.5 节）首见，第 22 章常用；前者如全因死亡，后者如受主观决策影响的血运重建"}
+- {en: all-cause mortality; cause-specific mortality, zh: 全因死亡率；死因别死亡率, avoid: [], note: "第 3 章（表 3.5）；沿用因果推断“死因别死亡”"}
+- {en: composite end point; composite outcome, zh: 复合终点；复合结局, avoid: [], note: "第 3 章（3.5.4 节）首见，第 23 章详述；合并多类事件增加事件数，隐含各组分预测效应一致假设"}
+- {en: survival end point; time-to-event outcome; time-to-event data, zh: 生存终点；事件发生时间结局；事件发生时间数据, avoid: [], note: "第 3 章（3.5.2 节）首见，第 4 章详述；沿用 ESL“事件发生时间数据”"}
+- {en: censoring; censored observation, zh: 删失；删失观测, avoid: ["截尾"], note: "第 3 章首见，第 4、7、15 章详述；沿用因果推断与《生存分析》，“截尾”留作避免"}
+- {en: relative survival; background mortality; conditional survival, zh: 相对生存率；背景死亡率；条件生存率, avoid: [], note: "第 3 章（3.5.3 节）；相对生存率用于死因不明的肿瘤登记库，条件生存率指已存活一定时间后的后续生存概率"}
+- {en: median survival time, zh: 中位生存时间, avoid: [], note: "第 3 章首见，第 18 章提及；沿用《生存分析》"}
+- {en: latent class analysis (LCA), zh: 潜类别分析（LCA）, avoid: [], note: "第 3 章（3.5.7 节）；无金标准时推断潜在疾病状态的方法；与 ESL“潜类别模型”一致"}
+- {en: phases of biomarker development, zh: 生物标志物研发分期, avoid: [], note: "第 3 章（3.6 节，表 3.6）；临床前探索至癌症控制试验五阶段框架"}
+- {en: power calculation; sample size calculation, zh: 效能计算；样本量计算, avoid: ["样本含量计算"], note: "第 3 章（3.7 节）与第 19 章（19.9 节）；含 Riley 预测模型样本量三准则与外部验证样本量计算；沿用 ESL“样本量”"}
+- {en: degrees of freedom (df), zh: 自由度（df）, avoid: [], note: "第 3 章首见，第 5、9、12、13 章详述；沿用 ESL"}
+- {en: model chi-square, zh: 模型卡方, avoid: [], note: "第 3 章首见，第 9、13、20 章常用；全模型与零模型间的似然比卡方统计量"}
+- {en: margin of error, zh: 误差限, avoid: [], note: "第 3 章（3.7.2 节）；沿用 ESL；样本量准则中对平均风险估计精度的容许误差"}
+- {en: research waste, zh: 研究浪费, avoid: [], note: "第 3 章（3.7 节）；小样本建模与小样本验证导致的科研资源浪费"}
+- {en: variance component; between-setting heterogeneity, zh: 方差分量；场景间异质性, avoid: [], note: "第 3 章（3.7.3 节）首见，第 14、21 章详述；多中心验证中建议 ≥50 个场景以低偏倚估计"}
+- {en: dysphagia; esophageal stent; brachytherapy; radiotherapy; chemoradiotherapy, zh: 吞咽困难；食管支架；近距离放疗；放射治疗；放化疗联合, avoid: [], note: "第 3 章（3.1 节）；食管癌预后与姑息治疗案例临床术语"}
+- {en: performance status; Karnofsky score; serum albumin, zh: 体能状态；Karnofsky 评分；血清白蛋白, avoid: [], note: "第 3 章首见，第 20 章（IPI）提及；肿瘤预后核心临床变量（原书 20.7.1 偶拼作 Karnovsky）"}
+- {en: tumor stage; TNM stage; metastasis; tumor marker, zh: 肿瘤分期；TNM 分期；转移；肿瘤标志物, avoid: [], note: "第 3 章首见，肿瘤预后案例常用临床变量"}
+- {en: acute appendicitis; C-reactive protein (CRP), zh: 急性阑尾炎；C 反应蛋白（CRP）, avoid: [], note: "第 3 章（3.2.4 节）首见，第 20 章提及"}
+- {en: Barrett's esophagus; dysplasia; adenocarcinoma; histology, zh: Barrett 食管；异型增生；腺癌；组织学, avoid: [], note: "第 3 章（3.4.2 节）首见；组织学病理观察者变异案例，histology 亦贯穿睾丸癌案例"}
+- {en: angina pectoris; decompensated heart failure; acute coronary syndrome (ACS); revascularization, zh: 心绞痛；失代偿性心力衰竭；急性冠脉综合征（ACS）；血运重建, avoid: [], note: "第 3 章（3.5 节）首见，第 10、22、24 章心血管案例临床术语"}
+- {en: quality of life (QoL); health-related quality of life (HRQoL); utility, zh: 生活质量（QoL）；健康相关生活质量（HRQoL）；效用, avoid: [], note: "第 3 章（表 3.5）首见，第 16 章详述效用函数；沿用 ESL“效用函数”"}
+- {en: linear regression; ordinary least squares (OLS); weighted least squares (WLS), zh: 线性回归；普通最小二乘（OLS）；加权最小二乘（WLS）, avoid: [], note: "第 2 章首见，第 4 章（4.1 节）详述；沿用 ESL"}
+- {en: logistic regression; logit; link function, zh: logistic 回归；logit；连接函数, avoid: ["逻辑回归", "逻辑斯谛回归", "联系函数", "链接函数"], note: "第 1 章首见，第 4 章（4.2 节）详述；沿用 ESL，logistic 与 logit 保留英文"}
+- {en: linear predictor (lp), zh: 线性预测子（lp）, avoid: ["线性预测器", "线性预测值"], note: "第 4 章（4.1 节）首见，全书核心；沿用 ESL；即截距与各预测变量及回归系数乘积的线性组合"}
+- {en: fitted value; residual; residual sum of squares (RSS); total sum of squares (TSS), zh: 拟合值；残差；残差平方和（RSS）；总平方和（TSS）, avoid: [], note: "第 4 章（4.1.5 节）首见，第 15 章常用；沿用 ESL 与线代"}
+- {en: likelihood function; log-likelihood (LL); maximum likelihood estimation (MLE), zh: 似然函数；对数似然（LL）；极大似然估计（MLE）, avoid: ["最大似然估计"], note: "第 4 章首见，全书常用；沿用 ESL"}
+- {en: null model; nested models, zh: 零模型；嵌套模型, avoid: [], note: "第 4 章首见，第 9、15、20 章常用；沿用 ESL"}
+- {en: likelihood ratio (LR) statistic; global LR statistic; likelihood ratio test (LRT);, zh: 似然比（LR）统计量；全局似然比统计量；似然比检验（LRT）；偏差, avoid: ["离差"], note: "第 4 章（4.2.2 节）首见，全书常用；沿用 ESL，“偏差”专指 deviance，不用于 bias"}
+- {en: outcome transformation; backtransformation; smearing estimator; homoscedasticity, zh: 结局变换；逆变换；涂抹估计量；同方差性, avoid: ["反变换"], note: "第 4 章（4.1 节）；连续结局与卫生经济学费用建模变换及均值还原方法"}
+- {en: linear discriminant analysis (LDA), zh: 线性判别分析（LDA）, avoid: [], note: "第 4 章（4.2.3 节）；沿用 ESL；对协变量多元正态假定强于 logistic 回归"}
+- {en: generalized estimating equations (GEE), zh: 广义估计方程（GEE）, avoid: [], note: "第 4 章（4.2.3 节，原书偶作 Generalized estimation equations）；沿用 ESL；用于聚集或重复测量等相依结局"}
+- {en: Bayes' theorem; Bayes' rule; prior probability; posterior probability; prior odds, zh: 贝叶斯定理；贝叶斯法则；先验概率；后验概率；先验比值, avoid: [], note: "第 2 章首见，第 4 章（4.2.4 节）详述；沿用 ESL"}
+- {en: diagnostic likelihood ratio; weight of evidence, zh: 诊断似然比；证据权重, avoid: [], note: "第 4 章（4.2.4、4.2.7 节）；LR(x)=p(x|D)/p(x|!D)，其对数为证据权重，区别于模型检验的似然比统计量"}
+- {en: Naïve Bayes, zh: 朴素贝叶斯, avoid: [], note: "第 4 章（4.2.5–4.2.6 节）首见，第 12、14 章提及；沿用 ESL；假定预测变量条件独立，正相关时致预测过极端"}
+- {en: generalized additive model (GAM), zh: 广义加性模型（GAM）, avoid: ["广义可加模型"], note: "第 4 章（4.1.6、4.2.8 节）首见，第 6、9、12 章详述；沿用 ESL"}
+- {en: loess; lowess, zh: loess；lowess（局部加权回归）, avoid: [], note: "第 4 章首见，第 9、15 章用于非线性平滑与校准曲线；沿用 ESL，保留英文"}
+- {en: generalized nonlinear model (GNLM); neural network; multilayer perceptron; hidden, zh: 广义非线性模型（GNLM）；神经网络；多层感知器；隐藏层；过度训练, avoid: [], note: "前言首见，第 4 章（4.2.8 节）与第 6、13 章详述；沿用 ESL“神经网络”"}
+- {en: classification and regression tree (CART); recursive partitioning; regression tree;, zh: 分类与回归树（CART）；递归划分；回归树；分类树；终端结点, avoid: ["递归分割"], note: "第 4 章（4.2.9 节）首见，第 6、18、20 章详述；沿用 ESL"}
+- {en: random forest (RF), zh: 随机森林（RF）, avoid: [], note: "第 3 章首见，第 4、6、20 章详述；沿用 ESL；小样本下需高 EPV（>200）方能稳定"}
+- {en: support vector machine (SVM), zh: 支持向量机（SVM）, avoid: [], note: "第 4 章（4.2.13 节）首见，第 6、18 章详述；沿用 ESL"}
+- {en: polytomous logistic regression; multinomial logistic regression, zh: 多分类 logistic 回归；多项 logistic 回归, avoid: [], note: "第 4 章（4.3.1 节）首见，第 7、18 章提及；用于 ≥3 类无序分类结局；与 ESL 名义/多项回归一致"}
+- {en: consecutive dichotomous logistic models, zh: 序贯二分类 logistic 模型, avoid: [], note: "第 4 章（4.3.3 节）；将多分类结局拆为依次嵌套的二分类模型，与多分类 logistic 回归对比"}
+- {en: ordinal outcome; ordered categorical outcome, zh: 有序结局；有序分类结局, avoid: ["定序结局"], note: "第 3 章首见，第 4 章（4.4 节）与第 8 章详述；沿用 ESL"}
+- {en: baseline survival function; partial likelihood, zh: 基线生存函数；偏似然, avoid: ["部分似然"], note: "第 4 章（4.5 节）首见，第 20 章详述；沿用 ESL 与《生存分析》"}
+- {en: time-dependent covariate; time-varying covariate, zh: 时依协变量；时变协变量, avoid: [], note: "第 4 章（4.7 节）首见，第 18 章提及；与《生存分析》及 ESL 一致"}
+- {en: Kaplan–Meier analysis; Kaplan–Meier curve, zh: Kaplan–Meier 分析；Kaplan–Meier 曲线, avoid: [], note: "第 4 章（4.5.4 节）首见，第 7、15、20、23 章常用；沿用 ESL 与《生存分析》"}
+- {en: parametric survival model; exponential model; Weibull model; lognormal model; log-logistic, zh: 参数生存模型；指数模型；Weibull 模型；对数正态模型；log-logistic 模型, avoid: ["威布尔模型"], note: "第 4 章（4.5.6 节）首见，第 15、20 章详述；沿用 ESL 与《生存分析》，人名与 log-logistic 保留英文"}
+- {en: accelerated failure time (AFT) model, zh: 加速失效时间（AFT）模型, avoid: [], note: "第 4 章（4.5.6 节）；沿用因果推断与《生存分析》；预测变量在时间轴上呈乘性作用"}
+- {en: Poisson regression, zh: Poisson 回归, avoid: ["泊松回归"], note: "第 2 章首见，第 4 章（4.5.7 节）、第 12、15 章详述；沿用 ESL，人名保留英文"}
+- {en: competing risks; competing event, zh: 竞争风险；竞争事件, avoid: [], note: "第 2 章首见，第 4 章（4.6 节）详述；沿用因果推断（note 注明 competing risk 译“竞争风险”）与《生存分析》"}
+- {en: actuarial risk; actual risk, zh: 精算风险；实际风险, avoid: [], note: "第 4 章（4.6.1 节）；前者将竞争事件视作删失（1−KM），会高估绝对风险；后者通过 CIF 计入竞争风险"}
+- {en: cumulative incidence function (CIF); cumulative incidence, zh: 累积发生率函数（CIF）；累积发生率, avoid: [], note: "第 4 章（4.6.1 节）首见，第 23 章常用；沿用《生存分析》与因果推断（因果讲义将 cumulative incidence 并入 risk 说明为累积发生率）"}
+- {en: cause-specific hazard; cause-specific hazard ratio (cHR), zh: 特定原因危险率；特定原因危险率比（cHR）, avoid: [], note: "第 4 章（4.6 节）；沿用因果推断讲义（《生存分析》译“特定原因风险”）"}
+- {en: Fine–Gray model, zh: Fine–Gray 模型, avoid: [], note: "第 4 章（4.6.2 节，原书写作 Fine & Gray model）；直接对竞争风险下的累积发生率建模；沿用《生存分析》"}
+- {en: multistate model; transition probability, zh: 多状态模型；转移概率, avoid: [], note: "第 4 章（4.6.4、4.7.1 节）；沿用《生存分析》；可预测含中间状态在内的动态轨迹"}
+- {en: dynamic prediction, zh: 动态预测, avoid: [], note: "第 4 章（4.7 节）；在随访过程中纳入新发中间事件或纵向标志物动态更新预后概率"}
+- {en: joint model, zh: 联合模型, avoid: [], note: "第 4 章（4.7.2 节）；将纵向生物标志物混合效应模型与生存模型联合以生成个体动态生存概率"}
+- {en: frailty; frailty model, zh: 脆弱；脆弱模型, avoid: [], note: "第 4 章（4.5.8 节）首见，第 14 章详述；沿用因果推断与《生存分析》"}
+- {en: residual mass; benign histology; necrosis; mature teratoma; viable cancer; residual, zh: 残余肿块；良性组织学；坏死；成熟畸胎瘤；存活癌细胞；残余肿瘤, avoid: [], note: "第 4 章（4.3.2 节）首见，第 10、12、15、16、18、19、24 章睾丸癌核心临床结局术语"}
+- {en: Glasgow Outcome Scale (GOS); vegetative state; severe disability; moderate disability;, zh: Glasgow 结局量表（GOS）；植物状态；重度残疾；中度残疾；恢复良好, avoid: ["格拉斯哥结局量表（人名译汉）"], note: "第 4 章（4.4 节）首见，第 8、24 章 TBI 核心有序结局量表；人名保留英文与全库习惯一致"}
+- {en: leprosy; nerve-function impairment (NFI), zh: 麻风病；神经功能损害（NFI）, avoid: [], note: "第 4 章（4.5.5 节）生存案例临床术语"}
+- {en: length of stay (LOS); respiratory syncytial virus (RSV); gestational age; birth weight, zh: 住院时间（LOS）；呼吸道合胞病毒（RSV）；胎龄；出生体重, avoid: [], note: "第 4 章（4.1 节）；连续与卫生经济学结局案例临床术语"}
+- {en: shrinkage; shrinkage factor, zh: 收缩；收缩因子, avoid: [], note: "第 3 章首见，第 5 章（5.1.4 节）与第 13、20 章详述；已定译名，沿用 ESL；将回归系数或中心估计向零或均值压缩以防预测过极端"}
+- {en: optimal cut-point bias, zh: 最优切点偏倚, avoid: ["最佳截断值偏倚"], note: "第 5 章（5.2.2 节）首见，第 9 章详述；与 ESL C05 cutpoint 译“切点”一致；数据驱动寻找最优切点夸大效应且难以重复"}
+- {en: bias–variance trade-off, zh: 偏倚–方差权衡, avoid: ["偏差–方差权衡"], note: "第 5 章（5.2.3 节）首见，第 13、20 章常用；沿用线代与 ESL 铁律（bias 译“偏倚”，“偏差”专指 deviance）"}
+- {en: adjusted R², zh: 校正 R², avoid: [], note: "第 3 章首见，第 5 章（5.2.5 节）给公式；扣除自由度以近似校正表观 R² 乐观度"}
+- {en: bootstrap resampling; bootstrapping; bootstrap sample; bootstrap replication, zh: 自助法重抽样；自助法；自助样本；自助重复, avoid: ["自举法", "自助法样本"], note: "前言首见，第 5 章（5.3 节）与第 17 章详述；沿用 ESL"}
+- {en: out-of-sample bootstrap; .632 / .632+ bootstrap, zh: 样本外自助法；0.632／0.632+ 自助法, avoid: [], note: "第 5 章（5.3.4 节）；沿用 ESL；利用自助样本未抽中个体（约 36.8%）测试模型的变体"}
+- {en: cost of data analysis, zh: 数据分析代价, avoid: [], note: "第 5 章（5.4 节）首见，第 11 章提及；每项数据驱动的模型微调均以消耗自由度、损害外部可推广性为代价"}
+- {en: true heterogeneity; between-center variability; within-center variability, zh: 真实异质性；中心间变异；中心内变异, avoid: [], note: "第 5 章（5.1.2–5.1.3 节）首见，第 21 章详述；以参数 τ 刻画扣除抽样噪声后的跨中心真实差异"}
+- {en: esophagectomy, zh: 食管切除术, avoid: [], note: "第 5 章（5.1.1 节）首见，第 10 章提及；高 30 天死亡率外科手术案例"}
+- {en: head-to-head comparison; neutral comparison study, zh: 头对头比较；中立比较研究, avoid: [], note: "第 6 章（6.3 节）；比较回归模型与机器学习算法优劣的实证研究范式"}
+- {en: adaptive nonlinear methods, zh: 自适应非线性方法, avoid: [], note: "第 6 章（6.3.2 节）；统称树模型、GAM、MARS、神经网络等高度灵活算法"}
+- {en: signal-to-noise ratio, zh: 信噪比, avoid: [], note: "第 6 章（6.3.1–6.4 节）；沿用 ESL；临床预测问题信噪比通常偏低，故回归模型常具优势"}
+- {en: linear spline; change point, zh: 线性样条；变点, avoid: [], note: "第 6 章（6.2.1 节）；沿用 ESL“线性样条”；用两段及以上在变点处相连的直线刻画斜率变化"}
+- {en: backpropagation; weight decay, zh: 反向传播；权重衰减, avoid: [], note: "第 4 章表 4.1 首见，第 6 章（6.3.2 节）详述；神经网络训练与正则化防过拟合技术"}
+- {en: missing data; missing values; missingness; missing outcomes, zh: 缺失数据；缺失值；缺失性；结局缺失, avoid: [], note: "第 1 章首见，第 7–8 章详述；沿用 ESL；涵盖预测变量 X 与结局 y 的缺失"}
+- {en: complete case analysis (CC analysis); complete cases, zh: 完整病例分析（CC 分析）；完整病例, avoid: ["完全病例分析", "完整案例分析"], note: "前言首见，第 7 章（7.1 节）详述；沿用 ESL“完整病例”；丢弃任何含缺失记录，低效且常致偏倚"}
+- {en: available case analysis; pairwise available patients, zh: 可用病例分析；成对可用病例, avoid: [], note: "第 7 章（7.1.1 节）、第 8 章；各分析随变量缺失改变样本量，破坏单/多变量结果可比性"}
+- {en: missing data mechanism; missingness pattern, zh: 缺失数据机制；缺失模式, avoid: [], note: "第 7 章（7.1.3、7.2.1 节）；沿用 ESL"}
+- {en: missing completely at random (MCAR), zh: 完全随机缺失（MCAR）, avoid: ["完全随机丢失"], note: "第 7 章（7.1.3 节）；沿用 ESL；缺失与已观测及未观测变量均无关"}
+- {en: missing at random (MAR), zh: 随机缺失（MAR）, avoid: [], note: "第 7 章（7.1.3 节）；沿用 ESL；缺失仅依赖已观测数据（如其他预测变量或结局），与缺失值自身无关"}
+- {en: missing not at random (MNAR), zh: 非随机缺失（MNAR）, avoid: [], note: "第 7 章（7.1.3 节）首见，第 19 章提及；沿用因果推断（GLMLMM 写作 NMAR）；缺失依赖未观测真值本身"}
+- {en: administrative censoring; informative censoring; non-informative censoring, zh: 行政删失；信息性删失；非信息性删失, avoid: [], note: "第 7 章（7.1.4 节）；沿用因果推断与《生存分析》"}
+- {en: imputation; imputation model; analysis model; completed data set, zh: 插补；插补模型；分析模型；补全数据集, avoid: ["填补", "完整化数据集"], note: "前言首见，第 7 章（7.3–7.4 节）详述；沿用 ESL；注意区分补全数据集（completed）与完整病例（complete cases）"}
+- {en: single imputation (SI); overall mean imputation; conditional mean imputation; regression, zh: 单一插补（SI）；总体均值插补；条件均值插补；回归插补；随机回归插补, avoid: ["单次填补"], note: "第 7 章（7.3.2 节）首见，第 22 章使用；沿用 ESL“单一插补；回归插补”"}
+- {en: multiple imputation (MI), zh: 多重插补（MI）, avoid: ["多重填补"], note: "前言首见，第 7 章（7.3.3 节）与第 8、17、23 章详述；沿用 ESL"}
+- {en: within-imputation variance; between-imputation variance, zh: 插补内方差；插补间方差, avoid: [], note: "第 7 章（7.3.3 节）；沿用 ESL“插补内／插补间变异”；多重插补合并总方差的两大构成"}
+- {en: data augmentation, zh: 数据扩充, avoid: ["数据增强（缺失值/贝叶斯统计语境）"], note: "第 7 章（7.3.3 节）与第 14 章（14.3.3 节）；沿用 ESL L672；第 7 章指迭代插补步与后验步，第 14 章指用伪观测编码贝叶斯先验"}
+- {en: predictive mean matching (PMM); donor, zh: 预测均值匹配（PMM）；供体, avoid: [], note: "第 7 章（7.4.1 节）；沿用 ESL；原书 7.4.1 写作 predicted mean matching，从观测值供体中匹配以防插补超界"}
+- {en: congeniality; principle of congeniality, zh: 相容性；相容性原则, avoid: ["融洽性"], note: "第 7 章（7.4.1 节）；插补模型至少须与后续分析模型同样丰富（含结局、非线性与交互项）"}
+- {en: auxiliary variable, zh: 辅助变量, avoid: [], note: "第 7 章（7.4.1 节）；沿用 ESL；不入预测模型但有助于满足 MAR 假定的插补模型变量"}
+- {en: dilution of predictive effects, zh: 预测效应稀释, avoid: [], note: "第 7 章（7.4.3 节）；插补模型遗漏结局 y 时导致回归系数严重向零偏倚"}
+- {en: multiple imputation, then deletion (MID), zh: 多重插补后删除法（MID）, avoid: [], note: "第 7 章（7.4.3 节）；插补时纳入结局 y 改善协变量插补质量，拟合模型前删除 y 为插补值的记录"}
+- {en: transform-then-impute, zh: 先变换后插补, avoid: [], note: "第 7 章（7.4.2 节）；先计算平方项或交互项再按普通变量插补的做法"}
+- {en: missing indicator method, zh: 缺失指示变量法, avoid: [], note: "第 7 章（7.6.2 节）；沿用 ESL；将缺失单设一类，忽略变量相关且易致严重偏倚，通常不应采用"}
+- {en: systematic missingness; sporadic missingness, zh: 系统性缺失；偶发性缺失, avoid: [], note: "第 7 章（7.6.3 节）、第 8 章（8.2 节）、第 14 章；前者指整项研究未测某变量，后者指研究内零星缺失"}
+- {en: submodel; partial prediction model, zh: 子模型；部分预测模型, avoid: [], note: "第 7 章（7.6.7 节）首见，第 17 章详述；针对新患者存在缺失预测变量时按可用变量构建的实用预测模型"}
+- {en: stacked data set, zh: 堆叠数据集, avoid: [], note: "第 7 章（7.3.3 节）首见，第 23 章详述；沿用 ESL；将 m 份插补集纵向合并，点估计相同但低估方差"}
+- {en: electronic health record (EHR); electronic patient record, zh: 电子健康记录（EHR）；电子病历, avoid: [], note: "第 7 章首见，第 18 章提及；临床常规数据来源"}
+- {en: individual patient data (IPD); individual patient data meta-analysis (IPD-MA), zh: 个体患者数据（IPD）；个体患者数据 meta 分析（IPD-MA）, avoid: [], note: "第 8 章（8.1 节）首见，第 14、17、20 章详述"}
+- {en: sliding dichotomy, zh: 滑动二分法, avoid: [], note: "第 8 章（8.1.4 节）；TBI 试验中按基线预后风险为不同患者设定差异化 GOS 切点的有序结局分析法"}
+- {en: last value carried forward (LVCF); last observation carried forward (LOCF), zh: 末次观测值结转（LVCF／LOCF）, avoid: [], note: "第 8 章（8.2.1 节）；沿用 ESL（《生存分析》译“末次观察值结转”）；忽略时间演变，一般不推荐"}
+- {en: hierarchical cluster analysis, zh: 层次聚类分析, avoid: ["系统聚类"], note: "第 8 章（8.2.3 节）；沿用 ESL；用于探索预测变量联合缺失模式"}
+- {en: Spearman rank correlation, zh: Spearman 秩相关, avoid: [], note: "第 8 章（表 8.3）；度量含偏态或有序变量的单调相关"}
+- {en: Glasgow Coma Scale (GCS); motor score, zh: Glasgow 昏迷量表（GCS）；运动评分, avoid: [], note: "第 7 章末首见，第 8、14、18、24 章 TBI 核心意识与神经功能指标；含镇静/肌松致“不可评估（untestable）”类"}
+- {en: pupillary reactivity; nonreactive pupils, zh: 瞳孔对光反应；瞳孔无反应, avoid: [], note: "第 2 章首见，第 8、14、24 章 TBI 核心预后指标"}
+- {en: secondary insults; hypoxia; hypotension, zh: 继发性损伤；低氧血症；低血压, avoid: [], note: "第 8 章（8.1.3 节）首见，第 5、20、24 章常用；TBI 入院前/入院时继发性脑损害因素"}
+- {en: Marshall CT classification, zh: Marshall CT 分级, avoid: [], note: "第 8 章（8.1.3 节）、第 24 章；TBI 头颅 CT 1–6 级分类标准"}
+- {en: traumatic subarachnoid hemorrhage (tSAH); epidural hematoma (EDH), zh: 外伤性蛛网膜下腔出血（tSAH）；硬膜外血肿（EDH）, avoid: [], note: "第 8 章（8.1.3 节）、第 24 章 TBI 头颅 CT 特征"}
+- {en: basal cisterns; compressed cisterns; midline shift, zh: 基底池；脑池受压；中线移位, avoid: [], note: "第 8 章（8.1.3 节）、第 24 章；原文亦简作 cisterns 与 shift，均为头颅 CT 核心预后指标"}
+- {en: hemoglobin (Hb); hematocrit; platelets; prothrombin time (PT), zh: 血红蛋白（Hb）；血细胞比容；血小板；凝血酶原时间（PT）, avoid: ["红细胞压积（旧称）"], note: "第 7–8 章首见，第 24 章 TBI 入院血液与凝血实验室指标"}
+- {en: coding of predictors; collapsing categories, zh: 预测因子编码；合并类别, avoid: [], note: "第 1、8 章首见，第 9 章详述；将分类与连续变量整理为适于回归建模的形式，稀疏类别宜盲于结局合并"}
+- {en: categorical predictor; continuous predictor, zh: 分类预测因子；连续预测因子, avoid: [], note: "前言与第 1 章首见，第 9 章详述；沿用 ESL"}
+- {en: factor variable; dummy variable; reference category, zh: 因子变量；哑变量；参照类别, avoid: ["虚拟变量", "参考类别"], note: "第 9 章（9.1 节）首见，第 18、21 章常用；沿用 ESL"}
+- {en: transforming continuous predictors; parametric transformation, zh: 连续预测因子变换；参数变换, avoid: [], note: "第 9 章（9.3 节）首见，第 23 章详述；含对数、平方根、倒数等简洁变换"}
+- {en: monotonicity of effect, zh: 效应单调性, avoid: [], note: "第 9 章（9.1.1 节）；有序分类预测变量在相邻水平间维持效应方向一致"}
+- {en: polynomial; quadratic term; cubic term, zh: 多项式；二次项；三次项, avoid: [], note: "第 2 章首见，第 9 章（9.3.1 节）详述；沿用 ESL"}
+- {en: fractional polynomial (FP); FP1; FP2, zh: 分数多项式（FP）；一阶分数多项式（FP1）；二阶分数多项式（FP2）, avoid: [], note: "第 9 章（9.3.2 节）首见，第 12 章详述；沿用 ESL；幂次取自标准集合，尾部对极端值较敏感"}
+- {en: spline; natural spline; restricted cubic spline (RCS), zh: 样条；自然样条；限制性立方样条（RCS）, avoid: [], note: "第 6 章首见，第 9 章（9.3.3 节）、第 12、15、22 章详述；沿用 ESL C05/C06，即两端线性的自然三次样条"}
+- {en: extrapolation, zh: 外推, avoid: [], note: "第 4 章首见，第 9 章（9.3.5 节）与第 19 章详述；在样本观测范围之外进行预测"}
+- {en: outlier; extreme value; leverage, zh: 离群值；极端值；杠杆值, avoid: ["异常值（指 outlier 时）"], note: "第 9 章（9.4 节）首见，第 21、23 章常用；沿用 ESL"}
+- {en: winsorizing; winsorization, zh: 缩尾处理, avoid: ["温莎化", "截尾"], note: "第 9 章（9.4 节）首见，第 22、23 章常用；将两端极端观测替换为设定分位数（如 P1/P99）以保留样本量并降低杠杆"}
+- {en: trimming; truncation, zh: 修剪；截断, avoid: ["截尾"], note: "第 7 章（7.4.1 节）与第 9 章（9.4 节）；沿用因果推断“修剪”“左截断”，忌译“截尾”以免与删失混淆"}
+- {en: interquartile range (IQR); quartile; tertile; decile, zh: 四分位距（IQR）；四分位数；三分位数；十分位数, avoid: [], note: "第 9 章（9.4–9.5 节）首见，第 15、22 章常用；沿用 ESL"}
+- {en: scaling; rescaling; centering; standardization, zh: 尺度缩放；重缩放；中心化；标准化, avoid: [], note: "第 9 章（9.5 节）首见，第 18 章详述；如按每 10 岁或 IQR 呈现 OR，除以样本 SD 的标准化会损害跨场景可迁移性"}
+- {en: partial R², zh: 偏 R², avoid: [], note: "第 9 章（9.6 节）；用于按变量贡献分配非线性自由度"}
+- {en: data reduction; restrictions on candidate predictors, zh: 数据缩减；候选预测因子限制, avoid: ["数据约简", "数据归约"], note: "第 10 章（10.1 节）；沿用 ESL“数据缩减”；在查看结局前基于领域知识与变量分布削减自由度"}
+- {en: subject matter knowledge; prior knowledge, zh: 领域专业知识；先验知识, avoid: [], note: "前言首见，第 10 章（10.1.1 节）与第 24 章详述；结合文献综述与专家意见指导建模"}
+- {en: univariate screening; univariate preselection, zh: 单变量初筛；单变量预选, avoid: [], note: "第 10 章（10.1.2 节）首见，第 11、17 章详述；按单变量 P 值筛变量属逐步选择变体，易致过拟合与检验后估计偏倚"}
+- {en: suppression (by negative correlation), zh: 遮蔽效应, avoid: [], note: "第 10 章（10.1.4 节）；变量负相关导致单变量效应被压低、多变量分析才显现真实效应"}
+- {en: publication bias, zh: 发表偏倚, avoid: [], note: "第 10 章（10.1.3 节）首见，第 14 章提及；非显著效应未发表致文献汇总效应高估"}
+- {en: summary score; sum score; unweighted sum; weighted sumscore, zh: 汇总得分；总分；未加权总和；加权总分, avoid: [], note: "第 10 章（10.2 节）首见，第 18、22、23 章常用；沿用 ESL“汇总得分”；将同域相似变量合并以节省自由度"}
+- {en: equal weights assumption, zh: 等权重假定, avoid: [], note: "第 10 章（10.2.2 节）；假定汇总评分各组分回归系数相等，可通过逐项加入组分检验偏离"}
+- {en: biologically motivated weighting scheme, zh: 生物学依据加权方案, avoid: [], note: "第 10 章（10.2.3 节）；如按遗传距离赋予一级、二级、三级亲属 1、0.5、0.25 权重"}
+- {en: principal component analysis (PCA); principal component, zh: 主成分分析（PCA）；主成分, avoid: ["主分量"], note: "第 10 章（10.2.4 节）；沿用 ESL 与线代；盲于结局降维但丧失单个系数可解释性"}
+- {en: bias–precision trade-off, zh: 偏倚–精密度权衡, avoid: [], note: "第 10 章（10.3.2 节）；允许极小偏倚以换取更大样本量与更稳健估计"}
+- {en: Lynch syndrome; hereditary nonpolyposis colorectal cancer (HNPCC), zh: Lynch 综合征；遗传性非息肉病性结直肠癌（HNPCC）, avoid: [], note: "第 10 章（10.4 节）首见，第 17、20 章案例；人名保留英文（临床亦称林奇综合征）"}
+- {en: proband; first-degree relative; second-degree relative; family history, zh: 先证者；一级亲属；二级亲属；家族史, avoid: [], note: "第 10 章（10.4 节）首见，第 17 章详述；遗传突变风险预测核心临床术语"}
+- {en: mismatch repair system; MLH1; MSH2; germline mutation, zh: 错配修复系统；MLH1；MSH2；胚系突变, avoid: [], note: "第 10 章（10.4 节）、第 17 章；Lynch 综合征致病基因"}
+- {en: colorectal cancer (CRC); endometrial cancer; adenoma, zh: 结直肠癌（CRC）；子宫内膜癌；腺瘤, avoid: [], note: "第 10 章（10.4 节）首见，第 17 章案例；Lynch 综合征相关肿瘤与癌前病变"}
+- {en: predictor selection; variable selection; model reduction, zh: 预测因子选择；变量选择；模型缩减, avoid: [], note: "第 11 章（11.1 节）；沿用 ESL“变量选择”（《生存分析》延伸译“变量筛选”）"}
+- {en: explanatory modeling; explanatory model building, zh: 解释性建模, avoid: [], note: "第 11 章（11.1 节）；以探索机制与识别因素为目标，区别于预测建模"}
+- {en: collinearity; multicollinearity; variance inflation factor (VIF), zh: 共线性；多重共线性；方差膨胀因子（VIF）, avoid: [], note: "第 7 章首见，第 11 章（11.1.3 节）详述；沿用 ESL；损害单个系数精度，但不必然损害总体预测"}
+- {en: parsimony; principle of parsimony; Occam's razor, zh: 简约性；简约原则；奥卡姆剃刀, avoid: [], note: "第 1 章首见，第 11 章（11.1.4 节）详述；沿用 ESL；仅适用于预设模型比较，数据驱动删变量并非真正简约"}
+- {en: nonsignificant predictor; nonsignificant variable, zh: 非显著预测因子；非显著变量, avoid: [], note: "第 11 章（11.1.5 节）；小样本中统计不显著不等于无预测效应，机械剔除常损害预测性能"}
+- {en: stepwise selection; forward selection; backward selection; backward elimination, zh: 逐步选择；向前选择；向后选择；向后剔除, avoid: ["前向选择", "后向选择"], note: "前言首见，第 11 章（11.2–11.4 节）详述；沿用 ESL 与因果推断；若必须使用，首选向后剔除并采用宽松停止规则"}
+- {en: all possible subsets regression, zh: 全子集回归, avoid: [], note: "第 11 章（11.2.1 节）；遍历全部变量组合，多重检验与过拟合最重"}
+- {en: stopping rule, zh: 停止规则, avoid: [], note: "第 11 章（11.2.2 节）；沿用 ESL L210；逐步选择中决定变量进出的 P 值或信息准则门槛"}
+- {en: Bayesian information criterion (BIC), zh: 贝叶斯信息准则（BIC）, avoid: [], note: "第 11 章（11.2.2 节）；惩罚强度为 log(n)，二分类结局 n 宜取有效样本量（事件数），比 AIC 更趋保守"}
+- {en: Mallows' Cp, zh: Mallows Cp, avoid: [], note: "第 11 章（11.2.2 节）；全子集回归常用停止规则（原书拼作 Mallow's Cp，实为 Mallows）"}
+- {en: instability of selection, zh: 选择不稳定性, avoid: [], note: "第 11 章（11.4.1 节）首见，第 17 章提及；样本轻微扰动即可大幅改变逐步选择入选变量组合"}
+- {en: underfitting, zh: 欠拟合, avoid: [], note: "第 11 章（11.3 节）；沿用 ESL 与线代；小样本下采用严苛阈值剔除真实预测变量导致性能下降"}
+- {en: reduced full model, zh: 缩减全模型, avoid: [], note: "第 11 章（11.6.1 节）；经单变量初筛后保留进入多变量建模的子集模型"}
+- {en: bootstrapping for selection, zh: 自助法变量选择, avoid: [], note: "第 11 章（11.7.1 节）；依据各变量在自助样本中的入选频率筛选"}
+- {en: bagging; bootstrap aggregation; boosting, zh: bagging；自助聚合；boosting, avoid: ["装袋法", "提升法"], note: "第 6 章首见，第 11 章（11.7.2 节）详述；沿用 ESL，正文直接保留英文 bagging 与 boosting"}
+- {en: Bayesian model averaging (BMA); posterior model probability; Occam's window, zh: 贝叶斯模型平均（BMA）；后验模型概率；奥卡姆窗口, avoid: [], note: "第 11 章（11.7.3 节）；沿用 ESL“贝叶斯模型平均”；按模型后验概率加权平均以纳入模型不确定性"}
+- {en: nonnegative garrote; garrote, zh: 非负绞杀；绞杀回归, avoid: ["非负绞索"], note: "第 11 章（11.7.4 节，原书拼作 Garotte）；沿用 ESL L1019，通过非负乘子将部分系数收缩为零的选择方法"}
+- {en: interaction; interaction term; two-way interaction; first-order interaction; three-way, zh: 交互作用；交互项；两因子交互作用；一阶交互作用；三因子交互作用；二阶交互作用, avoid: ["交互效应", "双向交互作用"], note: "第 1 章首见，第 12 章（12.1–12.2 节）详述；沿用 ESL；指一预测变量的效应取决于另一预测变量取值"}
+- {en: qualitative interaction; quantitative interaction, zh: 定性交互作用；定量交互作用, avoid: [], note: "第 12 章（12.2.1 节）；前者效应方向在亚组间相反，后者方向一致仅幅度不同"}
+- {en: overall interaction test; pooled test of interactions, zh: 交互作用整体检验；合并检验, avoid: [], note: "第 12 章（12.2 节）；沿用 ESL C06；先整体检验全部交互项再审视单项以控多重检验"}
+- {en: smart coding, zh: 巧妙编码, avoid: [], note: "第 12 章（12.2.2 节）；对交互项采用分层编码以直接读取各层效应及标准误"}
+- {en: learning curve, zh: 学习曲线, avoid: [], note: "第 12 章（12.1.2 节）；新手术或疗法效果随日历时间操作经验积累而改善（治疗 × 时间交互）"}
+- {en: multivariable fractional polynomials (MFP), zh: 多变量分数多项式（MFP）, avoid: [], note: "第 9 章末首见，第 12 章（12.3.2 节）详述；迭代向后筛选变量并确定连续变量分数多项式变换"}
+- {en: closed test; closed test procedure, zh: 闭合检验；闭合检验程序, avoid: [], note: "第 12 章（12.3.2 节）首见，第 20 章（20.5.2 节）详述；按层级序贯检验以在多重比较下控制第一类错误率（亦称闭检验）"}
+- {en: smoothing spline; smoothing parameter; wiggliness, zh: 平滑样条；平滑参数；弯曲度, avoid: [], note: "第 6 章首见，第 12 章（12.3.3 节）详述；沿用 ESL“平滑样条；平滑参数”；GAM 通过惩罚弯曲度抑制过拟合"}
+- {en: generalized cross-validation (GCV), zh: 广义交叉验证（GCV）, avoid: [], note: "第 12 章（12.3.3 节）；沿用 ESL；GAM 自动选择平滑参数与有效自由度的准则"}
+- {en: parametric approximation, zh: 参数近似, avoid: [], note: "第 12 章（12.4–12.5 节）；参考 RCS/FP/GAM 曲线选用对数或平方根等简洁参数变换以兼顾稳健性"}
+- {en: extra shrinkage, zh: 额外收缩, avoid: [], note: "第 12 章（12.5 节）、第 13 章（13.6.1 节）；对探索检出的交互项和非线性项施加更强惩罚以抵消检验后估计偏倚"}
+- {en: alpha-fetoprotein (AFP); human chorionic gonadotropin (HCG); lactate dehydrogenase, zh: 甲胎蛋白（AFP）；人绒毛膜促性腺激素（HCG）；乳酸脱氢酶（LDH）, avoid: [], note: "第 4 章首见，第 12、15、16、18、24 章睾丸癌核心血清肿瘤标志物"}
+- {en: tissue plasminogen activator (tPA); thrombolytic therapy, zh: 组织型纤溶酶原激活剂（tPA）；溶栓治疗, avoid: [], note: "第 2 章首见，第 12、21、22 章急性心梗核心治疗术语"}
+- {en: bootstrap shrinkage factor, zh: 自助法收缩因子, avoid: [], note: "第 13 章（13.2.1 节）；经多次自助重抽样在原样本上估计线性预测子的平均校准斜率"}
+- {en: penalized maximum likelihood estimation (PMLE / PML); shrinkage during estimation;, zh: 惩罚极大似然估计（PMLE）；估计中收缩；惩罚估计；惩罚系数, avoid: [], note: "第 4 章首见，第 13 章（13.3 节，表 13.1）与第 20 章详述；在似然函数中加入惩罚项实现差异化收缩"}
+- {en: ridge regression; L2 penalty; L2 norm, zh: 岭回归；L2 惩罚；L2 范数, avoid: ["岭回归法"], note: "第 13 章（13.3 节）首见，第 24 章详述；沿用 ESL 与线代；惩罚标准化系数平方和，保留全部变量，适合多弱效应场景"}
+- {en: penalty factor; penalty matrix; regularization, zh: 惩罚因子；惩罚矩阵；正则化, avoid: [], note: "第 13 章（13.3 节）；沿用 ESL“正则化；惩罚矩阵”；原书将惩罚回归、收缩与正则化作近义使用"}
+- {en: modified AIC; penalized AIC, zh: 修正 AIC；惩罚 AIC, avoid: [], note: "第 13 章（13.3.1 节）；model χ²_penalized − 2·df_effective，用于网格搜索确定最优惩罚因子 λ"}
+- {en: Firth regression, zh: Firth 回归, avoid: [], note: "第 3 章首见，第 13 章（13.3.4 节）详述；基于 Jeffreys 不变先验的惩罚似然法，可缓解稀疏数据与分离偏倚，但收缩幅度偏弱"}
+- {en: sparse data; separation; perfect separation; exact logistic regression, zh: 稀疏数据；分离；完全分离；精确 logistic 回归, avoid: [], note: "第 3 章首见，第 13 章（13.3.4 节）与第 19 章详述；稀疏数据下某协变量组合结局全同致常规 MLE 发散"}
+- {en: L1 penalty; L1 norm, zh: L1 惩罚；L1 范数, avoid: [], note: "第 13 章（13.4 节）首见，第 23、24 章常用；惩罚系数绝对值之和，可将部分系数收缩为零以同步实现变量选择"}
+- {en: Kullback–Leibler divergence, zh: Kullback–Leibler 散度, avoid: [], note: "第 13 章（13.1.1 节）；又称 KL 散度，衡量两概率分布距离，最小化 KL 散度等价于极大化似然"}
+- {en: external information, zh: 外部信息, avoid: [], note: "前言首见，第 14 章详述；来自既往已发表研究文献的汇总效应或先验知识"}
+- {en: global prediction model; global model; local prediction model; local model, zh: 全局预测模型；全局模型；本地预测模型；本地模型, avoid: [], note: "第 8 章首见，第 14 章（14.1 节，表 14.1）与第 21 章详述；前者追求多场景普适性，后者针对特定机构优化"}
+- {en: multivariate meta-analysis; two-stage meta-analysis; naïve pooling, zh: 多元 meta 分析；两阶段 meta 分析；朴素合并, avoid: [], note: "第 14 章（14.1.1 节）；多研究合并须按研究分层，忌忽略分层的朴素合并"}
+- {en: fixed-effect meta-analysis; random-effects meta-analysis; Mantel–Haenszel method;, zh: 固定效应 meta 分析；随机效应 meta 分析；Mantel–Haenszel 法；DerSimonian–Laird 法, avoid: [], note: "第 14 章（14.1.7 节）；合并文献单变量回归系数的经典方法"}
+- {en: between-study heterogeneity; prediction interval, zh: 研究间异质性；预测区间, avoid: ["预报区间"], note: "第 14 章（14.1.1–14.1.2 节）首见，第 18 章详述个体预测区间；沿用 ESL“预测区间”；反映新研究或新个体落入范围"}
+- {en: offset; offset variable, zh: 偏移量；偏移变量, avoid: ["补偿项"], note: "第 14 章（14.1.2 节）首见，第 15、19、20、21 章高频；沿用 ESL；回归中系数固定为 1 的已知线性预测子项"}
+- {en: adaptation method; adaptation factor; adapted coefficient, zh: 适应法；适应因子；适应后系数, avoid: ["适配法"], note: "第 14 章（14.1.4–14.1.7 节）；利用本地 IPD 中多变量与单变量回归系数之差调整文献单变量汇总系数的 Greenland–Steyerberg 方法"}
+- {en: overall calibration factor, zh: 总体校准因子, avoid: [], note: "第 14 章（14.3.1 节）；将文献单变量系数统一乘以单一缩放因子以近似多变量系数"}
+- {en: stacked regressions; stacking, zh: 堆叠回归；堆叠, avoid: [], note: "第 14 章（14.3.2 节）；沿用 ESL“堆叠”；将多个已有模型的线性预测子加权组合"}
+- {en: Bayesian approach; Bayesian estimation; data prior; informative prior; non-informative, zh: 贝叶斯方法；贝叶斯估计；数据先验；有信息先验；无信息先验；后验估计, avoid: [], note: "第 14 章（14.3.3 节）首见，第 20 章详述；沿用 ESL“有信息先验；无信息先验”"}
+- {en: abdominal aortic aneurysm (AAA), zh: 腹主动脉瘤（AAA）, avoid: [], note: "第 14 章（14.2 节）首见，第 20、23、24 章重要临床案例"}
+- {en: congestive heart failure (CHF); cardiac comorbidity; pulmonary comorbidity; renal, zh: 充血性心力衰竭（CHF）；心脏合并症；肺部合并症；肾脏合并症, avoid: [], note: "第 14 章（14.2 节）、第 24 章；AAA 围手术期死亡率核心预测变量"}
+- {en: neonatal death, zh: 新生儿死亡, avoid: [], note: "第 14 章（14.3.4 节）；贝叶斯数据先验与数据扩充案例结局"}
+- {en: overall performance measures; performance measures, zh: 整体性能指标；性能指标, avoid: [], note: "第 1 章首见，第 15 章（15.1 节）详述；整体性能指标基于观测值 y 与预测值 ŷ 之距、综合反映校准与区分度（如 R²、Brier）"}
+- {en: proper scoring rule; improper scoring rule; logarithmic scoring rule; quadratic scoring, zh: 恰当评分规则；非恰当评分规则；对数评分规则；二次评分规则, avoid: [], note: "第 15 章（15.1 节）；沿用 ESL C05；R² 与对数似然对应对数规则，Brier 对应二次规则"}
+- {en: discrimination; discriminative ability; discrimination index, zh: 区分度；区分能力；区分度指数, avoid: ["判别度"], note: "第 3 章首见，第 15 章（15.2 节）详述；已定译名，沿用 ESL；模型将发生事件者排在未发生事件者之前的能力"}
+- {en: concordance statistic; c statistic; c index, zh: 一致性统计量；c 统计量；c 指数, avoid: [], note: "第 3 章首见，第 15 章（15.2 节）详述；已定译名，沿用 ESL；二分类结局下等同于 ROC 曲线下面积（AUC）"}
+- {en: Youden index; Youden's index, zh: Youden 指数, avoid: ["约登指数"], note: "第 15 章（15.2.3 节）、第 16 章；沿用 ESL C05，人名保留英文；灵敏度 + 特异度 − 1"}
+- {en: Somers' D statistic; Mann–Whitney U statistic; Wilcoxon–Mann–Whitney statistic, zh: Somers D 统计量；Mann–Whitney U 统计量；Wilcoxon–Mann–Whitney 统计量, avoid: [], note: "第 15 章（15.2.4、15.4 节）首见，第 22 章提及；沿用 ESL；与二分类 c 统计量线性/数学等价的秩次指标（c = D/2 + 0.5）"}
+- {en: box plot, zh: 箱线图, avoid: ["盒须图"], note: "第 9 章首见，第 15 章（15.2.5 节）用于按结局分组展示预测概率分离度"}
+- {en: Lorenz curve; Lorenz concentration curve; Gini index, zh: Lorenz 曲线；Lorenz 集中曲线；Gini 指数, avoid: ["洛伦兹曲线", "基尼系数"], note: "第 15 章（15.2.6 节）；沿用 ESL C05，人名保留英文；外观强依赖事件率"}
+- {en: Royston's D statistic, zh: Royston D 统计量, avoid: [], note: "第 15 章（15.2.7 节）；生存分析中基于中位风险分层衡量的区分度指标"}
+- {en: Harrell's c statistic; Uno's c statistic; time-dependent AUC, zh: Harrell c 统计量；Uno c 统计量；时间依赖 AUC, avoid: [], note: "第 15 章（15.2.11 节）；生存结局区分度指标，Uno c 引入未删失条件概率权重以消除删失模式依赖"}
+- {en: reclassification; reclassification plot, zh: 重分类；重分类图, avoid: [], note: "第 15 章（15.2.14 节）；沿用 ESL C05；分别考察事件组与非事件组加入新标志物后的风险转移"}
+- {en: mean calibration; weak calibration; moderate calibration; strong calibration, zh: 均值校准；弱校准；中等校准；强校准, avoid: [], note: "第 15 章（15.3 节，表 15.7）；沿用 ESL C05；Van Calster 校准四级层次体系"}
+- {en: calibration slope, zh: 校准斜率, avoid: [], note: "第 4 章首见，第 15 章（15.3.2–15.3.3 节）、第 19–21 章详述；已定译名，沿用 ESL；线性预测子的回归斜率 b，理想值为 1，内部验证中即收缩因子"}
+- {en: Hosmer–Lemeshow test (H-L test), zh: Hosmer–Lemeshow 检验（H-L 检验）, avoid: [], note: "第 15 章（15.3.4 节）、第 22 章；沿用 ESL；按预测风险十分位或区间分组卡方检验，受分组影响且检验效能低，作者不推荐使用"}
+- {en: goodness of fit; goodness-of-fit test; Goeman–Le Cessie test, zh: 拟合优度；拟合优度检验；Goeman–Le Cessie 检验, avoid: [], note: "第 15 章（15.3.5 节）；沿用 ESL；后者基于协变量空间平滑残差平方和，检验遗漏的非线性或交互作用"}
+- {en: Grønnesby–Borgan test; Nam–D'Agostino test; Cox–Snell residual, zh: Grønnesby–Borgan 检验；Nam–D'Agostino 检验；Cox–Snell 残差, avoid: [], note: "第 15 章（15.3.6 节）；生存模型校准检验（H-L 检验的生存分析得分检验变体）与平滑校准曲线所用残差"}
+- {en: subgroup calibration; face validity, zh: 亚组校准；表面效度, avoid: [], note: "第 15 章（15.3.4–15.3.5 节）、第 22 章；沿用 ESL“表面效度”；仅检验单变量边缘校准，对遗漏交互项不敏感"}
+- {en: cutoff; cut-point; classification cutoff, zh: 切点；分类切点, avoid: ["截断点（预测分类语境）"], note: "第 15 章首见，第 16 章（16.1 节）详述；沿用 ESL C05；注意《因果推断》断点回归语境将 cutoff 译作“截断点”"}
+- {en: default policy; treat all; treat none, zh: 默认策略；全部治疗；全部不治疗, avoid: [], note: "第 16 章（16.1 节）、第 19 章；沿用 ESL C05；评价决策曲线净获益的基线参照策略"}
+- {en: error rate; accuracy rate; weighted error rate; weighted accuracy, zh: 错误率；准确率；加权错误率；加权准确率, avoid: [], note: "第 16 章（16.1.3 节）；沿用 ESL C05；未加权准确率隐含 50% 切点且在极端事件率下极具误导性"}
+- {en: test harm; test trade-off, zh: 检测危害；检测权衡, avoid: [], note: "第 16 章（16.1.4 节）；沿用 ESL C05“检测危害”；检测权衡为 1/NB，即每获 1 例净真阳性所愿接受检测的最小患者数"}
+- {en: relative utility (RU), zh: 相对效用（RU）, avoid: [], note: "第 15 章首见，第 16 章（16.1.9 节）详述；沿用 ESL C05；与标准化净获益及 wNRI 一致"}
+- {en: gray area, zh: 灰区, avoid: [], note: "第 16 章（16.1.4 节）首见，第 18 章提及；上下决策阈值之间需结合个体偏好与临床判断的不确定区间"}
+- {en: impact analysis; narrow impact analysis; broad impact analysis, zh: 影响分析；窄域影响分析；广域影响分析, avoid: [], note: "第 16 章（16.3 节，表 16.6）；沿用 ESL C05“影响分析”；前瞻性检验模型作为决策规则应用于临床后是否改善决策与结局"}
+- {en: narrow validation; broad validation, zh: 窄域验证；广域验证, avoid: [], note: "第 16 章（表 16.6）；Reilly 等五级证据框架，分别指单一场景与多场景广泛患者谱的外部验证"}
+- {en: apparent validation, zh: 表观验证, avoid: [], note: "第 17 章（17.2.1 节，表 17.1）；直接在原开发样本评估性能，估计稳定但偏乐观；与已定“表观性能”配套"}
+- {en: split-sample validation; single-repetition holdout; derivation set; validation set;, zh: 样本拆分验证；单次留出法；开发集；验证集；测试集, avoid: ["样本分割验证", "检验集"], note: "前言与第 5 章首见，第 17 章（17.2.2 节）与第 19 章详述；沿用 ESL；随机拆分为开发与验证两部分，方差大、效率低"}
+- {en: cross-validation; k-fold cross-validation; multi-fold cross-validation; fold, zh: 交叉验证；k 折交叉验证；重复多折交叉验证；折, avoid: [], note: "第 4 章首见，第 17 章（17.2.3 节）详述；沿用 ESL；如 10×10 折交叉验证，但捕捉自动变量选择不确定性不如自助法"}
+- {en: temporal validation, zh: 时间验证, avoid: ["时序验证", "纵向验证"], note: "第 17 章（17.3.1 节，表 17.2）与第 19 章详述；按时间非随机拆分，在更近期前瞻性患者中开展的外部验证"}
+- {en: geographic validation; spatial validation, zh: 地理验证；空间验证, avoid: [], note: "第 17 章（17.3.3 节，表 17.2）与第 19 章（19.9 节）详述；在不同医院或地区开展的多中心外部验证"}
+- {en: internal-external cross-validation (IECV); internal-external validation; leave-one-center-out, zh: 内部–外部交叉验证（IECV）；内部–外部验证；留一中心交叉验证, avoid: ["内外交叉验证"], note: "第 17 章（17.3.3 节、表 17.4、图 17.6）与第 19 章详述；多中心或多研究 IPD 中按中心/研究做非随机留一外部验证，兼顾数据利用与跨中心异质性评估；用一字线连接“内部–外部”以区别于随机 k 折交叉验证"}
+- {en: fully independent validation, zh: 完全独立验证, avoid: [], note: "第 17 章（17.3.4 节，表 17.2）；由未参与模型开发的独立研究者在其他中心完成的外部验证，证据等级最高"}
+- {en: temporal transportability; geographic transportability; methodological transportability;, zh: 时间可迁移性；地理可迁移性；方法学可迁移性；疾病谱可迁移性, avoid: [], note: "第 17 章（17.3 节）；Justice 等四维外部可迁移性分类（原书亦称 historic/spatial transportability）"}
+- {en: superpopulation; subpopulation; plausibly related populations, zh: 超总体；亚总体；合理相关总体, avoid: [], note: "第 17 章（17.1 节，图 17.1）首见，第 20–21 章常用；界定外部验证所涉各医疗场景（settings）的概念框架"}
+- {en: primary care; secondary care; tertiary care; referral center, zh: 初级医疗；二级医疗；三级医疗；转诊中心, avoid: [], note: "第 17 章首见，第 19 章详述；不同诊疗层级导致病例构成与疾病谱显著差异"}
+- {en: ideal model performance; pragmatic model performance, zh: 理想模型性能；务实模型性能, avoid: [], note: "第 17 章（17.2.5 节）；分别指未来临床场景无缺失与存在预测变量缺失时的模型性能"}
+- {en: common data model (CDM), zh: 通用数据模型（CDM）, avoid: [], note: "第 17 章（17.3.5 节）、第 24 章；OHDSI 等多源电子健康记录标准化数据架构，便于跨机构外部验证"}
+- {en: setting-specific intercept; setting-specific interaction, zh: 场景特异性截距；场景特异性交互项, avoid: [], note: "第 17 章（17.4 节）首见，第 20–21 章详述"}
+- {en: presentation format, zh: 呈现形式, avoid: [], note: "第 18 章；涵盖回归公式、电子表格、网页计算器、列线图、评分表及决策规则等"}
+- {en: regression formula, zh: 回归公式, avoid: [], note: "第 18 章（18.2.1 节）；最精确透明的呈现形式，分计算线性预测子与转换结局尺度两步"}
+- {en: nomogram, zh: 列线图, avoid: ["诺莫图", "诺模图"], note: "第 17 章首见，第 18 章（18.2.3 节）与第 23 章详述；已定译名，沿用 ESL；含分值轴、总分轴与概率/生存转换轴的图形化模型"}
+- {en: score chart; score chart rule, zh: 评分表；评分表决策规则, avoid: ["得分表", "记分卡"], note: "第 2 章首见，第 18 章（18.2.4、18.4.2 节）与第 22 章详述；按公分母缩放取整回归系数制成；与 score test“得分”区分"}
+- {en: tabular presentation; iso-probability curve, zh: 表格呈现；等概率曲线, avoid: [], note: "第 18 章（18.2.5–18.2.6 节）；前者需将连续变量分类故损失区分度，后者面向放射科等特定读者"}
+- {en: web-based calculator; web application; spreadsheet, zh: 网页计算器；网页应用；电子表格, avoid: [], note: "第 18 章（18.2.1 节，表 18.1）；支持精确计算与精确 95% 置信区间"}
+- {en: black-box presentation; black-box algorithm; interpretability; transparency, zh: 黑箱呈现；黑箱算法；可解释性；透明度, avoid: [], note: "第 6 章首见，第 18 章（18.2.7 节）详述；原书强调开放算法以供独立外部验证比单纯可解释性更关键"}
+- {en: reverse engineering, zh: 逆向工程, avoid: [], note: "第 18 章（18.2.7 节）；对黑箱模型大范围输出拟合回归元模型以实现本地微调更新"}
+- {en: meta-model; meta-model tree, zh: 元模型；元模型树, avoid: [], note: "第 18 章（18.4.4 节）；以底层复杂模型的预测值为结局拟合的简化模型，继承底层收缩性质"}
+- {en: interval coded scoring (ICS) system, zh: 区间编码评分系统（ICS）, avoid: [], note: "第 18 章（18.2.7 节）；限定各变量在连续区间内效应恒定，便于临床应用 SVM 等复杂模型"}
+- {en: survival groups; risk classification, zh: 生存风险分组；风险分级, avoid: [], note: "第 18 章（18.4.3 节）；按风险分位或标志物组合划分生存预后组"}
+- {en: observed predictors (X); missed predictors (Z), zh: 已观测预测因子（X）；遗漏预测因子（Z）, avoid: [], note: "第 19 章（19.1.1 节，表 19.1）；原书称未纳入模型的变量（无论可测与否）为 missed predictors，其分布偏移主要破坏整体校准"}
+- {en: heterogeneity in case-mix; case-mix heterogeneity; case-mix differences, zh: 病例构成异质性；病例构成差异, avoid: ["病例组合异质性"], note: "第 19 章（19.1–19.6 节）详述；有两层含义：① 单一人群内部患者特征离散宽窄（如宽入排调查队列比窄入排 RCT 更异质，使 c 统计量自然升高而校准不变）；② 不同人群间病例构成分布差异；与“预测变量效应异质性”严格区分"}
+- {en: heterogeneity in predictor effects; heterogeneity of predictor effects; differential, zh: 预测因子效应异质性；差异化预测效应, avoid: [], note: "第 17 章首见，第 19 章（19.1.3、19.5.2 节）与第 21 章（21.1.6–21.1.7 节）详述；指同一预测变量的真实回归系数 β 或校准斜率在不同场景间确有差异，直接拉低外部校准斜率与可迁移性，区别于病例构成异质性"}
+- {en: ABCD performance measures, zh: ABCD 性能评价框架, avoid: [], note: "第 19 章（19.2.2 节）；外部验证四核心指标：A 整体校准截距 a|b=1、B 校准斜率 b、C c 统计量、D 决策分析净获益 NB"}
+- {en: stratification effect; conditioning effect, zh: 分层效应；条件化效应, avoid: [], note: "第 2 章首见，第 19 章（19.2.1 节）与第 22 章详述；在 logistic/Cox 等非线性模型中调整与结局相关的独立协变量使条件系数更远离零值（与不可折叠性等价）"}
+- {en: patterns of invalidity, zh: 外部失效模式, avoid: [], note: "第 19 章（19.6 节，表 19.3–19.4）；系统刻画病例构成（X、Z、y）与回归系数差异分别对校准、区分度与净获益的影响规律"}
+- {en: reference values for performance; model-based performance; model-based concordance, zh: 性能参照值；基于模型的性能估计；基于模型的一致性统计量（mbc）, avoid: ["模型基一致性"], note: "第 19 章（19.7 节）；在验证集病例构成 X 下假设原模型完全有效时预期的性能，用于区分性能变化源于病例构成还是系数差异"}
+- {en: Gonen–Heller c statistic, zh: Gonen–Heller c 统计量, avoid: [], note: "第 19 章（19.7.1 节，原书写作 Gonen and Heller c statistic）；最初为 Cox 回归提出的解析式基于模型一致性指标，后推广至 logistic 回归"}
+- {en: refitted model; refitted performance, zh: 重拟合模型；重拟合性能, avoid: [], note: "第 19 章（19.7.2 节）；在验证集重新优化全部回归系数所得性能上限"}
+- {en: validation sample size; external validation sample size, zh: 验证样本量；外部验证样本量, avoid: [], note: "第 3 章首见，第 19 章（19.8–19.9 节）详述；经验底线为 ≥100 事件且 ≥100 非事件（优选 >250 事件）"}
+- {en: equivalence testing; assessment of equivalence, zh: 等效性检验, avoid: [], note: "第 19 章（19.9.1 节）；以“模型无效”为原假设，检验外部验证性能落入预期等效区间的检验策略"}
+- {en: M statistic, zh: M 统计量, avoid: [], note: "第 19 章（19.10 节）；比较开发与验证集预测概率分组重叠度的病例构成可比性指标（0–1，经验参考值 0.88）"}
+- {en: membership model; membership c statistic, zh: 归属模型；归属 c 统计量, avoid: ["成员模型"], note: "第 19 章（19.10 节）；以样本归属开发集或验证集为结局拟合的 logistic 模型，其 c 统计量越近 0.5 表明两组病例构成越相似"}
+- {en: model updating; updating; parsimonious updating, zh: 模型更新；简约更新, avoid: [], note: "前言首见，第 20–21 章详述；针对新场景调整已有模型的总称，按更新程度由浅入深分为四层：不更新 → 再校准（recalibration，不动变量相对权重）→ 模型修订（revision，重估已有变量系数）→ 模型扩展（extension，引入新变量）"}
+- {en: recalibration; recalibration-in-the-large; logistic recalibration; logistic calibration, zh: 再校准；整体再校准；logistic 再校准；logistic 校准, avoid: ["重新校准"], note: "第 14–15 章首见，第 20 章（20.2.1 节，表 20.1 方法 2–3）详述；沿用 ESL C05；不改变预测变量相对效应，仅更新截距（方法 2，整体再校准）或同时缩放整体校准斜率（方法 3，logistic 再校准）"}
+- {en: model revision; selective revision; reestimation, zh: 模型修订；选择性修订；全部重估, avoid: ["模型修改"], note: "第 20 章（20.2.1 节，表 20.1 方法 4–5）；保留原模型预测变量集合，仅重估显著偏离的个别变量（方法 4）或重估全部回归系数（方法 5），改变了变量间相对权重，区别于再校准与模型扩展"}
+- {en: model extension; selective extension, zh: 模型扩展；选择性扩展, avoid: ["模型延伸", "模型拓展"], note: "第 20 章（20.2.1 节，表 20.1 方法 6–8）；在修订原模型基础上纳入原模型未含的新候选预测变量（如新生物标志物），更新程度最高、所需验证样本量最大"}
+- {en: shrinkage towards recalibrated values, zh: 向再校准值收缩, avoid: [], note: "第 20 章（20.4 节）；模型更新时将重估系数按收缩因子拉向方法 3 的再校准值而非拉向零，可兼顾校准与区分度"}
+- {en: Bayesian updating; credibility interval, zh: 贝叶斯更新；可信区间, avoid: [], note: "第 20 章（20.4.3 节）；以原模型系数及不确定性为先验分布结合新数据似然得到后验更新估计；贝叶斯区间译“可信区间”以别于频率学派置信区间"}
+- {en: continuous updating; dynamic updating, zh: 持续更新；动态更新, avoid: ["连续更新"], note: "第 20 章（20.8 节）；随患者数据随时间不断累积，由简约再校准渐进过渡到模型修订与扩展；译“持续更新”以免与连续变量混淆"}
+- {en: over-updating, zh: 过度更新, avoid: [], note: "第 20 章（20.8.2 节）；验证样本尚小时过早采取复杂修订或扩展导致的过拟合与性能退化"}
+- {en: self-learning system, zh: 自学习系统, avoid: [], note: "第 20 章（20.8 节）；随新临床数据流入自动持续更新以适应本地与当代变化的预测系统"}
+- {en: dynamic model averaging, zh: 动态模型平均, avoid: [], note: "第 20 章（20.8.3 节）；随时间动态调整各候选模型权重的更新方法"}
+- {en: extended Kalman filter; forgetting factor, zh: 扩展 Kalman 滤波；遗忘因子, avoid: [], note: "第 20 章（20.8.3 节）；人名保留英文；借助遗忘因子降低早期历史数据权重以适应时间漂移"}
+- {en: naïve refitting, zh: 朴素重拟合, avoid: [], note: "第 20 章（20.8.3 节）；仅用近期数据反复从头重拟合模型，表现通常逊于闭检验、贝叶斯更新与 Kalman 滤波"}
+- {en: non-Hodgkin's lymphoma; International Prognostic Index (IPI); Ann Arbor stage; extranodal, zh: 非 Hodgkin 淋巴瘤；国际预后指数（IPI）；Ann Arbor 分期；结外受累部位, avoid: [], note: "第 20 章（20.7.1 节）；生存模型预后指数更新案例临床术语"}
+- {en: fixed effect; random effect; mixed-effects model; random intercept model with common, zh: 固定效应；随机效应；混合效应模型；共斜率随机截距模型, avoid: [], note: "第 14 章首见，第 21 章（21.1 节）详述；沿用 ESL“固定效应；随机效应；混合（效应）模型”"}
+- {en: Empirical Bayes (EB) estimation; Empirical Bayes updating, zh: 经验贝叶斯（EB）估计；经验贝叶斯更新, avoid: [], note: "第 1、5 章首见，第 21 章（21.1.3–21.1.5 节）详述；沿用 ESL；依据真实异质性 τ² 与中心估计方差 σi² 将各中心截距向总体均值收缩，含一步直接法与两步法"}
+- {en: between-center heterogeneity, zh: 中心间异质性, avoid: [], note: "第 21 章（21.1.2–21.1.3 节，原书多写作 between center）；扣除抽样随机噪声后各医疗中心间的真实差异方差 τ²（标准差 τ）"}
+- {en: median hazard ratio (MHR), zh: 中位危险率比（MHR）, avoid: [], note: "第 21 章（21.1.2 节）；生存结局多中心异质性指标，与 logistic 模型中的中位比值比（MOR）对应"}
+- {en: provider profiling, zh: 医疗服务提供者绩效评估, avoid: ["提供者画像", "医疗机构画像", "服务商剖析"], note: "第 1–2 章首见，第 21 章（21.2 节）详述；经病例构成校正并考虑统计不确定性后对医疗机构或医师结局质量进行比较、排名与公开报告；语境专指医院时可简作“医疗机构绩效评估”"}
+- {en: league table, zh: 排行榜, avoid: ["联赛表"], note: "第 19 章导语首见，第 21 章（21.2 节）详述；医疗机构质量排名表，易受小中心随机波动误导"}
+- {en: expected rank (ER); percentile expected rank (PCER), zh: 期望秩（ER）；百分位期望秩（PCER）, avoid: [], note: "第 21 章（21.2.1、21.2.4 节）；基于经验贝叶斯估计计算中心 i 劣于他中心的概率之和加 1（亦称“期望排名／期望排名百分位”），PCER 标度 0–100% 便于跨中心数比较"}
+- {en: rankability, zh: 可排序性, avoid: [], note: "第 21 章（21.2.8 节）；ρ = τ²/(τ² + median(σ²))，度量中心间真实异质性在总变异中的占比，判断排行榜是否可靠"}
+- {en: variance partition coefficient (VPC), zh: 方差分配系数（VPC）, avoid: [], note: "第 21 章（21.2.8 节）；群集间方差占总方差之比，可排序性为其具体形式之一"}
+- {en: funnel plot; control limits, zh: 漏斗图；控制限, avoid: [], note: "第 21 章（21.2.8 节）；按估计精度绘出控制限以展示机构绩效并规避虚假排名"}
+- {en: CUSUM graph (cumulative sum chart), zh: 累积和图（CUSUM 图）, avoid: [], note: "第 21 章（21.2.8 节）；随时间连续监测单一医疗机构结局绩效变化的统计过程控制图"}
+- {en: acute brain ischemia; brain infarction; Rankin scale; stroke unit, zh: 急性脑缺血；脑梗死；Rankin 量表；卒中单元, avoid: [], note: "第 21 章（21.2.2 节）；荷兰 10 家医院卒中医疗质量评估案例临床术语"}
+- {en: seven modeling steps, zh: 七步建模法, avoid: [], note: "第 7 章表 7.1 首见，第 22–23 章完整示范；原书核心建模流程：初步检视与缺失处理、编码、模型设定、估计、性能评价、验证、呈现"}
+- {en: de novo model development, zh: 从头开发模型, avoid: [], note: "第 22 章（22.4.2 节）；不更新既有模型而是从零建立新模型"}
+- {en: restricted interaction, zh: 受限交互作用, avoid: [], note: "第 22 章（22.5.1 节）；对交互项施加约束以消除无约束线性交互在极端年龄处产生的反直觉结果"}
+- {en: reperfusion; percutaneous transluminal coronary angioplasty (PTCA), zh: 再灌注；经皮冠状动脉腔内成形术（PTCA）, avoid: [], note: "第 22 章（22.1 节）；急性心梗血运重建干预术语"}
+- {en: streptokinase (SK); heparin, zh: 链激酶（SK）；肝素, avoid: [], note: "第 22 章（22.1.2 节）；急性心梗溶栓与抗凝方案药物"}
+- {en: anterior myocardial infarction; inferior myocardial infarction; hypercholesterolemia, zh: 前壁心肌梗死；下壁心肌梗死；高胆固醇血症, avoid: [], note: "第 9、20、22、24 章急性心梗临床特征"}
+- {en: prospective dynamic cohort study, zh: 前瞻性动态队列研究, avoid: [], note: "第 23 章（23.2.3 节）；患者持续入组并自入组时起随访（如 SMART 队列）"}
+- {en: person-years, zh: 人年, avoid: [], note: "第 23 章（23.1.1 节）；沿用 ESL；生存队列总随访人时单位"}
+- {en: truncated power transformation, zh: 截断幂变换, avoid: [], note: "第 23 章（23.4.2 节）；如 (Age−55)+ 或 (Age−50)²+，刻画阈值后加速上升且避免低端反弹"}
+- {en: grouped lasso, zh: 分组 lasso, avoid: ["组套索"], note: "第 23 章（23.6.2 节）；沿用 ESL，保证多分类变量的全部哑变量整体入选或剔除"}
+- {en: bootstrap within imputed data sets, zh: 插补数据集内自助法, avoid: [], note: "第 17 章（17.2.5 节）首见，第 23 章（23.7.1 节）示范；在各多重插补集内分别重演建模并跨集汇总乐观度校正性能"}
+- {en: secondary prevention, zh: 二级预防, avoid: [], note: "第 23 章（23.1 节）；针对已有临床显性血管病患者预防再发心血管事件"}
+- {en: symptomatic atherosclerosis; peripheral arterial disease (PAD); transient ischemic, zh: 症状性动脉粥样硬化；外周动脉疾病（PAD）；短暂性脑缺血发作（TIA）；缺血性卒中, avoid: [], note: "第 23 章（23.1 节）；SMART 队列核心心血管临床术语"}
+- {en: carotid artery stenosis; intima–media thickness (IMT); carotid plaque, zh: 颈动脉狭窄；内膜中层厚度（IMT）；颈动脉斑块, avoid: [], note: "第 23 章（23.2.2、23.4.1 节）、第 24 章；动脉粥样硬化超声负荷指标"}
+- {en: homocysteine; hyperhomocysteinemia; creatinine clearance; albuminuria; microalbuminuria;, zh: 同型半胱氨酸；高同型半胱氨酸血症；肌酐清除率；白蛋白尿；微量白蛋白尿；大量白蛋白尿, avoid: [], note: "第 23 章（23.2.2、23.5.1 节）、第 24 章；SMART 队列代谢与肾损害标志物"}
+- {en: honest internal validation, zh: 诚实内部验证, avoid: [], note: "第 24 章（24.1–24.2 节）；重抽样验证须完整重演所有变量筛选、编码与调参步骤，避免遗漏导致低估乐观度"}
+- {en: TRIPOD (Transparent Reporting of a multivariable prediction model for Individual Prognosis, zh: TRIPOD 报告规范, avoid: [], note: "第 22 章首见，第 24 章（24.4.1 节，表 24.2）详述；多变量个体预后或诊断预测模型透明报告指南（22 条清单），正文保留缩写 TRIPOD"}
+- {en: PROBAST (Prediction model Risk Of Bias ASsessment Tool), zh: PROBAST 偏倚风险评价工具, avoid: [], note: "第 19–20 章首见，第 24 章（24.4.2 节）详述；从研究对象、预测变量、结局、分析 4 领域 20 题评估预测模型偏倚风险与适用性"}
+- {en: CHARMS (CHecklist for critical Appraisal and data extraction for systematic Reviews, zh: CHARMS 系统综述评价清单, avoid: [], note: "第 24 章（24.4.2 节）；预测模型研究系统综述的批判性评价与数据提取清单"}
+- {en: REMARK (REporting recommendations for tumor MARKer prognostic studies), zh: REMARK 报告指南, avoid: [], note: "第 24 章（24.4.1 节）；肿瘤标志物预后研究报告规范"}
+- {en: STARD; CONSORT; GRIPS; RiGoR, zh: STARD；CONSORT；GRIPS；RiGoR（报告规范）, avoid: [], note: "第 24 章（24.4.1 节）；分别对应诊断准确性研究、随机对照试验、遗传风险预测研究与风险模型防偏倚报告规范，正文保留英文缩写"}
+- {en: deep learning; convolutional neural network (CNN), zh: 深度学习；卷积神经网络（CNN）, avoid: [], note: "第 6、18 章首见，第 24 章（24.3.2 节）详述；沿用因果推断“深度学习”，医学影像模式识别常用算法"}
+- {en: "underlying population", zh: "潜在总体", avoid: [], note: "S05"}
+- {en: "esophagectomy", zh: "食管切除术", avoid: [], note: "S05"}
+- {en: "heterogeneity parameter", zh: "异质性参数", avoid: [], note: "S05；中心间真实差异的标准差 τ"}
+- {en: "empirical p-value", zh: "经验 P 值", avoid: [], note: "S05"}
+- {en: "single-repetition holdout", zh: "单次留出法", avoid: [], note: "S05；即一次性的样本拆分验证"}
+- {en: "preselection (of candidate predictors)", zh: "预筛选", avoid: [], note: "S05"}
+- {en: "cost of data analysis", zh: "数据分析的代价", avoid: [], note: "S05"}
+- {en: "Mendelian model", zh: "孟德尔模型", avoid: [], note: "S02；基于家族史和遗传规律的乳腺癌风险模型"}
+- {en: "diagnostic algorithm", zh: "诊断路径", avoid: [], note: "S02"}
+- {en: "pharmacogenomics", zh: "药物基因组学", avoid: [], note: "S02"}
+- {en: "chance node", zh: "机会结点", avoid: ["机会节点"], note: "S02；决策树"}
+- {en: "life expectancy", zh: "期望寿命", avoid: [], note: "S02"}
+- {en: "summary confounder", zh: "汇总混杂因素", avoid: [], note: "S02；倾向评分"}
+- {en: "performance indicator", zh: "绩效指标", avoid: [], note: "S02"}
+- {en: "report card", zh: "质量报告卡", avoid: [], note: "S02；医院或医生的结局排名公示"}
+- {en: "risk adjustment", zh: "风险校正", avoid: ["风险调整"], note: "S02"}
+- {en: "data science", zh: "数据科学", avoid: [], note: "S01"}
+- {en: "diagnostic model", zh: "诊断模型", avoid: [], note: "S01"}
+- {en: "estimation uncertainty", zh: "估计不确定性", avoid: [], note: "S01；与模型不确定性并列"}
+- {en: "hospital-based cohort", zh: "基于医院的队列", avoid: [], note: "S01"}
+- {en: "natural course (of disease)", zh: "自然病程", avoid: [], note: "S01"}
+- {en: "predictive analytics", zh: "预测分析", avoid: [], note: "S01"}
+- {en: "secondary cardiovascular event", zh: "再发心血管事件", avoid: [], note: "S01"}
+- {en: "validation study", zh: "验证研究", avoid: [], note: "S01"}
+- {en: "Common Data Elements", zh: "通用数据元", avoid: [], note: "S03"}
+- {en: "before–after trial", zh: "前后对照试验", avoid: [], note: "S03"}
+- {en: "census tract", zh: "人口普查区", avoid: [], note: "S03"}
+- {en: "convenience sample", zh: "方便样本", avoid: [], note: "S03"}
+- {en: "false referral rate", zh: "假转诊率", avoid: [], note: "S03"}
+- {en: "hospital volume", zh: "医院手术量", avoid: [], note: "S03"}
+- {en: "nonevent", zh: "非事件", avoid: [], note: "S03"}
+- {en: "patient-centered outcome", zh: "以患者为中心的结局", avoid: [], note: "S03"}
+- {en: "positron emission tomography (PET)", zh: "正电子发射断层扫描（PET）", avoid: [], note: "S03"}
+- {en: "secondary end point", zh: "次要终点", avoid: [], note: "S03"}
+- {en: "subclinical disease", zh: "亚临床疾病", avoid: [], note: "S03"}
+- {en: "vital status", zh: "生命状态", avoid: [], note: "S03"}
+- {en: "Idiot's Bayes", zh: "愚人贝叶斯", avoid: [], note: "S04a；朴素贝叶斯的别称"}
+- {en: "ceiling effect", zh: "天花板效应", avoid: [], note: "S04a"}
+- {en: "differential diagnosis", zh: "鉴别诊断", avoid: [], note: "S04a"}
+- {en: "locally weighted polynomial regression", zh: "局部加权多项式回归", avoid: [], note: "S04a；loess"}
+- {en: "model sum of squares (MSS)", zh: "模型平方和（MSS）", avoid: [], note: "S04a"}
+- {en: "nonseminomatous testicular germ cell tumor", zh: "非精原细胞性睾丸生殖细胞肿瘤", avoid: [], note: "S04a"}
+- {en: "working diagnosis", zh: "初步诊断", avoid: [], note: "S04a"}
+- {en: "test (diagnostic)", zh: "试验；诊断试验", avoid: ["检查（指 test 时）"], note: "S04a；诊断语境的 test 统一译“试验”，避免与动词“检查”混淆"}
+- {en: "baseline hazard function", zh: "基线危险率函数", avoid: ["基线风险函数"], note: "S04b"}
+- {en: "cumulative hazard", zh: "累积危险率", avoid: [], note: "S04b"}
+- {en: "risk set", zh: "风险集", avoid: [], note: "S04b"}
+- {en: "proportional odds ratio", zh: "比例优势比值比", avoid: [], note: "S04b；比例优势模型给出的共同 OR"}
+- {en: "conditional logistic regression", zh: "条件 logistic 回归", avoid: [], note: "S04b"}
+- {en: "repeated events", zh: "重复事件", avoid: [], note: "S04b"}
+- {en: "intermediate event; intermediate state", zh: "中间事件；中间状态", avoid: [], note: "S04b；多状态模型"}
+- {en: "inversed Kaplan–Meier curve", zh: "倒置 Kaplan–Meier 曲线", avoid: [], note: "S04b；1−KM，画累积发生率"}
+- {en: "decompressive craniectomy", zh: "去骨瓣减压术", avoid: [], note: "S04b"}
+- {en: "traumatic intracranial hypertension", zh: "创伤性颅内高压", avoid: [], note: "S04b"}
+- {en: "Björk–Shiley convexo-concave (BScc) valve", zh: "Björk–Shiley 凸凹型（BScc）机械心脏瓣膜", avoid: ["凹凸型"], note: "S04b；第 2、4 章"}
+- {en: "endocarditis", zh: "心内膜炎", avoid: [], note: "S04b"}
+- {en: "explantation (of a valve)", zh: "取出（瓣膜）", avoid: [], note: "S04b"}
+- {en: "graft versus host disease", zh: "移植物抗宿主病", avoid: [], note: "S04b"}
+- {en: "diabetic foot", zh: "糖尿病足", avoid: [], note: "S04b"}
+- {en: "endarterectomy", zh: "动脉内膜切除术", avoid: [], note: "S06"}
+- {en: "gastrectomy", zh: "胃切除术", avoid: [], note: "S06"}
+- {en: "nephrectomy", zh: "肾切除术", avoid: [], note: "S06"}
+- {en: "cystectomy", zh: "膀胱切除术", avoid: [], note: "S06"}
+- {en: "pulse rate", zh: "脉率", avoid: [], note: "S06"}
+- {en: "time to treatment", zh: "至治疗时间", avoid: [], note: "S06；GUSTO-I 预测因子"}
+- {en: "misclassification cost (average)", zh: "（平均）错分代价", avoid: [], note: "S06；StatLog 表 6.3"}
+- {en: "MAR on x; MAR on y", zh: "依赖 x 的 MAR；依赖 y 的 MAR", avoid: [], note: "S07a；第 7 章模拟中缺失依赖预测因子或结局"}
+- {en: "partial verification", zh: "部分证实", avoid: [], note: "S07a；诊断研究中只对部分对象做金标准"}
+- {en: "contralateral breast cancer", zh: "对侧乳腺癌", avoid: [], note: "S07a"}
+- {en: "principle of conditioning", zh: "条件化原则", avoid: [], note: "S07a"}
+- {en: "selective missingness", zh: "选择性缺失", avoid: [], note: "S07a"}
+- {en: "red blood cell indices", zh: "红细胞指标", avoid: [], note: "S07a"}
+- {en: "imputation step; posterior step", zh: "插补步；后验步", avoid: [], note: "S07a；数据扩充算法"}
+- {en: "identity function", zh: "恒等函数", avoid: [], note: "S07b"}
+- {en: "treatment allocation", zh: "治疗分配", avoid: [], note: "S07b"}
+- {en: "completed case analysis", zh: "补全病例分析", avoid: [], note: "S07b；插补后的数据分析，区别于完整病例分析（complete case）"}
+- {en: "simple imputation", zh: "简单插补", avoid: [], note: "S07b"}
+- {en: "multiple imputation after bootstrapping", zh: "先自助抽样后多重插补", avoid: [], note: "S07b"}
+- {en: "Guillain–Barré syndrome", zh: "Guillain–Barré 综合征", avoid: [], note: "S07b"}
+- {en: "ovarian cancer", zh: "卵巢癌", avoid: [], note: "S07b"}
+- {en: "generalized Spearman rank correlation", zh: "广义 Spearman 秩相关", avoid: [], note: "S08；Hmisc::spearman2"}
+- {en: "differential imputation", zh: "差异化插补", avoid: [], note: "S08"}
+- {en: "baseline risk", zh: "基线风险", avoid: [], note: "S08"}
+- {en: "dummy coding", zh: "哑变量编码", avoid: ["虚拟编码"], note: "S09；第 9 章（9.1 节）"}
+- {en: "left ventricular function", zh: "左心室功能", avoid: [], note: "S09"}
+- {en: "case report form (CRF)", zh: "病例报告表（CRF）", avoid: [], note: "S09"}
+- {en: "unfavorable outcome", zh: "不良结局", avoid: [], note: "S09；TBI 中指 GOS 1–3（死亡、植物状态、重度残疾）"}
+- {en: "claudication", zh: "间歇性跛行", avoid: [], note: "S10"}
+- {en: "cerebrovascular accident (CVA)", zh: "脑血管意外（CVA）", avoid: [], note: "S10"}
+- {en: "genetic distance", zh: "遗传距离", avoid: [], note: "S10；10.2.3 节的 0.5、0.25 实为相对一级亲属的权重，正文加注"}
+- {en: "Chlamydia trachomatis", zh: "沙眼衣原体", avoid: [], note: "S10"}
+- {en: "urogenital symptoms", zh: "泌尿生殖道症状", avoid: [], note: "S10"}
+- {en: "acute surgery; elective surgery", zh: "急诊手术；择期手术", avoid: [], note: "S10"}
+- {en: "mutation carrier; mutation prevalence", zh: "突变携带者；突变携带率", avoid: ["突变患病率"], note: "S10；第 10、17 章 Lynch 综合征案例统一用“突变携带率”"}
+- {en: "adenoma polyp; proband", zh: "腺瘤性息肉；先证者", avoid: [], note: "S10"}
+- {en: "summary predictor", zh: "汇总预测因子", avoid: [], note: "S10；如合并症总分"}
+- {en: "stopping rule; stopping criterion", zh: "停止规则；停止准则", avoid: [], note: "S11；逐步选择"}
+- {en: "critical P-value", zh: "临界 P 值", avoid: [], note: "S11；正文写作临界 $P$ 值"}
+- {en: "time to relief", zh: "缓解时间", avoid: [], note: "S11；GUSTO-I 变量 ttr"}
+- {en: "disease domain", zh: "疾病领域", avoid: [], note: "S11；11.6.2 节"}
+- {en: "hierarchical analysis", zh: "层级分析", avoid: [], note: "S11"}
+- {en: "mean blood pressure", zh: "平均血压", avoid: [], note: "S11"}
+- {en: "unit information prior; Occam's window", zh: "单位信息先验；奥卡姆窗口", avoid: [], note: "S11；BMA（11.7.3 节）"}
+- {en: "calendar time", zh: "日历时间", avoid: [], note: "S12"}
+- {en: "nonproportional effect", zh: "非比例效应", avoid: [], note: "S12；随访时间与预测因子的交互"}
+- {en: "aortic valve replacement; mitral valve surgery; ascending aorta surgery", zh: "主动脉瓣置换术；二尖瓣手术；升主动脉手术", avoid: [], note: "S12"}
+- {en: "cardioplegia", zh: "心脏停搏液", avoid: [], note: "S12"}
+- {en: "acute endocarditis", zh: "急性心内膜炎", avoid: [], note: "S12"}
+- {en: "partial overall P-value", zh: "局部整体 P 值", avoid: [], note: "S12"}
+- {en: "qualitative interaction; quantitative interaction", zh: "定性交互作用；定量交互作用", avoid: [], note: "S12；12.2.2 节"}
+- {en: "closed test procedure", zh: "闭合检验", avoid: [], note: "S12；MFP 的逐层检验"}
+- {en: "shrinkage after estimation", zh: "估计后收缩", avoid: [], note: "S13；13.2 节"}
+- {en: "effective shrinkage", zh: "有效收缩", avoid: [], note: "S13；惩罚估计实际带来的收缩量"}
+- {en: "scaling factor", zh: "缩放因子", avoid: [], note: "S13"}
+- {en: "near separation", zh: "近似分离", avoid: [], note: "S13；13.3.4 节"}
+- {en: "grouping effect", zh: "分组效应", avoid: [], note: "S13；弹性网对高度相关预测因子的效应"}
+- {en: "individualized treatment effect", zh: "个体化治疗效应", avoid: [], note: "S13"}
+- {en: "differential shrinkage", zh: "差异化收缩", avoid: [], note: "S13；主效应与交互项收缩程度不同"}
+- {en: "shrinkage for selection", zh: "用于选择的收缩", avoid: [], note: "S13；表 13.1，lasso 的性质"}
+- {en: "Jeffreys invariant prior", zh: "Jeffreys 不变先验", avoid: [], note: "S13；Firth 回归的惩罚项"}
+- {en: "bias-reducing modified score", zh: "缩减偏倚的修正得分", avoid: [], note: "S13；Firth 回归"}
+- {en: "emphysema; dyspnea", zh: "肺气肿；呼吸困难", avoid: [], note: "S14；14.2 节肺部合并症"}
+- {en: "informationally equivalent", zh: "信息等价", avoid: [], note: "S14；14.3.3 节，先验信息折合为若干例患者的信息"}
+- {en: "between-study variance parameter", zh: "研究间方差参数", avoid: [], note: "S14；表 14.2 中 τ 实为研究间标准差，已加注"}
+- {en: "diffuse large-B-cell lymphoma", zh: "弥漫大 B 细胞淋巴瘤", avoid: [], note: "S15a"}
+- {en: "rank order statistic", zh: "秩次统计量", avoid: [], note: "S15a；c 统计量的性质"}
+- {en: "risk differentiation", zh: "风险区分程度", avoid: [], note: "S15a；15.2.5 节"}
+- {en: "non-informative model", zh: "无信息模型", avoid: [], note: "S15a"}
+- {en: "prognostic groups", zh: "预后分组", avoid: [], note: "S15a；15.2.11 节"}
+- {en: "standardized difference", zh: "标准化差值", avoid: [], note: "S15a；表 15.6 第 1 列实为均值差 v，已加注"}
+- {en: "reference model", zh: "参照模型", avoid: [], note: "S15a；评价标志物增量价值时不含标志物的模型"}
+- {en: "overall NRI", zh: "总体 NRI", avoid: [], note: "S15a；事件组与非事件组 NRI 之和"}
+- {en: "line of identity", zh: "恒等线", avoid: [], note: "S15b；校准图中的 45° 线"}
+- {en: "apparent calibration", zh: "表观校准", avoid: [], note: "S15b"}
+- {en: "recalibration model", zh: "再校准模型", avoid: [], note: "S15b；logit(y)=a+b·logit(ŷ)"}
+- {en: "integrated calibration index (ICI)", zh: "积分校准指数（ICI）", avoid: [], note: "S15b"}
+- {en: "Goeman–Le Cessie test", zh: "Goeman–Le Cessie 检验", avoid: [], note: "S15b"}
+- {en: "test trade-off", zh: "检测权衡", avoid: [], note: "S16；检查带来的 NB 增量的倒数"}
+- {en: "net interventions avoided", zh: "净减少干预", avoid: [], note: "S16；与 ESL 讲义一致"}
+- {en: "active surveillance", zh: "主动监测", avoid: [], note: "S16；前列腺癌"}
+- {en: "morbidity (as outcome)", zh: "病残率", avoid: [], note: "S16；与死亡率、生活质量并列的结局"}
+- {en: "efficacy; effectiveness (of decision rules)", zh: "效力；效果", avoid: [], note: "S16；16.3.1 节"}
+- {en: "contamination (in trials)", zh: "沾染", avoid: ["污染"], note: "S16；整群随机的理由"}
+- {en: "risk categorization", zh: "风险分类", avoid: [], note: "S16"}
+- {en: "Ottawa ankle rules; CT head rules", zh: "Ottawa 踝关节规则；头颅 CT 规则", avoid: [], note: "S16"}
+- {en: "bacterial meningitis", zh: "细菌性脑膜炎", avoid: [], note: "S16"}
+- {en: "apparent validity", zh: "表观效度", avoid: [], note: "S17"}
+- {en: "gene deletion", zh: "基因缺失", avoid: [], note: "S17；Lynch 综合征"}
+- {en: "population-based cohort; clinic-based cohort", zh: "基于人群的队列；基于临床的队列", avoid: [], note: "S17"}
+- {en: "case finding", zh: "病例发现", avoid: [], note: "S17"}
+- {en: "Observational Health Data Sciences and Informatics (OHDSI)", zh: "观察性健康数据科学与信息学（OHDSI）", avoid: [], note: "S17"}
+- {en: "single embryo transfer", zh: "单胚胎移植", avoid: [], note: "S17；表 17.6"}
+- {en: "primary and secondary biopsy Gleason grade", zh: "活检主要和次要 Gleason 分级", avoid: ["Gleason 分级 1 和 2"], note: "S17；表 17.5"}
+- {en: "heuristic rules", zh: "启发式规则", avoid: [], note: "S18"}
+- {en: "minor head injury", zh: "轻度颅脑损伤", avoid: ["轻度头部外伤"], note: "S18；第 18、20 章 CT 规则 [519]"}
+- {en: "multiplication factor (for scores)", zh: "乘法因子", avoid: [], note: "S18；评分表"}
+- {en: "effective number of patients", zh: "有效患者数", avoid: [], note: "S18；18.2.2 节"}
+- {en: "follicle-stimulating hormone (FSH); clomiphene citrate resistance; anovulatory infertility", zh: "卵泡刺激素（FSH）；枸橼酸氯米芬抵抗；无排卵性不孕", avoid: [], note: "S18；框 18.1"}
+- {en: "major risk factor; minor risk factor", zh: "主要危险因素；次要危险因素", avoid: [], note: "S18；18.4.2 节"}
+- {en: "external failure modes", zh: "外部失效模式", avoid: [], note: "S19a；19.6 节，表 19.3"}
+- {en: "uncorrelated", zh: "不相关", avoid: ["无相关"], note: "S19a；x 与 z 的相关性"}
+- {en: "more / less severe case-mix; more / less heterogeneous case-mix", zh: "病情更重/更轻的病例构成；异质性更高/更低的病例构成", avoid: [], note: "S19a；19.3 节"}
+- {en: "refitted performance", zh: "重拟合后的性能", avoid: [], note: "S19a；19.7.2 节"}
+- {en: "signaling questions", zh: "信号问题", avoid: [], note: "S19b；PROBAST，19.10 节"}
+- {en: "applicability (concerns)", zh: "适用性（问题）", avoid: [], note: "S19b；PROBAST，19.10 节"}
+- {en: "one-sample test; two-sample test", zh: "单样本检验；两样本检验", avoid: [], note: "S19b；19.9.1 节"}
+- {en: "critical value", zh: "临界值", avoid: [], note: "S19b；19.9.2 节原书脚注"}
+- {en: "model revision; model extension", zh: "模型修订；模型扩展", avoid: [], note: "S20a；20.2.1 节，表 20.1 方法 4–5 与 6–8"}
+- {en: "selective re-estimation; selective extension", zh: "选择性重估；选择性扩展", avoid: [], note: "S20a；表 20.1"}
+- {en: "closed test (procedure)", zh: "闭合检验（程序）", avoid: [], note: "S20a；20.5.2 节"}
+- {en: "unreliability statistic", zh: "不可靠性统计量", avoid: [], note: "S20a；图 20.3–20.5，校准截距与斜率的卡方检验"}
+- {en: "full Bayesian approach", zh: "完全贝叶斯方法", avoid: [], note: "S20a；20.4.3 节"}
+- {en: "non-seminomatous germ cell cancer; IGCCCG", zh: "非精原细胞性生殖细胞癌；国际生殖细胞癌协作组（IGCCCG）", avoid: [], note: "S20a；20.6 节"}
+- {en: "intracranial traumatic lesion", zh: "颅内创伤性病变", avoid: [], note: "S20a；20.1.1 节"}
+- {en: "baseline cumulative hazard", zh: "基线累积危险率", avoid: ["基线累积风险"], note: "S20b；20.7 节，$H_0(t)$"}
+- {en: "International Prognostic Index (IPI)", zh: "国际预后指数（IPI）", avoid: [], note: "S20b；20.7.1 节，非 Hodgkin 淋巴瘤"}
+- {en: "continuous updating; dynamic updating", zh: "持续更新；动态更新", avoid: [], note: "S20b；20.8 节"}
+- {en: "forgetting factor", zh: "遗忘因子", avoid: [], note: "S20b；20.8.3 节，扩展 Kalman 滤波"}
+- {en: "Prostate Cancer Prevention Trial Risk Calculator (PCPTRC)", zh: "前列腺癌预防试验风险计算器（PCPTRC）", avoid: [], note: "S20b；20.8.3 节"}
+- {en: "hospital-acquired acute kidney injury", zh: "医院获得性急性肾损伤", avoid: [], note: "S20b；20.8.3 节"}
+- {en: "growth hormone deficiency", zh: "生长激素缺乏症", avoid: [], note: "S20b；表 20.9"}
+- {en: "stable chest pain", zh: "稳定性胸痛", avoid: [], note: "S20b；表 20.9"}
+- {en: "unadjusted (crude) comparison; adjusted comparison", zh: "未校正（粗）比较；校正比较", avoid: [], note: "S21；21.1.1 节"}
+- {en: "random factor; fixed factor", zh: "随机因子；固定因子", avoid: [], note: "S21；21.1.1 节"}
+- {en: "one-step approach; two-step approach", zh: "一步法（直接法）；两步法", avoid: [], note: "S21；21.1.4 节，经验贝叶斯估计"}
+- {en: "posterior probability interval", zh: "后验概率区间", avoid: [], note: "S21；21.2.1 节"}
+- {en: "median rank; mid-rank", zh: "中位秩；中间秩", avoid: [], note: "S21；21.2.1 节"}
+- {en: "continuous quality improvement", zh: "持续质量改进", avoid: [], note: "S21；21.2 节"}
+- {en: "cerebrovascular disease", zh: "脑血管疾病", avoid: [], note: "S22；表 22.1"}
+- {en: "thrombolytics", zh: "溶栓药", avoid: [], note: "S22；22.1.2 节"}
+- {en: "quality-adjusted life expectancy", zh: "质量调整预期寿命", avoid: [], note: "S22；22.2.2 节"}
+- {en: "accelerated tPA", zh: "加速 tPA", avoid: [], note: "S22；图 22.4"}
+- {en: "cerebral artery disease", zh: "脑动脉疾病", avoid: [], note: "S23；23.1 节；变量 CEREBRAL 译脑血管"}
+- {en: "anthropometric measurements", zh: "人体测量", avoid: [], note: "S23；23.1.1 节"}
+- {en: "pack-years", zh: "包年", avoid: [], note: "S23；表 23.2"}
+- {en: "sphygmomanometry", zh: "血压计测量法", avoid: [], note: "S23；23.3.1 节"}
+- {en: "cross-product term", zh: "乘积项", avoid: [], note: "S23；23.5.1 节"}
+- {en: "coefficient path", zh: "系数路径", avoid: [], note: "S23；图 23.9"}
+- {en: "grouped Kaplan-Meier plot", zh: "分组 Kaplan-Meier 图", avoid: [], note: "S23；图 23.13"}
+- {en: "prognostic risk profile", zh: "预后风险特征", avoid: [], note: "S23；图 23.13"}
+- {en: "eligibility criteria", zh: "入选标准", avoid: [], note: "S24；表 24.2"}
+- {en: "signaling question", zh: "信号问题", avoid: [], note: "S24；PROBAST，24.4.2 节"}
+- {en: "applicability", zh: "适用性", avoid: [], note: "S24；PROBAST，24.4.2 节"}
+- {en: "orchidectomy", zh: "睾丸切除术", avoid: [], note: "S24；表 24.6"}
+- {en: "events per predictor parameter, EPP", zh: "每参数事件数", avoid: [], note: "N25"}
+- {en: "mean absolute prediction error, MAPE", zh: "平均绝对预测误差", avoid: [], note: "N25"}
+- {en: "multiplicative margin of error, MMOE", zh: "乘性误差限", avoid: [], note: "N25"}
+- {en: "subjects per predictor parameter, SPP", zh: "每参数研究对象数", avoid: [], note: "N25"}
+- {en: "model degradation", zh: "模型退化", avoid: [], note: "N25"}
+- {en: "assurance", zh: "保障度", avoid: [], note: "N25"}
+- {en: "relative value of sample information, RVSI", zh: "相对样本信息价值", avoid: [], note: "N25"}
+- {en: "unit Fisher information matrix", zh: "单位 Fisher 信息矩阵", avoid: [], note: "N25"}
+- {en: "pseudo-observations", zh: "伪观测", avoid: [], note: "N25"}
+- {en: "example model", zh: "示例模型", avoid: [], note: "N26"}
+- {en: "multiverse of prediction models", zh: "模型多重宇宙", avoid: [], note: "N26"}
+- {en: "prediction instability", zh: "预测不稳定性", avoid: [], note: "N26"}
+- {en: "model stability", zh: "模型稳定性", avoid: [], note: "N26"}
+- {en: "prediction instability plot", zh: "预测不稳定图", avoid: [], note: "N26"}
+- {en: "stability interval", zh: "稳定区间", avoid: [], note: "N26"}
+- {en: "calibration instability plot", zh: "校准不稳定图", avoid: [], note: "N26"}
+- {en: "classification instability index, CII", zh: "分类不稳定指数", avoid: [], note: "N26"}
+- {en: "classification instability plot", zh: "分类不稳定图", avoid: [], note: "N26"}
+- {en: "decision curve instability plot", zh: "决策曲线不稳定图", avoid: [], note: "N26"}
+- {en: "model multiplicity", zh: "模型多样性", avoid: [], note: "N26"}
+- {en: "model assurance", zh: "模型保障度", avoid: [], note: "N26"}
+- {en: "conformal prediction", zh: "共形预测", avoid: [], note: "N26"}
+- {en: "split conformal prediction", zh: "分裂共形预测", avoid: [], note: "N26"}
+- {en: "inductive conformal prediction, ICP", zh: "归纳共形预测", avoid: [], note: "N26"}
+- {en: "nonconformity score", zh: "非符合度分数", avoid: [], note: "N26"}
+- {en: "conformalized quantile regression, CQR", zh: "共形分位数回归", avoid: [], note: "N26"}
+- {en: "marginal coverage", zh: "边际覆盖", avoid: [], note: "N26"}
+- {en: "conditional coverage", zh: "条件覆盖", avoid: [], note: "N26"}
+- {en: "Mondrian conformal prediction", zh: "Mondrian 共形预测", avoid: [], note: "N26"}
+- {en: "group-balanced conformal prediction", zh: "分组平衡共形预测", avoid: [], note: "N26"}
+- {en: "distribution shift", zh: "分布漂移", avoid: [], note: "N26"}
+- {en: "covariate shift", zh: "协变量漂移", avoid: [], note: "N26"}
+- {en: "distribution drift", zh: "分布渐变", avoid: [], note: "N26"}
+- {en: "Venn--Abers predictor", zh: "Venn--Abers 预测器", avoid: [], note: "N26"}
+- {en: "hyperparameter", zh: "超参数", avoid: [], note: "N27"}
+- {en: "tuning", zh: "调参", avoid: [], note: "N27"}
+- {en: "data hungry", zh: "数据饥渴", avoid: [], note: "N27"}
+- {en: "data leakage", zh: "数据泄漏", avoid: [], note: "N27"}
+- {en: "nested cross-validation", zh: "嵌套交叉验证", avoid: [], note: "N27"}
+- {en: "class imbalance", zh: "类别不平衡", avoid: [], note: "N27"}
+- {en: "random undersampling", zh: "随机欠采样（RUS）", avoid: [], note: "N27"}
+- {en: "random oversampling", zh: "随机过采样（ROS）", avoid: [], note: "N27"}
+- {en: "synthetic minority oversampling technique", zh: "合成少数类过采样技术（SMOTE）", avoid: [], note: "N27"}
+- {en: "strictly proper", zh: "严格恰当", avoid: [], note: "N27"}
+- {en: "semi-proper", zh: "半恰当", avoid: [], note: "N27"}
+- {en: "improper", zh: "非恰当", avoid: [], note: "N27"}
+- {en: "precision-recall curve", zh: "精确率--召回率（PR）曲线", avoid: [], note: "N27"}
+- {en: "area under the precision-recall curve", zh: "AUPRC", avoid: [], note: "N27"}
+- {en: "expected calibration error", zh: "期望校准误差（ECE）", avoid: [], note: "N27"}
+- {en: "balanced accuracy", zh: "平衡准确率", avoid: [], note: "N27"}
+- {en: "Matthews correlation coefficient", zh: "Matthews 相关系数（MCC）", avoid: [], note: "N27"}
+- {en: "expected cost", zh: "期望代价", avoid: [], note: "N27"}
+- {en: "Local Interpretable Model-agnostic Explanations", zh: "局部可解释模型无关解释（LIME）", avoid: [], note: "N27"}
+- {en: "saliency map", zh: "显著图", avoid: [], note: "N27"}
+- {en: "radiomics", zh: "影像组学", avoid: [], note: "N27"}
+- {en: "region of interest", zh: "感兴趣区域（ROI）", avoid: [], note: "N27"}
+- {en: "volume of interest", zh: "感兴趣体积（VOI）", avoid: [], note: "N27"}
+- {en: "batch effect", zh: "批次效应", avoid: [], note: "N27"}
+- {en: "harmonization", zh: "协调", avoid: [], note: "N27"}
+- {en: "dataset bias", zh: "数据集偏倚", avoid: [], note: "N27"}
+- {en: "shortcut learning", zh: "捷径学习", avoid: [], note: "N27"}
+- {en: "counterfactual prediction", zh: "反事实预测", avoid: [], note: "N28"}
+- {en: "prediction under interventions", zh: "干预下的预测", avoid: [], note: "N28"}
+- {en: "treatment drop-in", zh: "治疗介入", avoid: [], note: "N28"}
+- {en: "risk under current care", zh: "现行诊疗下风险", avoid: [], note: "N28"}
+- {en: "predictimand", zh: "预测估计目标", avoid: [], note: "N28"}
+- {en: "assistive prediction model", zh: "辅助式预测模型", avoid: [], note: "N28"}
+- {en: "treatment paradox", zh: "治疗悖论", avoid: [], note: "N28"}
+- {en: "prediction paradox", zh: "预测悖论", avoid: [], note: "N28"}
+- {en: "target treatment", zh: "目标治疗", avoid: [], note: "N28"}
+- {en: "causal blind spots", zh: "因果盲点", avoid: [], note: "N28"}
+- {en: "collider", zh: "对撞节点", avoid: [], note: "N28"}
+- {en: "mediator", zh: "中介变量", avoid: [], note: "N28"}
+- {en: "runtime confounding", zh: "运行时混杂", avoid: [], note: "N28"}
+- {en: "treatment-confounder feedback", zh: "治疗-混杂反馈", avoid: [], note: "N28"}
+- {en: "artificial censoring", zh: "人为删失", avoid: [], note: "N28"}
+- {en: "counterfactual predictive performance", zh: "反事实预测性能", avoid: [], note: "N28"}
+- {en: "inverse probability of artificial censoring weights", zh: "人为删失逆概率权重", avoid: [], note: "N28"}
+- {en: "landmark time", zh: "界标时刻", avoid: [], note: "N29"}
+- {en: "prediction window", zh: "预测窗", avoid: [], note: "N29"}
+- {en: "observation window", zh: "观测窗", avoid: [], note: "N29"}
+- {en: "horizon time", zh: "预测终点", avoid: [], note: "N29"}
+- {en: "visiting process", zh: "访视过程", avoid: [], note: "N29"}
+- {en: "trajectory classification", zh: "轨迹分类", avoid: [], note: "N29"}
+- {en: "landmark supermodel", zh: "界标超级模型", avoid: [], note: "N29"}
+- {en: "integrated partial likelihood", zh: "积分偏似然", avoid: [], note: "N29"}
+- {en: "staleness", zh: "陈旧度", avoid: [], note: "N29"}
+- {en: "predictable time-dependent covariate", zh: "可预测时依协变量", avoid: [], note: "N29"}
+- {en: "revival model", zh: "逆时间回溯模型", avoid: [], note: "N29"}
+- {en: "shared random effects joint model", zh: "共享随机效应联合模型", avoid: [], note: "N29"}
+- {en: "joint latent class model, JLCM", zh: "联合潜类别模型", avoid: [], note: "N29"}
+- {en: "joint frailty model, JFM", zh: "联合脆弱模型", avoid: [], note: "N29"}
+- {en: "dynamic concordance index", zh: "动态一致性指数", avoid: [], note: "N29"}
+- {en: "simple frequency", zh: "简单频数", avoid: [], note: "N30"}
+- {en: "natural frequency", zh: "自然频数", avoid: [], note: "N30"}
+- {en: "icon array", zh: "图标阵列", avoid: [], note: "N30"}
+- {en: "human-in-the-loop", zh: "人在回路", avoid: [], note: "N30"}
+- {en: "human factors", zh: "人因工程", avoid: [], note: "N30"}
+- {en: "assistive prediction tool", zh: "辅助性预测工具", avoid: [], note: "N30"}
+- {en: "directive prediction tool", zh: "指令性预测工具", avoid: [], note: "N30"}
+- {en: "stepped wedge cluster randomized trial", zh: "阶梯楔形整群随机试验", avoid: [], note: "N30"}
+- {en: "interrupted time series", zh: "中断时间序列", avoid: [], note: "N30"}
+- {en: "alert fatigue", zh: "警报疲劳", avoid: [], note: "N30"}
+- {en: "calibration drift", zh: "校准漂移", avoid: [], note: "N30"}
+- {en: "prequential testing", zh: "序贯预检验", avoid: [], note: "N30"}
+- {en: "learning prediction system", zh: "学习型预测系统", avoid: [], note: "N30"}
+- {en: "data-action latency", zh: "数据—行动延迟", avoid: [], note: "N30"}
+- {en: "shadow mode", zh: "影子模式", avoid: [], note: "N30"}
+- {en: "hidden stratification", zh: "隐匿分层", avoid: [], note: "N31"}
+- {en: "health inequalities", zh: "健康不平等", avoid: [], note: "N31"}
+- {en: "problem formulation", zh: "问题形式化", avoid: [], note: "N31"}
+- {en: "label choice", zh: "标签选择", avoid: [], note: "N31"}
+- {en: "fairness drift", zh: "公平性漂移", avoid: [], note: "N31"}
+- {en: "statistical parity", zh: "统计均等", avoid: [], note: "N31"}
+- {en: "demographic parity", zh: "人口统计均等", avoid: [], note: "N31"}
+- {en: "mean score parity", zh: "均值评分均等", avoid: [], note: "N31"}
+- {en: "conditional statistical parity", zh: "条件统计均等", avoid: [], note: "N31"}
+- {en: "equalized odds", zh: "均等几率", avoid: [], note: "N31"}
+- {en: "error rate balance", zh: "误差率平衡", avoid: [], note: "N31"}
+- {en: "equal opportunity", zh: "机会均等", avoid: [], note: "N31"}
+- {en: "predictive equality", zh: "预测平等", avoid: [], note: "N31"}
+- {en: "balance for the positive class", zh: "正类平衡", avoid: [], note: "N31"}
+- {en: "balance for the negative class", zh: "负类平衡", avoid: [], note: "N31"}
+- {en: "calibration within groups", zh: "组内校准", avoid: [], note: "N31"}
+- {en: "test fairness", zh: "检验公平", avoid: [], note: "N31"}
+- {en: "predictive parity", zh: "预测均等", avoid: [], note: "N31"}
+- {en: "performance-dependent metrics", zh: "性能依赖型指标", avoid: [], note: "N31"}
+- {en: "bias-preserving", zh: "维持现状型", avoid: [], note: "N31"}
+- {en: "performance-independent metrics", zh: "性能独立型指标", avoid: [], note: "N31"}
+- {en: "bias-transforming", zh: "改变现状型", avoid: [], note: "N31"}
+- {en: "threshold-dependent metrics", zh: "阈值依赖型指标", avoid: [], note: "N31"}
+- {en: "probability-based metrics", zh: "概率型指标", avoid: [], note: "N31"}
+- {en: "intersectionality", zh: "交叉性", avoid: [], note: "N31"}
+- {en: "polarity", zh: "极性", avoid: [], note: "N31"}
+- {en: "microallocation", zh: "微观分配", avoid: [], note: "N31"}
+- {en: "anticlassification", zh: "反分类原则", avoid: [], note: "N31"}
+- {en: "antisubordination", zh: "反从属原则", avoid: [], note: "N31"}
+- {en: "fairness through unawareness", zh: "盲法公平", avoid: [], note: "N31"}
+- {en: "social deprivation index, SDI", zh: "社会剥夺指数", avoid: [], note: "N31"}
+- {en: "levelling down", zh: "拉低效应", avoid: [], note: "N31"}
+- {en: "subgroup net benefit, sNB", zh: "亚组净获益", avoid: [], note: "N31"}
+- {en: "relative risk reduction, RRR", zh: "相对危险度降低", avoid: [], note: "N31"}
+- {en: "collapsibility", zh: "可折叠性", avoid: [], note: "N31"}
+- {en: "Pareto front", zh: "Pareto 前沿", avoid: [], note: "N31"}
+- {en: "Population, Index model, Comparator model, Outcome, Timing, Setting", zh: "PICOTS 框架", avoid: [], note: "N32"}
+- {en: "prediction horizon", zh: "预测视界", avoid: [], note: "N32"}
+- {en: "search filter", zh: "检索滤器", avoid: [], note: "N32"}
+- {en: "number needed to read, NNR", zh: "需阅读数", avoid: [], note: "N32"}
+- {en: "CHecklist for critical Appraisal and data extraction for systematic Reviews of prediction Modelling Studies", zh: "CHARMS 清单", avoid: [], note: "N32"}
+- {en: "total O:E ratio", zh: "总观测-期望比", avoid: [], note: "N32"}
+- {en: "Hartung--Knapp--Sidik--Jonkman method", zh: "Hartung--Knapp--Sidik--Jonkman（HKSJ）方法", avoid: [], note: "N32"}
+- {en: "forest plot", zh: "森林图", avoid: [], note: "N32"}
+- {en: "meta-regression", zh: "meta 回归", avoid: [], note: "N32"}
+- {en: "ecological bias", zh: "生态学偏倚", avoid: [], note: "N32"}
+- {en: "small-study effects", zh: "小研究效应", avoid: [], note: "N32"}
+- {en: "funnel plot asymmetry", zh: "漏斗图不对称", avoid: [], note: "N32"}
+- {en: "TRIPOD for Systematic Reviews and Meta-Analyses", zh: "TRIPOD-SRMA 报告规范", avoid: [], note: "N32"}
+- {en: "TRIPOD-Cluster", zh: "TRIPOD-Cluster 报告规范", avoid: [], note: "N32"}
+- {en: "reporting guideline", zh: "报告规范", avoid: [], note: "N33"}
+- {en: "risk of bias assessment tool", zh: "偏倚风险评价工具", avoid: [], note: "N33"}
+- {en: "spin", zh: "粉饰", avoid: [], note: "N33"}
+- {en: "software as a medical device", zh: "作为医疗器械的软件（SaMD）", avoid: [], note: "N33"}
+- {en: "clustered data", zh: "聚集数据", avoid: [], note: "N33"}
+- {en: "living guideline", zh: "活体指南", avoid: [], note: "N33"}
+- {en: "instruction tuning", zh: "指令微调", avoid: [], note: "N33"}
+- {en: "alignment", zh: "对齐", avoid: [], note: "N33"}
+- {en: "prompt engineering", zh: "提示工程", avoid: [], note: "N33"}
+- {en: "questionable research practices", zh: "可疑研究实践", avoid: [], note: "N33"}

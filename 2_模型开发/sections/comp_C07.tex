@@ -1,0 +1,391 @@
+
+\compstart{Hoogland 等 2020}{验证模型及向新患者应用预测模型时的缺失预测因子处理}{Handling missing predictor values when validating and applying a prediction model to new patients}
+
+\begin{supnote}[导读]
+第 7 章主要讨论模型\textbf{开发}时的缺失值，对新患者预测中的缺失值只在 7.6.7 节简单提及。本文专门处理\textbf{验证和应用}阶段：面对单个新患者，结局未知，也没有其他患者可供建立插补模型，缺失的预测因子该怎么办。文末摘译 Sperrin 等（2020）与 Sisk 等（2023），补充开发与应用之间应当一致的理由，以及缺失指示变量的适用条件。
+\begin{itemize}
+  \item \textbf{对应主线}：插补原理与插补模型纳入结局见 7.3、7.4 节；缺失指示变量见 7.6.2 节；新患者的缺失值见 7.6.7 节。内部验证与插补的结合见 17.2.5 节。
+  \item \textbf{记号与术语}：下标 $o$ 表示已观测、$m$ 表示未观测的预测因子，$\check{b}_o$ 为子模型的系数。“袋外样本”指未被抽入自助样本的患者。Sisk 等（2023）所说的“回归插补”即 7.3.2 节的条件均值插补，不加随机误差。
+  \item \textbf{阅读顺序}：先看第 2 节的三类思路和原文框 1（各方法需要保存什么信息），再看原文图 2、图 3；第 4.1 节的生存结局推导可略读。两篇摘译重点看 Sisk 等（2023）的四点结论。
+\end{itemize}
+\end{supnote}
+
+\compsub{1}{引言}
+
+临床预测模型日益广泛地用于辅助决策，心血管领域的典型代表包括预测心肌梗死与卒中风险的 QRISK3 模型（Hippisley-Cox 等，2008）\footnote{译注：此文介绍的是 QRISK2；QRISK3 见下文 Hippisley-Cox 等（2017）。}和 Seattle 心力衰竭模型（Levy 等，2006）。近年多项建模规范（Moons 等，2012a；Moons 等，2012b；Steyerberg 等，2013）均将流程划分为开发、验证与实际应用三个阶段。开发阶段的缺失值处理已有大量研究，在随机缺失（MAR）假定下，多重插补（MI）可利用全部可用数据，避免选择偏倚与统计效能损失并反映缺失不确定性（van Buuren，2012；van Buuren 与 Groothuis-Oudshoorn，2011；Musoro 等，2014；Nguyen 等，2017）。然而，关于验证与单个新患者应用阶段如何处理缺失预测因子的研究仍然稀缺。本文主张，缺失处理方法应作为预测模型开发的有机组成部分，并能迁移至验证数据与单个新患者。
+
+模型验证的目标是在开发样本之外提供模型性能的实证依据（Altman 等，2009；Altman 与 Royston，2000；Steyerberg 与 Harrell，2016；Debray 等，2015）。验证数据常含缺失值，其处理方式取决于实际应用是否允许预测因子缺失。若在验证集内独立实施多重插补（Vergouwe 等，2010；Schomaker 与 Heumann，2018；Wahl 等，2016），插补模型是在验证集内部重新估计的，动用了其他新患者的群体信息；但临床实践面向逐例就诊的单个患者，此类信息并不存在。由此导致验证性能实际近似的是完整病例性能（一旦部署允许缺失即偏乐观），且混杂了预测模型本身与本地缺失处理步骤的表现。若计划在实践中允许缺失，应在验证阶段同步评估预测模型与可迁移的缺失处理方法。
+
+现实中，多数已发表模型要么完全禁止缺失——如 MDCalc 上的 Framingham 模型（MDCalc，2018）与 Seattle 心力衰竭模型（Levy 等，2006；University of Washington，2018），要么仅对少数变量采用简单插补。例如，QRISK3（QRISK3，2019）在地理区域未知时用开发集剥夺指数均值插补（均值插补），在总胆固醇/高密度脂蛋白（HDL）比值、血压或体质指数（BMI）缺失时按种族、年龄和性别行条件均值插补，在最近两次血压读数标准差缺失时行零值插补。这些方法在开发阶段已知存在缺陷（van Buuren，2012）。同时，QRISK3 的验证研究（Hippisley-Cox 等，2017）剔除了区域未知患者并对余下缺失行链式方程多重插补，导致验证与应用采用的缺失处理策略相互脱节。
+
+基于此，本文提出：对计划允许实际应用存在缺失的预测模型，内部与外部验证中的缺失处理都应仅依赖开发数据，并可直接用于单个新患者。本文在 Marshall 等（2002）与 Janssen 等（2009）工作的基础上，考察六种适用于单个新患者的策略，在开发阶段本身含缺失数据的现实设定下，通过内部验证将其与验证集独立多重插补加以比较，并以模拟研究和荷兰 DO-IT 预防性植入式心律转复除颤器（ICD）登记研究（van Barreveld 等，2017）的死亡预测实例说明各方法表现。
+
+\compsub{2}{方法}
+
+考虑期望形式为 $E[y_i \mid x_i] = g^{-1}(x_i b)$ 的预测模型，其中 $y_i$ 为患者 $i$ 的结局，$x_i$ 为预测因子取值向量，$b$ 为回归权重向量，$g^{-1}(\cdot)$ 为连接函数的逆函数。本节以二分类结局为主，删失生存结局的扩展见 4.1 节。
+
+将模型应用于单个新患者时，将 $x_i$ 划分为 $(x_{io},\, x_{im})$，分别表示患者 $i$ 已观测和未观测的预测因子向量；相应地，将 $b$ 划分为 $(b_o,\, b_m)$，分别对应已观测与未观测预测因子的回归权重向量。原全模型可写为 $E[y_i \mid x_{io},\, x_{im}] = g^{-1}(x_{io} b_o + x_{im} b_m)$。由于 $x_{im}$ 缺失，该式无法直接计算。为仅凭已观测数据得到新个体的预测值，本文介绍的方法按理论基础分为三类（以下公式为简洁起见省去下标 $i$）。
+
+第一类方法寻找仅基于已观测协变量的\term{子模型}{submodel}，即求取
+\[
+  E[y \mid x_o] = g^{-1}(x_o \check{b}_o),
+\]
+其中 $\check{b}_o$ 为仅以已观测数据为条件的模型权重向量。子模型可直接用于预测，难点在于估计 $\check{b}_o$。
+
+第二类方法对未观测数据求积分以获得目标预测，即将全模型 $E[y \mid x_o,\, x_m]$ 关于条件分布 $g(x_m \mid x_o)$\footnote{译注：原文正文误印作 $g(x_o \mid x_m)$。}积分：
+\[
+  E[y \mid x_o] = \int E[y \mid x_o,\, x_m]\, g(x_m \mid x_o)\,\partial x_m,
+\]
+其中 $g(x_m \mid x_o)$ 为给定已观测数据时未观测数据的条件分布。这种对未观测数据的\term{边际化}{marginalization}保留了原全模型的回归系数，难点在于估计 $g(x_m \mid x_o)$。
+
+第三类方法对缺失协变量进行\term{插补}{imputation}，以便沿用原全模型：
+\[
+  E[y \mid x_o,\, \hat{x}_m] = g^{-1}(x_o b_o + \hat{x}_m b_m),
+\]
+其中 $\hat{x}_m$ 为未观测协变量的插补值，难点在于确定插补模型。本文考察的插补方法均基于链式方程，亦称完全条件设定（van Buuren，2012；White 等，2011）。已有研究已揭示零值插补、均值插补与条件均值插补存在缺陷（van Buuren，2012），本文不再评估。
+
+下文依次介绍六种可用于单个新患者（从而同时适用于模型验证与实际应用）的方法：在开发数据中直接估计子模型（方法 1）、基于一步扫除的子模型（方法 2）、对未观测预测因子边际化（方法 3）、对未观测预测因子与结局联合边际化（方法 4）、基于链式方程的堆叠多重插补（方法 5），以及基于固定链式方程的单一插补（方法 6）\footnote{译注：原文此处把方法 5、6 的“单一”与“多重”写反，按 2.3 节和原文框 1 改正。}。
+此外，由于实践中有验证研究在验证集内独立使用多重插补，本文亦将其纳入作为参照（方法 7）；但该方法需要成批验证样本才能独立估计插补模型，无法推广至单个新患者。术语上，下文用“开发数据”指最初用于建立预测模型的数据，“训练数据”和“测试数据”专指内部验证中拆分开发数据所得的部分。必须强调，模型实际应用时结局总是未知的；尽管内部验证与外部验证数据中通常有观测结局，但若目标是评价模型在真实临床场景中的性能，验证阶段的缺失处理绝不能利用测试集中的观测结局信息。
+
+\compsub{2.1}{子模型法}
+
+Janssen 等（2009）讨论的子模型思路源自 Marshall 等（2002），核心是在应用阶段采用仅含已观测数据的子模型处理缺失值。最直接的做法是在开发数据中直接拟合所有可能需要的子模型。以双变量模型为例，除拟合全模型 $E[y \mid x_1,\, x_2] = g^{-1}(x_1 b_1 + x_2 b_2)$ 外，还需拟合子模型 $E[y \mid x_1] = g^{-1}(x_1 \check{b}_1)$ 与 $E[y \mid x_2] = g^{-1}(x_2 \check{b}_2)$；当新患者缺失 $x_2$ 时，直接用 $E[y \mid x_1] = g^{-1}(x_1 \check{b}_1)$ 作出预测。
+在开发数据中估计单个子模型并不困难，但若预测因子个数 $k$ 较大且每个变量都可能缺失，子模型总数可达 $2^k$ 个。例如 $k = 15$ 时子模型数已达 $32\,768$ 个，而这并不少见——QRISK3 与 Seattle 心力衰竭模型的预测因子均满足 $k \ge 15$。直接估计全部 $2^k$ 个子模型即为本文实现的方法 1。
+
+为避免估计海量子模型，Marshall 等（2002）提出仅凭全预测模型的权重 $b$ 及其方差-协方差矩阵 $S$ 来近似 $\check{b}$（方法 2）。其中 $b$ 可包含截距，设计矩阵对应一列全 1 向量。该近似假定全模型参数估计 $b$ 服从以真值 $b$ 为均值、以 $S$ 为协方差矩阵的多元正态分布。据此，只需报告全模型的回归系数 $b$ 和方差-协方差矩阵 $S$，即可为存在任意缺失的新患者作出预测，且当开发数据经多重插补时，$b$ 与 $S$ 可直接采用合并后的估计值；无论何种情形，预测仅依赖开发数据，无需对新个体作插补。按 $(b_o,\, b_m)$ 对 $b$ 分块，并相应将协方差矩阵 $S$ 分块为
+\[
+  S = \begin{pmatrix} S_{oo} & S_{om} \\ S_{mo} & S_{mm} \end{pmatrix},
+\]
+则给定缺失预测因子权重\footnote{译注：指给定其权重为 0，即把这些预测因子移出模型。}时，非缺失预测因子权重的条件分布服从正态分布，其近似均值可通过一步扫除运算求得：
+\[
+  \check{b}_o = b_o - S_{om} S_{mm}^{-1} b_m.
+\]
+仍以双变量全模型 $E[y \mid x_1,\, x_2] = g^{-1}(x_1 b_1 + x_2 b_2)$ 为例，若患者缺失 $x_2$，则由子模型 $E[y \mid x_1] = g^{-1}(x_1 \check{b}_1)$ 预测，其中 $\check{b}_1 = b_1 - S_{12}(1/S_{22}) b_2$，右侧均为全模型参数估计（$b_1$ 为 $x_1$ 的估计参数，$S_{12}$ 为 $b_1$ 与 $b_2$ 的协方差，$S_{22}$ 为 $b_2$ 的方差）。对于 logistic 模型，基于一步扫除子模型的预测，与“以开发数据中二项方差为权重、用给定 $x_o$ 的最佳线性预测子插补 $x_m$”是一一对应的（Marshall 等，2002）。
+
+\compsub{2.2}{边际化法：对未知取值积分}
+
+另一种思路是同样对协变量向量分块，通过下式估计 $E[y \mid x_o]$：
+\[
+  E[y \mid x_o] = \int E[y \mid x_o,\, x_m]\, g(x_m \mid x_o)\,\partial x_m.
+\]
+尽管理论上可在开发数据中直接估计所有所需的条件分布，但预测因子较多时条件分布的数量同样极其庞大。因此，本文建议先在开发研究中估计 $x = (x_o,\, x_m)$ 的联合分布，再由此导出任意所需的条件分布。若 $x$ 服从均值为 $\mu$、协方差矩阵为 $\Sigma$ 的多元正态分布，这一做法尤为简便：将 $\mu$ 分块为 $(\mu_o,\, \mu_m)$，将 $\Sigma$ 分块为
+\[
+  \Sigma = \begin{pmatrix} \Sigma_{oo} & \Sigma_{om} \\ \Sigma_{mo} & \Sigma_{mm} \end{pmatrix},
+\]
+则条件分布 $g(x_m \mid x_o)$ 的均值为 $\mu_m + \Sigma_{mo} \Sigma_{oo}^{-1}(x_o - \mu_o)$，协方差矩阵为 $\Sigma_{mm} - \Sigma_{mo} \Sigma_{oo}^{-1} \Sigma_{om}$。
+
+多数实际问题中，$x$ 同时包含分类变量与定量变量，其联合分布几乎不可能严格正态。但本文假设正态分布与真实联合分布足够接近；若该假设成立，则下文方法可将 $E[y \mid x_o]$ 近似至任意所需精度；若需放宽正态假定，也可改用多元样条估计的非参数分布（Eilers 等，2006）或 copula 模型（Hofert 等，2018；Nelsen，2006）。
+
+具体实施时，先在开发数据中估计均值 $\mu$ 与协方差矩阵 $\Sigma$。对于存在缺失的新患者 $i$，由 $\mu$ 与 $\Sigma$ 导出条件分布 $g(x_{im} \mid x_{io})$，并从中抽取若干随机向量 $\tilde{x}_{im1},\, \dots,\, \tilde{x}_{imj},\, \dots,\, \tilde{x}_{im,\,n_{\mathrm{draws}}}$。拼接 $\tilde{x}_{ij} = (x_{io},\, \tilde{x}_{imj})$ 后计算 $E[y_i \mid x_{io},\, \tilde{x}_{imj}]$，并对 $n_{\mathrm{draws}}$ 次抽样取平均\footnote{译注：下式照录原文。$\tilde{x}_{imj}$ 既已从 $g(x_{im}\mid x_{io})$ 抽取，各次抽样应取等权 $1/n_{\mathrm{draws}}$；式中的密度权重只适用于在取值范围内均匀取点的情形。}：
+\[
+  E[y_i \mid x_{io}] = \sum_{j=1}^{n_{\mathrm{draws}}} E[y \mid x_{io},\, \tilde{x}_{imj}]\, \frac{g(\tilde{x}_{imj} \mid x_{io})}{\sum_{r=1}^{n_{\mathrm{draws}}} g(\tilde{x}_{imr} \mid x_{io})}.
+\]
+这一蒙特卡洛积分近似了对 $g(x_m \mid x_o)$ 的积分，即为本文的方法 3。它仅依托已观测预测因子以及开发数据中预测因子联合分布的正态近似。需要区分的是，对 $g(x_m \mid x_o)$ 积分并不等同于直接将条件均值 $(x_o,\, E[g(x_m \mid x_o)])$ 代入全预测模型求值。
+
+在模型开发阶段实施多重插补时，已知缺失变量 $x_m$ 的插补往往还依赖于结局 $y$，即应从条件分布 $g(x_m \mid x_o,\, y)$ 中抽样（van Buuren，2012）。若该插补模型的参数已知，原则上也可用于新患者，但新患者的结局 $y$ 不可得。除直接套用开发集的整套链式方程并同步插补 $y$ 外，还可将 $y$ 从插补模型中积分消去，从而得到方法 3 的扩展——同时对未观测预测因子和结局边际化（方法 4）。此时所用的条件分布 $g(x_m \mid x_o)$ 通过对 $y$ 积分获得：
+\[
+  g(x_m \mid x_o) = \int g(x_m \mid x_o,\, y)\, h(y \mid x_o)\,\partial y.
+\]
+当 $y$ 为二分类结局时，上式简化为
+\[
+  g(x_m \mid x_o) = g(x_m \mid x_o,\, y = 1)\, h(y = 1 \mid x_o) + g(x_m \mid x_o,\, y = 0)\, h(y = 0 \mid x_o),
+\]
+即以 $y$ 取各值的概率为权重，对各个 $y$ 对应的 $g(x_m \mid x_o,\, y)$ 加权平均。
+
+由于 $h(y \mid x_o)$ 本身是全预测模型的子模型，这自然导出一种结合方法 2 与方法 3 的算法\footnote{译注：原文误写作方法 1 与方法 2，按原文框 1 的编号改正。}：在开发数据中分别估计联合分布 $g(x \mid y = 0)$ 与 $g(x \mid y = 1)$，并按 Marshall 等（2002）的一步扫除子模型法（方法 2）近似 $h(y \mid x_o)$。
+对缺失 $x_{im}$ 的新患者 $i$，先从 $h(y \mid x_o)$ 抽取 $n_{\mathrm{draws}}$ 个结局值 $y_{i1},\, \dots,\, y_{ij},\, \dots,\, y_{i,\,n_{\mathrm{draws}}}$；给定抽得的 $y_{ij}$（$j = 1,\, \dots,\, n_{\mathrm{draws}}$），再从 $g(x_{im} \mid x_{io},\, y = y_{ij})$ 中抽取 $\tilde{x}_{imj}$。与方法 3 相同，联合分布 $g(x \mid y)$ 通常并非严格正态，本文同样用多元正态分布近似，必要时亦可用多元样条或 copula 模型替代。
+
+\compsub{2.3}{插补法}
+
+插补法的目标是为缺失协变量求得合理插补值 $\hat{x}_m$，使原全模型的回归权重 $(b_o,\, b_m)$ 可直接作用于观测值与插补值的组合 $(x_o,\, \hat{x}_m)$：
+\[
+  E[y \mid x_o,\, \hat{x}_m] = g^{-1}(x_o b_o + \hat{x}_m b_m).
+\]
+模型开发阶段的主流多重插补方法是链式方程多重插补，又称完全条件设定（van Buuren，2012；van Buuren 与 Groothuis-Oudshoorn，2011；White 等，2011）。该方法为每个变量分别建立以其余全部变量为条件的插补模型（例如以全部 $x$ 预测 $y$，以 $y$ 及其他全部 $x$ 预测 $x_1$，以此类推），因此既是“完全条件”的，又是“链式”的——每个变量既作预测因子又作结局。链式方程的核心优势在于高度灵活，每个条件模型均可按变量类型自由选取形式。
+
+Janssen 等（2009）曾建议将开发阶段的完全条件插补模型直接用于新患者，但这在技术上面临两项障碍：第一，常见多重插补软件（综述见 Nguyen 等，2017）如 R 的 \code{mice} 包（van Buuren 与 Groothuis-Oudshoorn，2011）并不保存插补模型参数，据作者所知仅假定多元正态分布的 \code{Amelia} 包（Honaker 等，2011）提供模型参数；第二，完全条件模型要求全部预测因子均已知，而新患者的结局 $y$ 必然缺失且本身位于各 $x$ 插补模型的自变量中，因此新患者至少同时存在两处缺失，无法一步直接套用。
+
+为此本文实现两种途径：将新患者纵向堆叠至原开发数据下方并联合插补（方法 5，Janssen 等，2009），以及在已插补开发数据上直接拟合各变量的完全条件模型并固定用于新个体迭代插补（方法 6）。
+
+堆叠插补（方法 5）同时避开了参数提取与多变量缺失两项难题，但每次个体预测均须重新插补完整开发数据，计算负担重；且联合插补会使开发数据与新病例（尤其是整批验证集）共享信息，违背验证时插补模型应保持固定的要求。为克服这两点，本文先对开发数据实施插补并保存补全数据集，再将新患者堆叠于其下：由于链式方程更新各插补模型时仅使用对应结局（即该插补模型的因变量）已观测的病例（van Buuren，2012），新患者在自身缺失变量对应的模型中自动不参与估计，既免除了重复插补开发数据的开销，又防止插补模型受新病例影响。开发期插补模型含结局 $y$，链式方程会自动为新患者插补 $y$，预测时直接丢弃即可。不过，方法 5 每次预测都必须访问原始开发数据（见原文框 1），在在线存储、网络传输之外，隐私法规与数据共享限制往往构成最大障碍。
+
+为摆脱对开发数据的访问依赖，方法 6（固定链式方程插补）在多重插补后的开发数据中拟合每个变量的完全条件模型并加以保存（本文连续变量用线性模型、哑变量编码分类变量用 logistic 模型，亦可扩展至 Poisson 回归、多项回归与多层模型等，见 van Buuren，2012）。这些固定模型在 MAR 假定下汇总了全部开发信息，无信息泄漏风险且计算迅速。面对新患者时，先以开发数据的变量边际均值初始化缺失 $x$，再在固定的完全条件模型间循环迭代：先依据观测 $x$ 与缺失 $x$ 的初始值预测结局 $y$（迭代中采用预测概率而非二分类类别），再依次用对应完全条件模型更新每个缺失 $x$，直至收敛至给定观测数据下最可能的插补值（预测结局收敛容差 $10^{-6}$ 时，通常不到 5 次迭代即可收敛）。该方法实质上是去除了随机成分的链式方程简化版，同样面临理论基础相对薄弱的局限，其价值主要需由实证研究验证（White 等，2011）。
+
+\compsub{2.4}{针对患者集合的独立链式方程多重插补}
+
+当手头有整批验证样本时，尽管无法用于单个新患者，仍可像模型开发阶段那样在验证集内部独立运行标准链式方程多重插补（方法 7），前文提及的 QRISK3 验证研究即采用此法。该方法虽不允许开发数据影响验证数据，但存在至少两项缺陷：第一，验证时所用的插补方法无法落地到临床中的单个新患者（这正是 QRISK3 线上计算器不得不改用其他简单插补方案的原因），故仅当研究者只关心完整病例下的性能、不打算在含缺失场景应用模型时才有意义；第二，开发集与验证集的插补模型各自独立估计、彼此不同，当关注插补流程本身的可迁移性时，会模糊验证集上的性能评估。因此，本文仅将方法 7 作为历史实践的参照加以评估；若目标是在含缺失的新个体中应用预测模型，则不应在验证阶段使用该方法。
+
+\compsub{2.5}{实施要求}
+
+上述不同方法在实施时除全预测模型参数向量 $b$ 外，还需额外访问不同程度的开发集汇总统计量或原始数据（从仅需回归系数方差-协方差矩阵到需要完整开发数据集不等），详见下方原文框 1。
+
+\noindent\textbf{原文框 1：实施各类缺失数据处理方法所需访问的信息说明}
+
+除全预测模型参数向量 $b$ 外，各方法所需的数据或汇总信息如下：
+\begin{enumerate}[label=\arabic*.]
+  \item \emph{估计全部子模型}：需保存目标预测模型全部（至多 $2^k$ 个）子模型的估计回归系数。
+  \item \emph{一步扫除子模型法}：仅需已开发预测模型的估计回归系数及其方差-协方差矩阵。
+  \item \emph{对缺失 $x$ 变量边际化}：需保存目标预测模型所用全部变量在开发数据集中的估计均值及其方差-协方差矩阵。
+  \item \emph{对缺失 $x$ 变量与结局联合边际化}：需同时具备方法 2 与方法 3 所需信息，且后者须以结局为条件分别估计。
+  \item \emph{堆叠多重插补}：需访问完整的开发数据集。
+  \item \emph{固定链式方程插补}：需保存开发数据集中推导出的各个完全条件模型的参数估计向量，以及开发数据中每个变量的均值。
+  \item \emph{独立链式方程多重插补}：需成批测试病例，因而无法用于单个新患者；本文将其纳入仅用于在拥有成批测试病例的验证场景中作参照比较。
+\end{enumerate}
+\noindent{\small 注：若开发数据集本身存在缺失值，可先实施多重插补，再按 Rubin 法则对上述各项所需信息（如模型参数估计、变量均值与方差-协方差矩阵）进行合并。}
+
+\compsub{3.1}{模拟研究：设置}
+
+模拟研究的整体流程见原文图 1（共重复 $\mathrm{nsim} = 100$ 次）。每次模拟生成 $N = 1000$ 名个体，含 6 个预测因子 $x = (x_1,\, x_2,\, \dots,\, x_6)$ 和二分类结局 $y$。首先从均值为 0、方差为 1、两两正相关系数为 0.3 的多元正态分布中抽取 $x$；随后将 $x_2$ 与 $x_5$ 二分化（$\le 0$ 对比 $> 0$），将 $x_3$ 与 $x_6$ 按 $\log(0.01 + x^2)$ 变换以构造左偏分布，$x_1$ 与 $x_4$ 保持不变；变换后将全部连续协变量重新标准化至均值 0、方差 1。二分类结局采用 logit 连接函数，按 $\log(\operatorname{Odds}(y = 1)) = \alpha + x\beta$ 计算个体事件概率，其中 $\beta = (0.8,\, 0.9,\, 1.0,\, 0,\, 0,\, 0)$，调整截距 $\alpha$ 使 $y = 1$ 的发生比例约为 30\%，再按 $\Pr(y = 1 \mid x)$ 从 Bernoulli 分布抽取 $y$。该设定下全预测模型的 $c$ 统计量约为 0.8。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.86]{C07-orig-1.png}
+  \caption*{\textbf{原文图 1}\quad 模拟研究与应用实例的流程图。仅涉及模拟研究的部分以虚线表示；应用实例包含 $B = 100$ 次自助样本评估。$^*$注：在每次模拟迭代中，虚线框所示为与含缺失袋外样本相同的病例，但保留了完整观测信息。}
+\end{figure}
+
+接着按 8 种情景人为制造缺失数据（原文表 1）：情景 1--4 为完全随机缺失（MCAR），缺失比例依次为（i）所有变量均缺失 5\%，（ii）所有变量均缺失 20\%，（iii）除 $x_1$ 缺失 50\% 外其余变量缺失 20\%，（iv）所有变量均缺失 50\%；情景 5--8 为随机缺失（MAR），缺失比例序列相同，但变量 $x_j$ 的缺失概率通过 logistic 模型依赖于结局 $y$ 及其他已观测协变量。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 1}\quad 在模拟数据中生成缺失值的缺失模型}
+{\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+情景 & 缺失比例（\%） & 涉及协变量 & 缺失生成机制 & 缺失模型 \\
+\midrule
+1 MCAR & 5 & 全部 $x$ & $R_{ij} \sim \mathrm{rbinom}(0.05)$，$i = 1,\,\dots,\,N$；$j = 1,\,\dots,\,6$ & \\
+2 MCAR & 20 & 全部 $x$ & $R_{ij} \sim \mathrm{rbinom}(0.20)$，$i = 1,\,\dots,\,N$；$j = 1,\,\dots,\,6$ & \\
+3 MCAR$^*$ & 20--50 & $x_1$ & \makecell[l]{$R_{i1} \sim \mathrm{rbinom}(0.50)$；\\$R_{ij} \sim \mathrm{rbinom}(0.20)$（$j = 2,\,\dots,\,6$），$i = 1,\,\dots,\,N$} & \\
+4 MCAR & 50 & 全部 $x$ & $R_{ij} \sim \mathrm{rbinom}(0.50)$，$i = 1,\,\dots,\,N$；$j = 1,\,\dots,\,6$ & \\
+5 MAR & 5 & 全部 $x$ & $R_{ij} \sim \mathrm{rbinom}(\pi_{ij})$，$i = 1,\,\dots,\,N$；$j = 1,\,\dots,\,6$ & \makecell[l]{$\log(\pi_{ij}) = \alpha + \beta_1 x^{-j} + \beta_2 y$\\$\alpha = \operatorname{logit}(0.025)$；$\beta_1 = \beta_2 = 0.5$} \\
+6 MAR & 20 & 全部 $x$ & $R_{ij} \sim \mathrm{rbinom}(\pi_{ij})$，$i = 1,\,\dots,\,N$；$j = 1,\,\dots,\,6$ & \makecell[l]{$\log(\pi_{ij}) = \alpha + \beta_1 x^{-j} + \beta_2 y$\\$\alpha = \operatorname{logit}(0.2)$；$\beta_1 = \beta_2 = 0.5$} \\
+7 MAR$^*$ & 20--50 & $x_1$ & \makecell[l]{$R_{i1} \sim \mathrm{rbinom}(\pi_{i1})$；\\$R_{ij} \sim \mathrm{rbinom}(\pi_{ij})$（$j = 2,\,\dots,\,6$），$i = 1,\,\dots,\,N$} & \makecell[l]{$\log(\pi_{i1}) = \alpha + \beta_1 x^{-1} + \beta_2 y$\\$\alpha = \operatorname{logit}(0.5)$；$\beta_1 = \beta_2 = 2.5$\\其余 $\log(\pi_{ij})$ 同第 6 行} \\
+8 MAR & 50 & 全部 $x$ & $R_{ij} \sim \mathrm{rbinom}(\pi_{ij})$，$i = 1,\,\dots,\,N$；$j = 1,\,\dots,\,6$ & \makecell[l]{$\log(\pi_{ij}) = \alpha + \beta_1 x^{-j} + \beta_2 y$\\$\alpha = \operatorname{logit}(0.5)$；$\beta_1 = \beta_2 = 0.5$} \\
+\bottomrule
+\end{tabular}}}
+\par\smallskip
+{\small\raggedright 注：MAR 为随机缺失，MCAR 为完全随机缺失。$R_{ij} = 1$ 表示个体 $i$ 的第 $j$ 个协变量缺失；$x^{-j}$ 为除去第 $j$ 个协变量之外的协变量向量。$^*$情景 3 与情景 7 分别在情景 2 与情景 6（作用于除 $x_1$ 外的全部变量）的基础上，对 $x_1$ 分别叠加情景 4 与情景 8 的缺失生成过程。译注：表中公式照录；情景 5--8 左侧的 $\log(\pi_{ij})$ 应为 $\operatorname{logit}(\pi_{ij})$；情景 7 的 $\beta_1=\beta_2=2.5$ 与表注（同情景 8，0.5）不符。\par}
+\end{table}
+
+在引入缺失后的模拟数据中，有放回抽取一个与全数据等大的自助样本，在自助样本内部运行标准链式方程多重插补（$m = 5$ 份补全数据集，Musoro 等，2014）。从插补后的自助样本导出合并后的全 logistic 预测模型及各缺失处理方法所需的全部信息（见原文框 1），凡适用之处均用 Rubin 法则跨插补集合并（例如合并协变量的均值与方差-协方差矩阵，以及模型回归系数与其方差-协方差矩阵）。
+随后将所得模型与缺失处理信息逐例应用于袋外（OOB）病例，以贴合实际中面向单个新患者的预测流程。
+
+在 OOB 病例上以 $c$ 统计量（衡量区分度）和均方根预测误差（rMSPE）汇总预测性能；多重插补所得多次预测取均值。$c$ 统计量基于预测值与观测结局计算，rMSPE 基于预测值与模拟阶段已知的真实事件概率计算。同时，取同一批 OOB 病例在引入缺失前的完整数据，应用合并后的全预测模型，计算“参照性能”（原文图 1）。该参照性能反映了开发数据含缺失但应用时无缺失条件下的表现，因缺失必然造成不可逆的信息损失，实际含缺失方法不可能企及该上限。此外，研究还评估了 OOB 集内独立多重插补（方法 7），并额外设置不删除 OOB 观测结局 $y$ 的堆叠多重插补（方法 5y）与独立多重插补（方法 7y），用以展示验证期误用结局信息的影响。
+
+\compsub{3.2}{模拟研究：结果}
+
+计算耗时方面（原文补充图 S1），堆叠多重插补耗时最长，单次 OOB 个体预测最长可达 8 秒；其余方法均在半秒以内，其中 $2^k$ 子模型法与两种边际化法均少于 0.3 秒，一步扫除子模型法与固定链式方程法均少于 0.06 秒，除堆叠插补外均具备良好的临床实时应用速度。
+
+区分性能结果见原文图 2（详表见原文补充表 S1）。完整 OOB 样本上的平均参照 $c$ 统计量在各缺失情景下均稳定在 0.78 至 0.79 左右，说明开发阶段采用标准链式方程多重插补处理缺失较为有效——随开发集缺失比例升高，模型基础性能仅略有下降。就各部署期缺失处理方法而言，缺失率仅为 5\% 时所有方法均接近完整数据参照水平；缺失率升高后差异逐步拉大。一步扫除子模型法（方法 2）的区分度明显劣于其余方法。相反，未剔除测试集结局信息的方法 5y 与 7y 呈现出虚假乐观的性能——估计出的区分度甚至高于无缺失的完整病例参照值，充分说明内部验证的测试集中必须剔除结局信息。在其余合法方法中，$2^k$ 子模型法（方法 1）与固定链式方程法（方法 6）表现最佳，堆叠多重插补（方法 5）紧随其后；在多数模拟中，这几种方法甚至优于测试集独立多重插补（方法 7），原因在于测试集（OOB 样本）相对训练集（自助样本）的样本量较小（比例恒约为 $1 : 1.7$）。两种边际化法（方法 3 与方法 4）的表现居中。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.86]{C07-orig-2.png}
+  \caption*{\textbf{原文图 2}\quad 不同缺失数据处理方法与缺失情景下，估计的袋外 $c$ 统计量与参照 $c$ 统计量（由完整袋外数据得出）之差的箱线图。每次模拟迭代对应一个观测值。}
+\end{figure}
+
+均方根预测误差（rMSPE）的结果见原文图 3。总体上，预测误差随缺失比例升高而增大，各方法间的相对优劣格局与区分度基本一致：表现最优的是 $2^k$ 子模型法（方法 1）与固定链式方程法（方法 6），以及仅供警示对照、违规利用了测试集结局的方法 5y 与 7y。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.86]{C07-orig-3.png}
+  \caption*{\textbf{原文图 3}\quad 不同缺失数据处理方法与缺失情景下，平均均方根预测误差（rMSPE）的箱线图。每次模拟迭代对应一个观测值。}
+\end{figure}
+
+此外，原文补充图 S2 对比了首次模拟运行中各方法在 8 种缺失情景下对同一批含缺失 OOB 个体给出的预测概率：两种边际化法（方法 3 与方法 4）的预测概率高度一致，$2^k$ 子模型法（方法 1）与固定链式方程法（方法 6）的预测概率同样高度一致。
+
+\compsub{4.1}{ICD 研究实例：设置与生存结局扩展}
+
+实证研究数据来自荷兰预防性植入式心律转复除颤器治疗结局登记研究（DO-IT 登记研究，van Barreveld 等，2017），目标是为存在心律失常与猝死风险的一级预防心力衰竭患者建立决策辅助预测模型。该登记队列于 2014 年 9 月至 2016 年 6 月纳入荷兰全部 ICD 植入医院的 1433 名符合荷兰国家指南一级预防指征的患者，随访恰当 ICD 治疗（室性快速心律失常所致除颤电击或抗心动过速起搏）与全因死亡。植入当日采集 45 项基线特征（包括人口学、临床与生化指标），涵盖二分类变量（如性别）、多分类变量（如二尖瓣关闭不全分级）以及连续变量（如年龄、体重、NTproBNP、eGFR 与 QRS 时限），部分连续变量呈极度偏态。
+
+原项目的目标是联合预测恰当 ICD 治疗与死亡，样本中 92\% 的生存时间右删失；本文仅聚焦全因死亡预测模型，采用 Cox 比例风险回归模型（使用 log-log 连接函数），按原文图 1 流程执行 $B = 100$ 次自助法内部验证。在各自助训练样本的多重插补数据集中，基于赤池信息准则（AIC）对 45 个预测因子行向后选择，将至少在一半插补集中入选的变量纳入最终模型（亦可改用 lasso 等惩罚方法，但最优变量选择算法不在本文讨论范围内）。
+
+所有患者与全部特征的平均缺失率为 4.6\%，但个别变量缺失率远高于均值，最高为 NTproBNP（60.0\%）和血尿素氮（BUN，20.7\%），而 NTproBNP 恰是最重要的预测因子之一。
+
+在存在删失的生存结局设定下，方法 4（对 $x$ 与 $y$ 联合边际化）以及各插补法均需相应扩展。为此，先在训练集中利用 Kaplan--Meier 生存曲线计算每名患者的鞅残差（$mr_i$），并在训练集插补模型中以鞅残差代表结局。
+
+对于插补法，仅需在插补模型中以鞅残差替代结局状态与生存时间：不再为事件指示变量和事件时间分别建立完全条件模型，而是为鞅残差建立线性完全条件模型，并同时将鞅残差作为各协变量完全条件模型的预测因子（尽管 White 与 Royston，2009 提出了更精细的生存插补改进方案，但并非本文考察重点）。
+
+方法 4 的生存扩展更为复杂。在事件或删失时刻 $t_i$ 上，患者 $i$ 的鞅残差 $mr_i$ 期望为零，但分布通常高度偏态；本文仍以多元正态分布近似 $(x_i,\, mr_i)$ 的联合分布，均值为 $(\mu_x,\, \mu_{mr})$，分块协方差矩阵\footnote{译注：原文此处漏印矩阵。}在各训练集中估计并跨插补集合并。
+对缺失协变量 $x_m$、观测协变量 $x_o$ 的患者，将向量 $(x,\, mr)$ 改写为分块形式 $(x_o,\, mr,\, x_m)$，其均值与协方差矩阵相应分块为 $(\mu_o,\, \mu_{mr},\, \mu_m)$ 与
+\[
+  \begin{pmatrix}
+    \Sigma_{oo} & \Sigma_{o,mr} & \Sigma_{o,m} \\
+    \Sigma_{mr,o} & \Sigma_{mr} & \Sigma_{mr,m} \\
+    \Sigma_{m,o} & \Sigma_{m,mr} & \Sigma_{mm}
+  \end{pmatrix}.
+\]
+接着类比方法 2 消去 $x_m$，以多元正态分布近似 $(x_o,\, mr)$ 的分布\footnote{译注：以下公式照录原文。对多元正态分布，消去（积分掉）$x_m$ 后 $(x_o,\, mr)$ 的均值与方差就是相应的子块 $(\mu_o,\, \mu_{mr})$ 与 $\Sigma_{(omr)}$；原文给出的是以 $x_m=0$ 为条件的分布。}，其均值与方差矩阵分别为
+\[
+  \begin{pmatrix} \bar{\mu}_o \\ \bar{\mu}_{mr} \end{pmatrix}
+  = \begin{pmatrix} \mu_o \\ \mu_{mr} \end{pmatrix} - \Sigma_{(omr),m} \Sigma_{mm}^{-1} \mu_m, \qquad
+  \bar{\Sigma}_{(omr)\mid m}
+  = \Sigma_{(omr)} - \Sigma_{(omr),m} \Sigma_{mm}^{-1} \Sigma_{m,(omr)},
+\]
+其中
+\[
+  \Sigma_{(omr)} = \begin{pmatrix} \Sigma_{oo} & \Sigma_{o,mr} \\ \Sigma_{mr,o} & \Sigma_{mr} \end{pmatrix}, \qquad
+  \Sigma_{(omr),m} = \begin{pmatrix} \Sigma_{o,m} \\ \Sigma_{mr,m} \end{pmatrix}.
+\]
+对缺失 $x_{im}$、观测 $x_{io}$ 的患者 $i$，给定 $x_{io}$ 时 $mr_i$ 的条件均值与条件方差为\footnote{译注：按多元正态条件均值公式，下式均值中的减号应为加号。}
+\[
+  \bar{\bar{\mu}}_{mr} = \bar{\mu}_{mr} - \bar{\Sigma}_{mr,o\mid m}\bar{\Sigma}_{o\mid m}^{-1}(x_{io} - \bar{\mu}_o), \qquad
+  \bar{\bar{\Sigma}}_{mr\mid o} = \bar{\Sigma}_{mr\mid m} - \bar{\Sigma}_{mr,o\mid m}\bar{\Sigma}_{o\mid m}^{-1}\bar{\Sigma}_{o,mr\mid m},
+\]
+其中 $\bar{\Sigma}_{o\mid m}$、$\bar{\Sigma}_{mr,o\mid m}$、$\bar{\Sigma}_{o,mr\mid m}$ 与 $\bar{\Sigma}_{mr\mid m}$ 均为 $\bar{\Sigma}_{(omr)\mid m}$ 的子矩阵。随后从均值 $\bar{\bar{\mu}}_{mr}$、方差 $\bar{\bar{\Sigma}}_{mr\mid o}$ 的正态分布中抽取 $n_{\mathrm{draws}}$ 个鞅残差值 $mr_{i1},\, \dots,\, mr_{ij},\, \dots,\, mr_{i,\,n_{\mathrm{draws}}}$；给定抽得的 $mr_{ij}$，按方法 3 相同方式计算条件分布 $(x_m \mid x_{io},\, mr_i = mr_{ij})$ 的均值与方差并抽取 $x_{im1},\, \dots,\, x_{imj},\, \dots,\, x_{im,\,n_{\mathrm{draws}}}$，再将抽得的 $x_m$ 与观测值 $x_{io}$ 代入 Cox 回归模型计算线性预测子并对所有抽样取平均。
+
+\compsub{4.2}{ICD 研究实例：应用结果}
+
+在 100 个自助训练样本中，每次入选预测因子的中位数为 8 个（四分位距 7--10）。几乎全部候选预测因子都至少入选过一次，但入选频率超过 40\% 的仅有 8 项：年龄、体重、二尖瓣关闭不全分级、利尿剂使用、血钠、血尿素氮、ACE 抑制剂或 AT-II 受体拮抗剂使用以及 NTproBNP。100 个自助样本的平均表观 $c$ 统计量为 0.827（标准差 0.023），100 个 OOB 测试样本上的平均 $c$ 统计量见原文表 2。各方法结果相近，但差异方向与模拟研究吻合：一步扫除子模型法的校正 $c$ 统计量偏低（0.736），而未忽略测试集结局的堆叠插补与独立多重插补均偏高（0.764 与 0.756）。鉴于该实例平均缺失率较低（4.6\%），各合法方法表现接近与模拟研究的预期完全一致。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 2}\quad 应用实例中的预测性能统计量}
+{\small
+\begin{tabular}{ll}
+\toprule
+方法 & 测试集平均袋外 $c$ 统计量（SD）$^a$ \\
+\midrule
+$2^k$ 子模型法 & 0.747（0.034） \\
+一步扫除子模型法 & 0.736（0.041） \\
+对缺失 $x$ 变量边际化 & 0.747（0.034） \\
+对缺失 $x$ 与 $y$ 联合边际化 & 0.747（0.034） \\
+堆叠多重插补 & 0.747（0.034） \\
+含 $y$ 的堆叠多重插补 & 0.764（0.033） \\
+固定链式方程插补 & 0.748（0.033） \\
+独立多重插补 & 0.746（0.034） \\
+含 $y$ 的独立多重插补 & 0.756（0.034） \\
+\bottomrule
+\end{tabular}}
+\par\smallskip
+{\small\raggedright $^a$ 100 个袋外（OOB）样本的均值。\par}
+\end{table}
+
+\compsub{5}{结论}
+
+临床应用预测模型前，须先决定是否接受新患者存在预测因子缺失。若不接受缺失，验证应在无缺失测试集上进行，或采用测试集独立多重插补（方法 7）；若允许应用时存在缺失，验证阶段亦应仅使用同样可用于单个新患者的缺失处理方法。
+
+按校正 $c$ 统计量与 rMSPE 衡量，$2^k$ 子模型法（方法 1）与固定链式方程法（方法 6）居于首位且差距微小，两者对含缺失新个体的预测概率在各情景下高度相关，且均满足“仅依赖开发数据”与“适用于单个新患者”两项原则；区别在于前者按缺失模式切换子模型，后者插补后统一套用全预测模型。边际化法（方法 3、4）与堆叠多重插补（方法 5）表现居中，一步扫除子模型法（方法 2）明显欠佳。未剔除测试集结局的策略（方法 5y 与 7y）均高估性能，验证时必须省略结局；测试集独立多重插补（方法 7）亦逊于方法 1 与方法 6。在平均缺失率 4.6\% 的实证研究中各方法差异不大，说明方法差距主要随缺失比例增大而显现。
+
+\begin{supfig}{验证与应用阶段处理缺失预测因子的思路}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\scriptsize,>={Stealth[length=2mm,width=1.5mm]},
+  bx/.style={draw=black!55,rounded corners=2.5pt,align=center,semithick,inner sep=3.5pt},
+  blu/.style={bx,draw={rgb,255:red,0;green,114;blue,178},fill={rgb,255:red,235;green,244;blue,250}},
+  orr/.style={bx,draw={rgb,255:red,213;green,94;blue,0},fill={rgb,255:red,253;green,242;blue,234}}]
+\node[bx,fill=black!5,text width=6.4cm] (Q) at (7.3,6.9) {\textbf{模型投入使用时，允许预测因子缺失吗？}};
+\node[orr,text width=5.6cm] (N) at (3.0,5.25) {\textbf{不允许}（缺失者不能计算风险）\\[2pt]开发：多重插补，插补模型含结局\\验证：资料完整的样本，或在验证集内\\独立作多重插补（方法 7）};
+\node[blu,text width=6.6cm] (Y) at (11.0,5.25) {\textbf{允许}（缺失者也要得到预测）\\[2pt]缺失值处理是模型的一部分，须满足：\\只依赖开发数据；可用于单个患者；\\验证时不得使用结局};
+\draw[->] (Q.south) -- ++(0,-0.25) -| (N.north); \draw[->] (Q.south) -- ++(0,-0.25) -| (Y.north);
+\node[bx,fill=white,text width=3.9cm] (A) at (2.25,2.55) {\textbf{子模型}（方法 1）\\[2pt]按缺失模式换用模型\\需保存至多 $2^k$ 组系数\\\textcolor[RGB]{0,114,178}{性能最好，计算快}};
+\node[bx,fill=white,text width=3.9cm] (B) at (7.05,2.55) {\textbf{固定链式方程}（方法 6）\\[2pt]插补后用全模型\\需保存各变量的插补模型\\\textcolor[RGB]{0,114,178}{性能最好，计算快}};
+\node[bx,fill=white,text width=4.3cm] (C) at (12.1,2.55) {\textbf{边际化}（方法 3、4）\\\textbf{堆叠多重插补}（方法 5）\\[2pt]表现居中；方法 5 须\\随身携带全部开发数据};
+\draw[->] (Y.south) -- ++(0,-0.35) -| (A.north); \draw[->] (Y.south) -- ++(0,-0.35) -| (B.north); \draw[->] (Y.south) -- ++(0,-0.35) -| (C.north);
+\node[bx,fill=black!3,text width=13.9cm] (Z) at (7.3,0.45) {\textbf{各阶段保持一致}（Sisk 等，2023）：允许缺失时，开发与验证的插补都不含结局；不允许缺失时，开发的插补含结局。\\缺失本身带有预后信息、且开发与使用时的缺失机制相同，才考虑加入缺失指示变量。};
+\end{tikzpicture}
+\end{center}
+先决定使用时是否允许缺失，再决定开发和验证怎样处理。右支的方法把“预测模型加缺失值处理”作为一个整体来验证，得到的性能才是新患者实际会遇到的性能。若验证时在插补模型中用了结局（原文中的方法 5y、7y），区分度会虚高，甚至超过没有缺失值的数据。
+\end{supfig}
+
+\compsub{6}{讨论}
+
+在本文评估的六种面向单个新患者的方法中，$2^k$ 子模型法与固定链式方程法性能最优且计算极快。所有这些方法均仅依托开发数据，将预测模型与部署期缺失处理绑定为整体并直接用于模型验证。
+
+理论上，子模型法与边际化法根基扎实。仅基于已观测协变量的子模型直接汇集全部可用信息；本文在多重插补开发数据上拟合子模型因而依赖 MAR 假定，但 Fletcher Mercaldo 与 Blume（2018）提出的模式混合变体（模式子模型）无需 MAR 假定，代价是子模型更难甚至无法估计。一步扫除子模型法虽大幅节省计算、存储与报告成本，但附加的多元正态系数假定导致性能下降，抵消了简便优势。边际化法本质上通过积分导出子模型，其局限不在理论而在正态近似；若能准确刻画协变量联合分布，理论上可保留全部信息。
+
+链式方程插补长期主要依托实证支持（White 等，2011），近年理论有所推进（综述见 van Buuren，2018 第 4.5--4.6 节）：Hughes 等（2014）给出有限样本下使链式方程等价于联合分布抽样的兼容性与无信息边际条件；Liu 等（2014）证明样本量趋于无穷时仅需兼容性即足。实践中虽难检验兼容性，但正如 Liu 等（2014）所言，正是在联合模型难以构建时迭代插补才最受青睐。链式方程灵活适配任意变量类型，避开了多元正态假定。固定链式方程法去除了随机成分，因点预测无需传播不确定性；若需传播不确定性，只需从插补模型系数的估计多元正态分布抽样即可轻松扩展为多重插补。
+
+实践上，计算速度与数据可及性往往决定取舍。Janssen 等（2009）的堆叠插补每次预测都需重算全部开发数据且必须持有原始数据，在隐私法规下往往受阻——例如用荷兰癌症登记数据建模、比利时数据验证时，两国数据均不可出境。其余方法仅需开发集汇总信息（原文框 1）；即便 $2^k$ 子模型规模庞大，现代计算机与移动应用亦足以存储运行。此外，内部验证（留出集、交叉验证折、袋外样本）与外部验证均应采用可迁移至实践的缺失处理方法；在多重插补情形下，内部验证应将插补置于自助重抽样内部以反映插补模型估计的不确定性（Wahl 等，2016），此原则亦适用于本文其他缺失处理方法。
+
+\compsub{6.1}{研究局限}
+
+本研究存在四项局限。第一，未考察不进入预测模型、但可能有助于推断缺失变量的辅助变量；若此类变量在开发与实际应用时均可得，有望进一步提升插补效果。第二，仅基于点预测值评估性能，未讨论个体预测值的不确定性。第三，研究限于内部验证，未检验向其他医疗场景推广的表现；正如预测模型在新人群中常需更新一样，各缺失处理方法所依托的辅助模型或统计量在新场景下同样可能需要更新。第四，所评估的方法均假定数据为 MAR；当有充分理由怀疑存在非随机缺失（MNAR）时，Fletcher Mercaldo 与 Blume（2018）的模式子模型值得考虑。
+
+\compsub{要点摘译}{Sperrin 等 2020：预测研究与描述或因果解释中缺失数据的处理应当有所区分}
+（该文未开放全文，本节据公开摘要写成。）
+
+
+\textbf{研究问题与背景}\quad 缺失数据在流行病学与统计学中已有大量研究，但现有缺失数据处理方法的理论构建与实践应用，主要立足于前瞻性研究数据，且研究目标多为描述或因果解释。然而，如今越来越多预测模型基于常规收集数据构建，其目标在于务实地优化预测性能。在这一背景下，直接沿用描述或因果研究中的缺失处理准则未必恰当。
+
+\textbf{核心观点}\quad Sperrin 等（2020）提出，预测研究中的缺失数据处理需要与描述或因果研究区别对待，重点在于两个方面。第一，在常规收集数据中，缺失模式本身可能蕴含重要信息；面向预测目标时，可采取务实策略以优化预测性能，因此应当探索并进一步发展能够利用缺失模式信息的缺失数据处理方法。第二，预测建模中存在一个长期被低估的问题：模型开发阶段采用的缺失数据处理方法，与模型部署阶段实际采用的方法可能并不一致，这可能导致对模型性能的过度乐观评估。
+
+\textbf{实践建议}\quad 凡是模型开发与模型部署采用不同缺失处理方法的情形，都必须明确评估这种不一致对模型性能带来的后果。此外，在构建“遵循因果原则”的预测模型与构建“最大化利用全部可用信息（含缺失模式信息）”的预测模型之间存在权衡，研究者应依据预测模型的预期临床用途审慎取舍。
+
+\compsub{要点摘译}{Sisk 等 2023：临床预测模型开发与部署中处理缺失数据的插补法与缺失指示变量}
+
+\textbf{研究问题}\quad 多重插补（MI）的传统规范要求开发期插补模型纳入结局 $Y$ 以满足相容性，但模型部署时结局未知且往往无法访问开发数据。确定性\term{回归插补}{regression imputation, RI}（仅凭观测数据拟合回归模型，填入条件均值预测值，不加随机误差，即 7.3.2 节的条件均值插补）部署时仅需保存插补模型，易于落地，但其在预测场景下的表现缺乏系统评估；常规医疗数据中常见信息性缺失，将缺失指示变量纳入预测模型的利弊亦有待厘清。
+
+\textbf{做法}\quad Sisk 等（2023）按 ADEMP 框架设计大规模模拟研究，并以 MIMIC-III 重症监护数据作实证检验。模拟假定缺失机制在开发、验证与部署全流程恒定，生成二分类结局 $Y$（事件率 $\pi_Y = 0.1$）与二元正态预测因子 $(X_1,\, X_2)$（均值 0、方差 1、相关系数 0.4），令 $X_2$ 完整观测、$X_1$ 按缺失指示变量 $M_1$（缺失率 $\pi_{M_1} \in \{0.1,\, 0.25,\, 0.5,\, 0.75\}$）出现缺失。缺失模型 $\Pr(M_{1i} = 1) = \operatorname{expit}(\beta_0 + \beta_{X_1} X_{1i} + \beta_{X_2} X_{2i} + \beta_Y Y_i)$（$\beta_{X_1},\, \beta_{X_2},\, \beta_Y \in \{0,\, 0.5,\, 1\}$）覆盖 MCAR、依赖 $X_2$ 的 MAR、依赖 $X_1$ 的 MNAR-$X$ 与依赖结局 $Y$ 的 MNAR-$Y$（代表未测因素 $U$ 造成的关联）四类有向无环图；结局模型 $\Pr(Y_i = 1) = \operatorname{expit}(\gamma_0 + \gamma_{X_1} X_{1i} + \gamma_{X_2} X_{2i} + \gamma_{X_1 X_2} X_{1i} X_{2i})$（$\gamma_{X_1},\, \gamma_{X_2} \in \{0.5,\, 0.7\}$，$\gamma_{X_1 X_2} \in \{0,\, 0.1\}$）。864 种组合各重复 200 次；主模拟 $n = 10\,000$，对半拆为开发集与验证集各 5\,000 例（高于按 Riley 等，2019 准则在收缩因子 0.95、5 预测因子、事件率 0.1、$c$ 统计量 0.7 下算得的最小样本量 1\,989 例），另考察 $N \in \{500,\, 1000,\, 5000,\, 10\,000\}$。模拟中在开发集与验证集分别独立拟合插补模型，比较 MI（\code{mice.impute.norm} 贝叶斯线性回归，20 次插补，Rubin 法则合并）与 RI（\code{norm.predict}），搭配三类结局模型（仅含 $X_1,\, X_2$ 及交互项 $X$；加缺失指示变量 $X + M$；再加交互项 $X + M + X:M$）及 6 种开发/验证策略（原文表 1），以整体校准（CITL）、校准斜率、$c$ 统计量、Brier 分数与系数偏倚评价。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 1}\quad Sisk 等（2023）的插补与验证策略}
+{\small
+\begin{tabular}{lll}
+\toprule
+策略 & 说明 & 部署时允许缺失 \\
+\midrule
+$DA + VA$ & 开发与验证均使用引入缺失前的全部完整数据 & 否 \\
+$DY + VY$ & 开发与验证的插补模型均纳入结局 $Y$ & 否 \\
+$D\bar{Y} + V\bar{Y}$ & 开发与验证的插补模型均省略结局 $Y$ & 是 \\
+$DY + V\bar{Y}$ & 开发时插补模型纳入结局 $Y$，验证时省略结局 $Y$ & 是 \\
+$DY + VA$ & 开发时插补模型纳入结局 $Y$，验证时要求全部完整数据 & 否 \\
+$D\bar{Y} + VA$ & 开发时插补模型省略结局 $Y$，验证时要求全部完整数据 & 否 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+MIMIC-III 实证纳入住院满 24 小时的 33\,306 例重症患者，按 70\%/30\% 拆为开发集 23\,314 例（院内死亡 $2610/23314 = 11.2\%$）与验证集 9\,992 例（院内死亡 $1084/9992 = 10.8\%$\footnote{译注：原文把分母误印为未死亡人数 8908。}），
+以首 24 小时 qSOFA 指标（最大呼吸频率、最低收缩压、最低 Glasgow 昏迷量表评分）加胆红素、年龄与性别预测院内死亡。完整病例 14\,474 例，胆红素缺失 18\,713 例，呼吸频率、收缩压与 Glasgow 昏迷量表分别缺失 447、439 与 424 例，共 10 种缺失模式。RI 在开发集按缺失模式子集拟合 17 个插补模型（按 Fletcher Mercaldo 与 Blume，2018 要求最小样本量 $2(p+1) = 14$，不足时改用完整病例）；MI 将验证患者逐例堆叠至已插补开发集并置结局缺失，新增策略 $DY + VY_I$（先插补结局再插补预测因子，验证时换回真实结局）。
+
+\textbf{主要发现与建议}\quad 模拟（主报告 $\gamma_{X_1} = \gamma_{X_2} = 0.7$、$\gamma_{X_1 X_2} = 0.1$、$\pi_{M_1} = 0.5$）与 MIMIC-III 实证得出四点结论：
+\begin{enumerate}[label=\arabic*.]
+  \item \emph{部署期允许缺失时，开发与验证均宜省略结局（$D\bar{Y} + V\bar{Y}$）}。该一致策略在各机制下的校准与 Brier 分数均优于错配策略 $DY + V\bar{Y}$（后者校准斜率 $< 1$、预测偏极端）；虽 $MI : D\bar{Y}$ 系数有偏，但预测更优。MIMIC-III 中 $DY + VY_I$ 与 $DY + V\bar{Y}$ 表现几乎相同且略过拟合，表明测试期插补结局几无助益，仍首选 $D\bar{Y} + V\bar{Y}$。
+  \item \emph{部署期禁止缺失时，沿用既有规范}。MI 开发期应纳入结局（$DY + VA$），RI 应省略结局（$D\bar{Y} + VA$），二者表现相当；验证集含结局插补（$DY + VY$）不能准确还原完整数据部署性能（$DY + VA$）。
+  \item \emph{RI 可作部署期替代，但严禁纳入结局}。RI 纳入结局（$RI : DY$）会严重夸大系数与过拟合（MIMIC-III 含 $X : M$ 模型甚至不收敛）；严格省略结局时，RI 与 MI 在模拟及实证中的预测性能几乎无异，适合无法访问开发数据或算力受限的部署场景，而 MI 跨策略更稳健。
+  \item \emph{缺失指示变量须审慎分情景使用}。允许部署缺失时，在 MNAR-$X$ 与 MNAR-$Y$ 下加入缺失指示变量可小幅降低 Brier 分数，并在 MNAR-$Y$ 下明显提升 $c$ 统计量，在 MCAR 与 MAR 下未见损害，MIMIC-III 中在 $D\bar{Y} + V\bar{Y}$ 下亦小幅改善各指标。但禁止部署缺失时，MNAR-$Y$ 下加入指示变量反使 Brier 分数上升、整体校准恶化；样本量 $< 5000$ 时更易过拟合；且引入指示变量隐含缺失机制跨阶段恒定的强假定（van Smeden 等，2020），须逐案评估。
+\end{enumerate}
+
+\compsub{}{参考文献}
+\begin{comprefs}
+  \item Altman DG, Royston P. What do we mean by validating a prognostic model? \emph{Stat Med}. 2000;19(4):453--473. DOI: \nolinkurl{10.1002/(SICI)1097-0258(20000229)19:4<453::AID-SIM350>3.0.CO;2-5}.
+  \item Altman DG, Vergouwe Y, Royston P, Moons KGM. Prognosis and prognostic research: validating a prognostic model. \emph{BMJ}. 2009;338:b605. DOI: \nolinkurl{10.1136/bmj.b605}.
+  \item Debray TPA, Vergouwe Y, Koffijberg H, Nieboer D, Steyerberg EW, Moons KGM. A new framework to enhance the interpretation of external validation studies of clinical prediction models. \emph{J Clin Epidemiol}. 2015;68(3):279--289. DOI: \nolinkurl{10.1016/j.jclinepi.2014.06.018}.
+  \item Eilers PHC, Currie ID, Durbán M. Fast and compact smoothing on large multidimensional grids. \emph{Comput Stat Data Anal}. 2006;50(1):61--76. DOI: \nolinkurl{10.1016/j.csda.2004.07.008}.
+  \item Fletcher Mercaldo S, Blume JD. Missing data and prediction: the pattern submodel. \emph{Biostatistics}. 2020;21(2):236--252. DOI: \nolinkurl{10.1093/biostatistics/kxy040}.
+  \item Hippisley-Cox J, Coupland C, Vinogradova Y, et al. Predicting cardiovascular risk in England and Wales: prospective derivation and validation of QRISK2. \emph{BMJ}. 2008;336(7659):1475--1482. DOI: \nolinkurl{10.1136/bmj.39609.449676.25}.
+  \item Hippisley-Cox J, Coupland C, Brindle P. Development and validation of QRISK3 risk prediction algorithms to estimate future risk of cardiovascular disease: prospective cohort study. \emph{BMJ}. 2017;357:j2099. DOI: \nolinkurl{10.1136/bmj.j2099}.
+  \item Hofert M, Kojadinovic I, Maechler M, Yan J. \emph{copula: Multivariate Dependence with Copulas}. 2018. \url{http://cran.r-project.org/package=copula}.
+  \item Honaker J, King G, Blackwell M. Amelia II: a program for missing data. \emph{J Stat Softw}. 2011;45(7):1--47. DOI: \nolinkurl{10.18637/jss.v045.i07}.
+  \item Hoogland J, van Barreveld M, Debray TPA, Reitsma JB, Verstraelen TE, Dijkgraaf MGW, Zwinderman AH. Handling missing predictor values when validating and applying a prediction model to new patients. \emph{Stat Med}. 2020;39(25):3591--3607. DOI: \nolinkurl{10.1002/sim.8682}.
+  \item Hughes RA, White IR, Seaman SR, Carpenter JR, Tilling K, Sterne JAC. Joint modelling rationale for chained equations. \emph{BMC Med Res Methodol}. 2014;14:28. DOI: \nolinkurl{10.1186/1471-2288-14-28}.
+  \item Janssen KJM, Vergouwe Y, Donders ART, et al. Dealing with missing predictor values when applying clinical prediction models. \emph{Clin Chem}. 2009;55(5):994--1001. DOI: \nolinkurl{10.1373/clinchem.2008.115345}.
+  \item Levy WC, Mozaffarian D, Linker DT, et al. The Seattle heart failure model: prediction of survival in heart failure. \emph{Circulation}. 2006;113(11):1424--1433. DOI: \nolinkurl{10.1161/CIRCULATIONAHA.105.584102}.
+  \item Liu J, Gelman A, Hill J, Su Y-S, Kropko J. On the stationary distribution of iterative imputations. \emph{Biometrika}. 2014;101(1):155--173. DOI: \nolinkurl{10.1093/biomet/ast044}.
+  \item Marshall G, Warner B, MaWhinney S, Hammermeister K. Prospective prediction in the presence of missing data. \emph{Stat Med}. 2002;21(4):561--570. DOI: \nolinkurl{10.1002/sim.966}.
+  \item MDCalc. Framingham coronary heart disease risk score. \url{https://www.mdcalc.com/framingham-coronary-heart-disease-risk-score}. Accessed June 29, 2018.
+  \item Moons KGM, Kengne AP, Woodward M, et al. Risk prediction models: I. Development, internal validation, and assessing the incremental value of a new (bio)marker. \emph{Heart}. 2012a;98(9):683--690. DOI: \nolinkurl{10.1136/heartjnl-2011-301246}.
+  \item Moons KGM, Kengne AP, Grobbee DE, et al. Risk prediction models: II. External validation, model updating, and impact assessment. \emph{Heart}. 2012b;98(9):691--698. DOI: \nolinkurl{10.1136/heartjnl-2011-301247}.
+  \item Musoro JZ, Zwinderman AH, Puhan MA, ter Riet G, Geskus RB. Validation of prediction models based on lasso regression with multiply imputed data. \emph{BMC Med Res Methodol}. 2014;14(1):116. DOI: \nolinkurl{10.1186/1471-2288-14-116}.
+  \item Nelsen RB. \emph{Introduction to Copulas}. New York, NY: Springer Science+Business Media, Inc; 2006.
+  \item Nguyen CD, Carlin JB, Lee KJ. Model checking in multiple imputation: an overview and case study. \emph{Emerg Themes Epidemiol}. 2017;14(1):8. DOI: \nolinkurl{10.1186/s12982-017-0062-6}.
+  \item QRISK3. \url{https://qrisk.org/three/}. Accessed November 26, 2019.
+  \item Riley RD, Snell KI, Ensor J, et al. Minimum sample size for developing a multivariable prediction model: Part II -- binary and time-to-event outcomes. \emph{Stat Med}. 2019;38:1276--1296. DOI: \nolinkurl{10.1002/sim.7992}.
+  \item Schomaker M, Heumann C. Bootstrap inference when using multiple imputation. \emph{Stat Med}. 2018;37(14):2252--2266. DOI: \nolinkurl{10.1002/sim.7654}.
+  \item Sisk R, Sperrin M, Peek N, van Smeden M, Martin GP. Imputation and missing indicators for handling missing data in the development and deployment of clinical prediction models: A simulation study. \emph{Stat Methods Med Res}. 2023;32(8):1461--1477. DOI: \nolinkurl{10.1177/09622802231165001}.
+  \item Sperrin M, Martin GP, Sisk R, Peek N. Missing data should be handled differently for prediction than for description or causal explanation. \emph{J Clin Epidemiol}. 2020;125:183--187. DOI: \nolinkurl{10.1016/j.jclinepi.2020.03.028}.
+  \item Steyerberg EW, Moons KGM, van der Windt DA, et al. Prognosis research strategy (PROGRESS) 3: prognostic model research. \emph{PLoS Med}. 2013;10(2):e1001381. DOI: \nolinkurl{10.1371/journal.pmed.1001381}.
+  \item Steyerberg EW, Harrell FE. Prediction models need appropriate internal, internal--external, and external validation. \emph{J Clin Epidemiol}. 2016;69:245--247. DOI: \nolinkurl{10.1016/j.jclinepi.2015.04.005}.
+  \item Steyerberg EW. \emph{Clinical Prediction Models: A Practical Approach to Development, Validation, and Updating}. 2nd ed. Cham: Springer; 2019. DOI: \nolinkurl{10.1007/978-3-030-16399-0}.
+  \item University of Washington. Seattle heart failure model. \url{https://depts.washington.edu/shfm/index.php?width=1920&height=1080}. Accessed November 30, 2018.
+  \item van Barreveld M, Hulleman M, Boersma LVA, et al. Dutch outcome in implantable cardioverter-defibrillator therapy (DO-IT): registry design and baseline characteristics of a prospective observational cohort study to predict appropriate indication for implantable cardioverter-defibrillator. \emph{Neth Heart J}. 2017;25(10):574--580. DOI: \nolinkurl{10.1007/s12471-017-1016-x}.
+  \item van Buuren S, Groothuis-Oudshoorn K. mice: Multivariate imputation by chained equations in R. \emph{J Stat Softw}. 2011;45(3):1--67. DOI: \nolinkurl{10.18637/jss.v045.i03}.
+  \item van Buuren S. \emph{Flexible Imputation of Missing Data}. Boca Raton, FL: CRC Press; 2012.
+  \item van Buuren S. \emph{Flexible Imputation of Missing Data}. 2nd ed. Boca Raton, FL: CRC Press / Taylor \& Francis Group; 2018.
+  \item van Smeden M, Groenwold RHH, Moons KG. A cautionary note on the use of the missing indicator method for handling missing data in prediction research. \emph{J Clin Epidemiol}. 2020;125:188--190. DOI: \nolinkurl{10.1016/j.jclinepi.2020.06.007}.
+  \item Vergouwe Y, Royston P, Moons KGM, Altman DG. Development and validation of a prediction model with missing predictor data: a practical approach. \emph{J Clin Epidemiol}. 2010;63(2):205--214. DOI: \nolinkurl{10.1016/j.jclinepi.2009.03.017}.
+  \item Wahl S, Boulesteix A-L, Zierer A, Thorand B, van de Wiel MA. Assessment of predictive performance in incomplete data by combining internal validation and multiple imputation. \emph{BMC Med Res Methodol}. 2016;16(1):144. DOI: \nolinkurl{10.1186/s12874-016-0239-7}.
+  \item White IR, Royston P. Imputing missing covariate values for the Cox model. \emph{Stat Med}. 2009;28(15):1982--1998. DOI: \nolinkurl{10.1002/sim.3618}.
+  \item White IR, Royston P, Wood AM. Multiple imputation using chained equations: issues and guidance for practice. \emph{Stat Med}. 2011;30(4):377--399. DOI: \nolinkurl{10.1002/sim.4067}.
+\end{comprefs}

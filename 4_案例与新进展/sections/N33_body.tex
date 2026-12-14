@@ -1,0 +1,956 @@
+\section{报告规范与偏倚风险评价：TRIPOD+AI 与 PROBAST+AI}
+
+\begin{supnote}[导读]
+本章解决两个贯穿临床预测模型研究全过程的核心问题：如何把一项预测模型研究“写清楚”，以及如何判断这项研究是否“做得对”。24.4 节已初步介绍了 Steyerberg（2019）出版时通行的 TRIPOD 2015 与 PROBAST 2019 框架，而近年机器学习、深度学习与大语言模型在医学预测中的普及暴露了旧版规范在数据预处理、数据泄漏、类别不平衡、公平性与开放科学方面的明显缺口。本章主要取材自 Collins 等（2024a）的 TRIPOD+AI 声明、Moons 等（2025）的 PROBAST+AI 工具、Debray 等（2023）的 TRIPOD-Cluster、Gallifant 等（2025）的 TRIPOD-LLM 与 Dhiman 等（2023）的 TRIPOD-P 倡议，并将各条目逐一衔接回本讲义第 1 至 32 章的方法学内容。术语上，TRIPOD+AI 将“验证（validation）”改称“评价（evaluation）”，以区分计算机领域中用于调参的验证集；PROBAST+AI 将模型开发部分的评估目标明确为“方法学质量（quality）”，将模型评价部分的评估目标保留为“偏倚风险（risk of bias）”；此外，机器学习文献中的“特征（feature）”在本章与全书统一译作“预测因子”。
+\end{supnote}
+
+
+\subsection{两类工具的分工与规范家族全景}
+
+临床预测模型研究从研究设计走向临床应用，同时依赖两类功能迥异的方法学工具：\term{报告规范}{reporting guideline}与\term{偏倚风险评价工具}{risk of bias assessment tool}。两者的根本分工可以概括为一句话：报告规范管“是否写清楚”，偏倚风险评价工具管“是否做得对”（Collins 等 2024a；Moons 等 2025）。
+
+报告规范规定一篇研究报告或学术论文必须披露的最低信息集合，以确保研究设计、数据来源、分析流程、模型形式与性能结果透明且可重复，使读者、审稿人与独立验证团队能够准确复核并应用该模型。报告规范并不规定研究者必须采用哪一种统计或机器学习算法，也不能作为质量打分工具来评判研究优劣（Collins 等 2024a）。相反，偏倚风险与方法学质量评价工具关注的是研究设计、实施与统计分析中的缺陷是否会降低模型构建质量，或导致报道的预测性能相对目标人群中的真实性能产生系统性误差；同时，这类工具还要评估该模型在研究对象、预测因子和结局定义上是否与评价者的预期应用场景相匹配，即\term{适用性}{applicability}（Moons 等 2025）。两类工具并非相互替代，而是上下游衔接：完整透明的报告是准确开展偏倚风险评价的前提，若论文漏报缺失值处理或数据拆分细节，评价者便无法判断是否存在偏倚，只能给出“不清楚”的结论；反之，一份严格遵循报告规范的论文，其研究设计本身仍可能存在严重缺陷并被判为高偏倚风险（本章最后一节将给出完整示例）。
+
+在 24.4 节中，原书已经梳理了 2015 年版 TRIPOD（22 条，表 24.2）、2019 年版 PROBAST（4 域 20 道信号问题）以及面向系统综述数据提取的 CHARMS 清单。然而，随着监管审批、多中心电子健康记录（EHR）建模、医学影像组学及大语言模型研究的迅速扩张，2015 至 2019 年确立的旧版规范已难以覆盖现代建模实践中的关键环节。2020 至 2025 年间，国际方法学工作组陆续发布了围绕预测模型全生命周期的升级版规范家族：在模型开发与评价阶段，TRIPOD+AI（Collins 等 2024a）与 PROBAST+AI（Moons 等 2025）分别正式取代 TRIPOD 2015 与 PROBAST 2019，统一覆盖回归模型与机器学习/人工智能方法；在特殊数据与模型形态上，衍生出面向多中心聚集数据的 TRIPOD-Cluster（Debray 等 2023）、面向大语言模型的 TRIPOD-LLM（Gallifant 等 2025）与面向研究方案的 TRIPOD-P（Dhiman 等 2023）；在医学影像、临床早期部署、随机影响试验与系统综述阶段，又分别与 CLAIM 2024、CLEAR、METRICS、DECIDE-AI、SPIRIT-AI/CONSORT-AI、STARD-AI、CHARMS 及 TRIPOD-SRMA 衔接（表~\ref{tab:N33-overview} 与图~\ref{fig:N33-lifecycle}）。
+
+\begin{table}[htbp]
+\centering
+\caption{临床预测模型全生命周期相关报告规范与质量/偏倚风险评价工具一览}
+\label{tab:N33-overview}
+{\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{4.35cm}>{\raggedright\arraybackslash}p{3.05cm}Y}
+\toprule
+工具名称 & 工具定位 & 适用研究类型与核心关注点 & 核心文献（年份） & 本讲义衔接 \\
+\midrule
+TRIPOD-P & 报告规范 & 预测模型研究方案预注册与透明规划，防范事后修改分析计划 & Dhiman 等（2023） & 第 3、33 章 \\
+TRIPOD+AI & 报告规范 & 采用回归或机器学习/AI 方法开发或评价临床预测模型的论文与摘要（取代 TRIPOD 2015） & Collins 等（2024a） & 第 1--33 章（24.4 节） \\
+TRIPOD-Cluster & 报告规范 & 多中心、多研究个体参与者数据（IPD-MA）或跨机构 EHR 聚集数据的预测模型研究 & Debray 等（2023） & 第 21、32、33 章 \\
+TRIPOD-LLM & 报告规范 & 生物医学与医疗场景下开发、微调或评价大语言模型（LLM）的研究（活体指南） & Gallifant 等（2025） & 第 27、33 章 \\
+CLAIM 2024 & 报告规范 & 医学影像人工智能建模与验证研究（覆盖成像协议、标注、模型与可重复性） & Tejani 等（2024） & 第 27、33 章 \\
+CLEAR & 报告规范 & 影像组学（radiomics）研究分步报告清单（58 条，ESR 与 EuSoMII 背书） & Kocak 等（2023） & 第 27、33 章 \\
+STARD-AI & 报告规范 & 以人工智能为核心的诊断准确性试验研究（STARD 2015 扩展，新增或修订 18 条） & Sounderajah 等（2025） & 第 3、15、33 章 \\
+DECIDE-AI & 报告规范 & 人工智能临床决策支持系统的早期小规模临床评价（人因、安全性、工作流整合） & Vasey 等（2022） & 第 16、30 章 \\
+SPIRIT-AI / CONSORT-AI & 报告规范 & 评价人工智能临床干预效果的随机对照试验方案（SPIRIT-AI）与结果报告（CONSORT-AI） & Cruz Rivera 等（2020）；Liu 等（2020） & 第 16、30 章 \\
+TRIPOD-SRMA & 报告规范 & 预测模型研究的系统综述与 meta 分析报告清单 & Snell 等（2023） & 第 32 章 \\
+CHARMS & 综述提取 & 预测模型系统综述的问题界定（PICOTS）、数据提取与批判性评价清单（11 域） & Moons 等（2014） & 24.4 节、第 32 章 \\
+PROBAST+AI & 质量与偏倚 & 评价回归或 AI 预测模型开发的方法学质量、模型评价的偏倚风险及适用性（取代 PROBAST 2019） & Moons 等（2025） & 第 3--33 章（24.4 节） \\
+METRICS & 质量评分 & 影像组学研究方法学质量加权评分工具（9 类 30 条，覆盖手工特征与深度学习） & Kocak 等（2024） & 第 27、33 章 \\
+\bottomrule
+\end{tabularx}
+}
+\par\smallskip
+\vspace{2pt}
+{\small\raggedright 注：资料综合自各工具原始共识声明及 Collins 等（2024a）、Moons 等（2025）；详细出处见本章末参考文献。\par}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  font=\sffamily\scriptsize,
+  >={Stealth[length=1.9mm,width=1.4mm]},
+  stage/.style={draw=oiInk, fill=oiInk!5, rounded corners=2.5pt,
+    minimum height=0.84cm, text width=1.86cm, align=center, semithick, inner sep=2pt},
+  rcard/.style={draw=oiBlue, fill=oiBlue!6, rounded corners=2pt,
+    minimum height=0.72cm, align=center, semithick, inner sep=2.5pt},
+  rcardsub/.style={draw=oiBlue!75, fill=white, rounded corners=2pt,
+    minimum height=0.60cm, align=center, thin, inner sep=2pt},
+  qcard/.style={draw=oiVerm, fill=oiVerm!7, rounded corners=2pt,
+    minimum height=0.74cm, align=center, semithick, inner sep=2.5pt},
+  ccard/.style={draw=oiGreen, fill=oiGreen!7, rounded corners=2pt,
+    minimum height=0.74cm, align=center, semithick, inner sep=2.5pt}
+]
+\definecolor{oiBlue}{RGB}{0,114,178}
+\definecolor{oiVerm}{RGB}{213,94,0}
+\definecolor{oiGreen}{RGB}{0,158,115}
+\definecolor{oiOrange}{RGB}{230,159,0}
+\definecolor{oiInk}{RGB}{45,45,45}
+
+% ── 上轨：报告规范（管“写清楚”） ──
+\draw[draw=oiBlue!50, fill=oiBlue!3, rounded corners=3pt, dashed] (-0.15,2.08) rectangle (14.55,5.78);
+\node[anchor=west, font=\sffamily\footnotesize\bfseries, text=oiBlue] at (0.05,5.50)
+  {报告规范家族（管“是否写清楚”：透明度与可重复性）};
+
+\node[rcard, text width=2.02cm] (tp) at (1.05,4.68) {\textbf{TRIPOD-P}\\研究方案};
+\node[rcard, text width=4.65cm] (tai) at (4.72,4.68) {\textbf{TRIPOD+AI}（27 条 + 摘要 13 条）\\回归与机器学习开发 / 评价};
+\node[rcardsub, text width=2.32cm] (tcl) at (3.42,3.58) {\textbf{TRIPOD-Cluster}\\多中心 / IPD-MA};
+\node[rcardsub, text width=2.15cm] (tllm) at (6.08,3.58) {\textbf{TRIPOD-LLM}\\大语言模型};
+\node[rcardsub, text width=4.95cm, minimum height=0.46cm] (img) at (4.72,2.56)
+  {影像与诊断扩展：\textbf{CLAIM 2024} $\cdot$ \textbf{CLEAR} $\cdot$ \textbf{STARD-AI}};
+\node[rcard, text width=2.15cm] (dec) at (8.45,4.68) {\textbf{DECIDE-AI}\\早期临床评价};
+\node[rcard, text width=2.15cm] (con) at (10.90,4.68) {\textbf{SPIRIT-AI /}\\\textbf{CONSORT-AI}};
+\node[rcard, text width=2.05cm] (tsrma) at (13.35,4.68) {\textbf{TRIPOD-SRMA}\\系统综述报告};
+
+% ── 中轨：研究生命周期阶段 ──
+\node[stage] (s1) at (1.05,1.10) {\textbf{1. 方案设计}\\预注册与伦理};
+\node[stage] (s2) at (3.50,1.10) {\textbf{2. 模型开发}\\拟合与内部验证};
+\node[stage] (s3) at (5.95,1.10) {\textbf{3. 模型评价}\\外部与多中心验证};
+\node[stage] (s4) at (8.45,1.10) {\textbf{4. 早期部署}\\人因与安全性};
+\node[stage] (s5) at (10.90,1.10) {\textbf{5. 临床试验}\\随机影响研究};
+\node[stage] (s6) at (13.35,1.10) {\textbf{6. 证据综合}\\系统综述 / meta};
+
+\draw[->, thick, oiInk] (s1) -- (s2);
+\draw[->, thick, oiInk] (s2) -- (s3);
+\draw[->, thick, oiInk] (s3) -- (s4);
+\draw[->, thick, oiInk] (s4) -- (s5);
+\draw[->, thick, oiInk] (s5) -- (s6);
+
+% ── 下轨：质量、偏倚风险与综述提取（管“做得对”），标题置于框底避免箭头遮挡 ──
+\draw[draw=oiVerm!50, fill=oiVerm!3, rounded corners=3pt, dashed] (-0.15,-1.88) rectangle (14.55,0.12);
+\node[anchor=west, font=\sffamily\footnotesize\bfseries, text=oiVerm] at (0.05,-1.60)
+  {方法学质量、偏倚风险与数据提取工具（管“是否做得对”：效度与适用性）};
+
+\node[qcard, text width=2.40cm] (pdev) at (2.28,-0.65) {\textbf{PROBAST+AI 开发}\\方法学质量（16 题）};
+\node[qcard, text width=2.40cm] (peval) at (5.00,-0.65) {\textbf{PROBAST+AI 评价}\\偏倚风险（18 题）};
+\node[qcard, text width=2.00cm, draw=oiOrange!90!black, fill=oiOrange!10] (met) at (7.62,-0.65) {\textbf{METRICS}\\影像组学质量};
+\node[qcard, text width=2.10cm, draw=oiInk!65, fill=white] (rob2) at (10.90,-0.65) {\textbf{RoB 2}\\随机试验偏倚};
+\node[ccard, text width=2.12cm] (cha) at (13.35,-0.65) {\textbf{CHARMS}\\综述提取与 PICOTS};
+
+% ── 纵向连接箭头（均不穿越文字） ──
+\draw[->, oiBlue, thin] (tp.south) -- (s1.north);
+\draw[->, oiBlue, thin] (tai.south -| tcl.north) -- (tcl.north);
+\draw[->, oiBlue, thin] (tai.south -| tllm.north) -- (tllm.north);
+\draw[->, oiBlue, thin] ([xshift=0.8mm]tai.south) -- ([xshift=0.8mm]tai.south |- img.north);
+\draw[->, oiBlue, thin] (img.south -| s2.north) -- (s2.north);
+\draw[->, oiBlue, thin] (img.south -| s3.north) -- (s3.north);
+\draw[->, oiBlue, thin] (dec.south) -- (s4.north);
+\draw[->, oiBlue, thin] (con.south) -- (s5.north);
+\draw[->, oiBlue, thin] (tsrma.south) -- (s6.north);
+
+\draw[->, oiVerm, thin] ([xshift=-3mm]s2.south) -- (pdev.north);
+\draw[->, oiVerm, thin] ([xshift=-3mm]s3.south) -- (peval.north);
+\draw[->, oiOrange!90!black, thin] ([xshift=3mm]s2.south) -- (met.north west);
+\draw[->, oiOrange!90!black, thin] ([xshift=3mm]s3.south) -- (met.north);
+\draw[->, oiInk!65, thin] (s5.south) -- (rob2.north);
+\draw[->, oiGreen, thin] (s6.south) -- (cha.north);
+\end{tikzpicture}
+\caption{临床预测模型研究生命周期与报告规范及质量/偏倚风险评价工具的对应关系。上轨聚焦“是否写清楚”，下轨聚焦“是否做得对”；从方案预注册到证据综合，各阶段均存在配套的专用工具，其中 TRIPOD+AI 与 PROBAST+AI 构成模型开发与评价阶段的两项核心工具（本讲义绘制，综合自 Collins 等 2024a 与 Moons 等 2025）。}
+\label{fig:N33-lifecycle}
+\end{figure}
+
+\subsection{TRIPOD+AI 正文清单}
+
+TRIPOD+AI 声明由 Collins 等（2024a）通过多利益相关方两轮改良 Delphi 调查（涵盖方法学家、人工智能研究者、临床医师、期刊编辑、监管人员与患者代表）及在线共识会议制定，于 2024 年 4 月发表于 \emph{BMJ}。工作组明确声明：TRIPOD+AI 适用于采用任何回归模型或机器学习/人工智能方法开发或评价诊断与预后预测模型的研究，并\textbf{正式取代 TRIPOD 2015，旧版清单不应再继续使用}（Collins 等 2024a）。
+
+TRIPOD+AI 正文清单共包含 \textbf{27 个主条目、52 个子条目}，覆盖文题、摘要、引言、方法、开放科学、患者与公众参与、结果和讨论八大板块。每个子条目均以字母标明适用范围：仅适用于模型开发研究的记为 D（共 8 项），仅适用于模型评价研究的记为 E（共 4 项），同时适用于开发与评价研究的记为 D;E（共 40 项）；若一篇论文同时报告模型开发与外部评价，则全部 52 个子条目均适用。需要说明的是，清单并不强制要求论文严格按条目编号顺序排版，但建议在投稿时附交填妥的核对表，标明各条目在正文或补充材料中的页码或行号；若某项信息确实未知或不适用，也应明确声明而非留白（Collins 等 2024a）。
+
+以下表~\ref{tab:N33-tripod-1} 至表~\ref{tab:N33-tripod-5} 依据 Collins 等（2024a）原文表 2 与官方核对表逐条全译全部 27 个主条目及 52 个子条目，并在末列标出每个条目在本讲义中的对应章节，便于读者在撰写论文或学习具体方法时直接回查。
+
+{\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{0.68cm}>{\raggedright\arraybackslash}p{0.94cm}>{\raggedright\arraybackslash}p{8.10cm}>{\raggedright\arraybackslash}p{2.25cm}}
+\caption{TRIPOD+AI 正文清单全译（一）：文题、摘要与引言（条目 1--4）}
+\label{tab:N33-tripod-1} \\
+\toprule
+板块 / 主题 & 条目 & 适用$^*$ & 清单条目内容 & 本讲义相关章节 \\
+\midrule
+\endfirsthead
+\toprule
+板块 / 主题 & 条目 & 适用$^*$ & 清单条目内容 & 本讲义相关章节 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+\multicolumn{5}{l}{\textbf{文题}} \\
+文题 & 1 & D;E & 指明研究为开发或评价多变量预测模型的性能，并明确目标人群及待预测结局 & 1.1、24.4、33.3 节 \\
+\midrule
+\multicolumn{5}{l}{\textbf{摘要}} \\
+摘要 & 2 & D;E & 参见 TRIPOD+AI 摘要清单（表~\ref{tab:N33-abstracts}） & 33.3 节 \\
+\addlinespace[4pt]
+\multicolumn{5}{l}{\textbf{引言}} \\*
+背景 & 3a & D;E & 阐明医疗卫生背景（包括用于诊断还是预后）以及开发或评价该预测模型的理由，并引用已有模型 & 第 1--2 章、24.4 节 \\
+ & 3b & D;E & 描述目标人群以及该预测模型在诊疗路径中的预期用途，包括预期使用者（例如医务人员、患者、公众） & 第 2 章、第 16、30 章 \\
+ & 3c & D;E & 描述不同社会人口学群体之间任何已知的健康不平等现象 & 第 31 章 \\
+目标 & 4 & D;E & 明确研究目标，包括说明研究描述的是预测模型的开发、验证（评价）还是两者兼有 & 第 1、17 章 \\
+\end{longtable}
+}
+\vspace{-4pt}
+{\small\raggedright 注：$^*$ D 表示仅适用于预测模型开发研究；E 表示仅适用于预测模型评价研究；D;E 表示同时适用于模型开发与评价研究。译自 Collins 等（2024a）表 2 与官方清单（CC BY 4.0）；条目 4 原文仍沿用 validation 一词，实际涵盖本文所述评价。\par}
+
+{\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{0.68cm}>{\raggedright\arraybackslash}p{0.94cm}>{\raggedright\arraybackslash}p{8.10cm}>{\raggedright\arraybackslash}p{2.25cm}}
+\caption{TRIPOD+AI 正文清单全译（二）：方法（条目 5--17）}
+\label{tab:N33-tripod-2} \\
+\toprule
+板块 / 主题 & 条目 & 适用$^*$ & 清单条目内容 & 本讲义相关章节 \\
+\midrule
+\endfirsthead
+\toprule
+板块 / 主题 & 条目 & 适用$^*$ & 清单条目内容 & 本讲义相关章节 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+数据 & 5a & D;E & 分别描述开发数据集与评价数据集的数据来源（例如随机试验、队列、常规诊疗或登记数据）、选用这些数据的理由以及数据的代表性 & 3.1--3.2 节、第 19、31 章 \\
+ & 5b & D;E & 写明所收集研究对象数据的日期，包括研究对象入组的起止时间，以及（如适用）随访结束时间 & 3.1--3.2、17.3 节 \\
+\addlinespace[2pt]
+研究对象 & 6a & D;E & 写明研究场景的关键要素（例如初级医疗、二级医疗、一般人群），包括中心数量和地点 & 3.1、19.1 节、第 21 章 \\
+ & 6b & D;E & 描述研究对象的入选标准 & 3.1--3.2、19.1 节 \\
+ & 6c & D;E & 如相关，详细说明研究对象所接受的任何治疗，以及在模型开发或评价过程中如何处理这些治疗 & 3.1 节、第 28 章（干预下的预测） \\
+\addlinespace[2pt]
+数据准备 & 7 & D;E & 描述所有数据预处理与质量核查步骤，包括这些步骤在相关社会人口学群体间是否一致 & 第 7、9、27、31 章 \\
+\addlinespace[2pt]
+结局 & 8a & D;E & 清晰界定待预测的结局及预测时间窗，包括评估方式与评估时间、选择该结局的理由，以及结局评估方法在不同社会人口学群体间是否一致 & 3.3、3.5 节、第 4、31 章 \\
+ & 8b & D;E & 若结局评估需要主观判读，描述结局评估者的资质与人口学特征 & 3.4--3.5 节、第 31 章 \\
+ & 8c & D;E & 报告对待预测结局评估采取的所有设盲措施 & 3.2、3.5 节 \\
+\addlinespace[2pt]
+预测因子 & 9a & D & 描述初始候选预测因子的选择方式（例如基于文献、已有模型或全部可用预测因子），以及在建模前对预测因子所作的任何预筛选 & 第 10 章（10.1 节）、第 11 章 \\
+ & 9b & D;E & 清晰界定全部预测因子，包括测量方式与测量时间（以及在评估预测因子时对结局及其他预测因子采取的所有设盲措施） & 3.3--3.4 节、第 9 章 \\
+ & 9c & D;E & 若预测因子测量需要主观判读，描述预测因子评估者的资质与人口学特征 & 3.4 节、第 27、31 章 \\
+\addlinespace[2pt]
+样本量 & 10 & D;E & 分别说明开发研究与评价研究样本量是如何确定的，并论证样本量足以回答研究问题；包含所有样本量计算的细节 & 3.7、19.9 节、第 25 章 \\
+\addlinespace[2pt]
+缺失数据 & 11 & D;E & 描述缺失数据的处理方式，并说明剔除任何数据的理由 & 第 7--8 章 \\
+\addlinespace[2pt]
+分析方法 & 12a & D & 描述分析中如何使用数据（例如用于模型开发与模型性能评价），包括结合样本量要求说明是否对数据进行了拆分 & 第 5 章、17.1--17.2 节、第 25、27 章 \\
+ & 12b & D & 根据模型类型，描述分析中如何处理预测因子（函数形式、重缩放、变换或任何标准化） & 第 9、12 章、第 27 章 \\
+ & 12c & D & 说明模型类型、选用理由$^\dagger$、全部建模步骤（包括所有超参数调优）以及内部验证方法 & 第 4--6、11、13、17、27 章 \\
+ & 12d & D;E & 描述是否及如何处理并量化不同集群（例如医院、国家）之间模型参数估计值与模型性能的异质性；更多要求参见 TRIPOD-Cluster$^\ddagger$ & 第 21、32 章、33.7 节 \\
+ & 12e & D;E & 说明用于评价模型性能的全部指标与图形（及其选用理由，如区分度、校准、临床效用），以及（如相关）比较多个模型的方法 & 第 6、15--16 章 \\
+ & 12f & E & 描述因模型评价而实施的任何模型更新（例如再校准），无论是针对总体还是针对特定社会人口学群体或医疗场景 & 第 20--21、31 章 \\
+ & 12g & E & 对于模型评价，描述如何计算模型预测值（例如公式、代码、模型对象、应用程序编程接口 API） & 第 17--18、27 章 \\
+\addlinespace[2pt]
+类别不平衡 & 13 & D;E & 若使用了处理类别不平衡的方法，说明这样做的理由与具体方法，以及随后对模型或模型预测值进行再校准的任何方法 & 19.4、20.2 节、第 27 章、33.4 节 \\
+\addlinespace[2pt]
+公平性 & 14 & D;E & 描述为应对模型公平性所采取的任何方法及其理由 & 第 31 章 \\
+\addlinespace[2pt]
+模型输出 & 15 & D & 明确预测模型的输出形式（例如概率、分类）；对任何分类或风险分组提供细节与依据，并说明阈值是如何确定的 & 16.3 节、第 18、26 章 \\
+\addlinespace[2pt]
+训练对评价 & 16 & D;E & 指明开发数据与评价数据在医疗场景、入选标准、结局和预测因子方面的任何差异 & 第 17、19 章 \\
+\addlinespace[2pt]
+伦理审批 & 17 & D;E & 写明批准本研究的机构审查委员会或伦理委员会名称，并描述研究对象的知情同意情况或伦理委员会的知情同意豁免决定 & 第 3、30 章 \\
+\end{longtable}
+}
+\vspace{-4pt}
+{\small\raggedright 注：$^*$ D、E、D;E 含义同表~\ref{tab:N33-tripod-1}。$^\dagger$ 须对所有尝试过的建模方法分别说明理由。$^\ddagger$ TRIPOD-Cluster（Debray 等 2023）为显式考虑数据聚集或探讨不同医院/中心间性能异质性的模型研究提供补充报告建议，见 33.7 节。译自 Collins 等（2024a）表 2。\par}
+
+{\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{0.68cm}>{\raggedright\arraybackslash}p{0.94cm}>{\raggedright\arraybackslash}p{8.10cm}>{\raggedright\arraybackslash}p{2.25cm}}
+\caption{TRIPOD+AI 正文清单全译（三）：开放科学与患者及公众参与（条目 18--19）}
+\label{tab:N33-tripod-3} \\
+\toprule
+板块 / 主题 & 条目 & 适用$^*$ & 清单条目内容 & 本讲义相关章节 \\
+\midrule
+\endfirsthead
+\toprule
+板块 / 主题 & 条目 & 适用$^*$ & 清单条目内容 & 本讲义相关章节 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+\multicolumn{5}{l}{\textbf{开放科学}} \\
+资助 & 18a & D;E & 说明本研究的资助来源及资助方在研究中所起的作用 & 24.4、33.4 节 \\
+利益冲突 & 18b & D;E & 声明全部作者的任何利益冲突与财务披露信息 & 33.4 节 \\
+研究方案 & 18c & D;E & 指明研究方案的获取途径，或声明未预先制定研究方案 & 33.7 节（TRIPOD-P） \\
+研究注册 & 18d & D;E & 提供研究的注册信息（包括注册平台名称与注册号），或声明研究未注册 & 33.4、33.7 节 \\
+数据共享 & 18e & D;E & 提供研究数据可获取性的详细说明 & 24.5、33.4 节 \\
+代码共享 & 18f & D;E & 提供分析代码$^\S$可获取性的详细说明 & 24.4、33.4 节 \\
+\midrule
+\multicolumn{5}{l}{\textbf{患者与公众参与}} \\
+患者与公众参与 & 19 & D;E & 提供在研究设计、实施、报告、解释或传播过程中任何患者与公众参与的详细信息，或声明无此类参与 & 第 30--31 章、33.4 节 \\
+\end{longtable}
+}
+\vspace{-4pt}
+{\small\raggedright 注：$^*$ D、E、D;E 含义同表~\ref{tab:N33-tripod-1}。$^\S$ 条目 18f 专指用于复现研究分析过程的代码，例如数据清洗、特征工程、模型构建与性能评价代码；用于对新个体计算风险预测值的模型实现代码见条目 22。译自 Collins 等（2024a）表 2。\par}
+
+{\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{0.68cm}>{\raggedright\arraybackslash}p{0.94cm}>{\raggedright\arraybackslash}p{8.10cm}>{\raggedright\arraybackslash}p{2.25cm}}
+\caption{TRIPOD+AI 正文清单全译（四）：结果（条目 20--24）}
+\label{tab:N33-tripod-4} \\
+\toprule
+板块 / 主题 & 条目 & 适用$^*$ & 清单条目内容 & 本讲义相关章节 \\
+\midrule
+\endfirsthead
+\toprule
+板块 / 主题 & 条目 & 适用$^*$ & 清单条目内容 & 本讲义相关章节 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+研究对象 & 20a & D;E & 描述研究对象在研究中的流程，包括发生与未发生结局的人数，以及（如适用）随访时间的汇总；可借助流程图辅助呈现 & 3.1--3.2 节、第 22--23 章 \\
+ & 20b & D;E & 报告总体特征，并在适用时分数据来源或研究场景报告关键日期、关键预测因子（含人口学特征）、所接受治疗、样本量、结局事件数、随访时间及缺失数据量（可借助表格呈现）；报告不同关键人口学群体间的任何差异 & 第 7、19、31 章 \\
+ & 20c & E & 对于模型评价，展示重要变量（人口学特征、预测因子与结局）分布在评价数据与开发数据之间的比较 & 19.1--19.3 节 \\
+\addlinespace[2pt]
+模型开发 & 21 & D;E & 说明各项分析中的研究对象例数与结局事件数（例如用于模型开发、超参数调优与模型评价的各自例数与事件数） & 第 5、17、25、27 章 \\
+\addlinespace[2pt]
+模型设定 & 22 & D & 提供完整预测模型的详细信息（例如数学公式、代码、模型对象、应用程序编程接口 API），以支持对新个体进行预测并使第三方能够独立评价与实施，同时说明任何获取或复用限制（例如免费开放、商业专有）$^\P$ & 第 18、27、30 章 \\
+\addlinespace[2pt]
+模型性能 & 23a & D;E & 报告模型性能估计值及其置信区间，包括在任何关键亚组（例如社会人口学亚组）中的性能；考虑借助图形辅助呈现 & 第 15--16、26、31 章 \\
+ & 23b & D;E & 若已考察，报告不同集群间模型性能异质性的全部结果；更多细节参见 TRIPOD-Cluster$^\ddagger$ & 第 21、32 章、33.7 节 \\
+\addlinespace[2pt]
+模型更新 & 24 & E & 报告任何模型更新的结果，包括更新后的模型形式及更新后的性能 & 第 20--21 章 \\
+\end{longtable}
+}
+\vspace{-4pt}
+{\small\raggedright 注：$^*$ D、E、D;E 含义同表~\ref{tab:N33-tripod-1}。$^\ddagger$ 同表~\ref{tab:N33-tripod-2}。$^\P$ 条目 22 专指用于实施预测模型、为新个体生成风险估计的代码或部署载体，区别于条目 18f 的分析代码。译自 Collins 等（2024a）表 2。\par}
+
+{\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{0.68cm}>{\raggedright\arraybackslash}p{0.94cm}>{\raggedright\arraybackslash}p{8.10cm}>{\raggedright\arraybackslash}p{2.25cm}}
+\caption{TRIPOD+AI 正文清单全译（五）：讨论（条目 25--27）}
+\label{tab:N33-tripod-5} \\
+\toprule
+板块 / 主题 & 条目 & 适用$^*$ & 清单条目内容 & 本讲义相关章节 \\
+\midrule
+\endfirsthead
+\toprule
+板块 / 主题 & 条目 & 适用$^*$ & 清单条目内容 & 本讲义相关章节 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+结果解释 & 25 & D;E & 结合研究目标与已有研究，给出主要结果的总体解释，包括公平性问题 & 第 15、19、31 章 \\
+\addlinespace[2pt]
+局限性 & 26 & D;E & 讨论研究的各项局限性（例如样本缺乏代表性、样本量不足、过拟合、缺失数据），以及这些局限性对偏倚、统计不确定性与可推广性的影响 & 第 5、7、19、25--26、31 章 \\
+\addlinespace[2pt]
+\multirow{3}{*}{\parbox{1.65cm}{当前诊疗中的模型可用性}} & 27a & D & 描述在实施该预测模型时，应如何评估和处理低质量或不可获取的输入数据（例如缺失或异常的预测因子取值） & 第 7、18、30 章 \\
+ & 27b & D & 说明使用者在处理输入数据或使用模型时是否需要人工交互，以及对使用者专业资质的要求 & 第 18、30 章 \\
+ & 27c & D;E & 讨论未来研究的下一步方向，特别关注该模型的适用性与可推广性 & 第 19--20、30 章 \\
+\end{longtable}
+}
+\vspace{-4pt}
+{\small\raggedright 注：$^*$ D、E、D;E 含义同表~\ref{tab:N33-tripod-1}。译自 Collins 等（2024a）表 2。\par}
+
+\subsection{TRIPOD+AI 摘要清单与文献报告现状}
+
+在许多临床期刊与学术会议中，摘要是读者和系统综述初筛者唯一能免费阅读的部分。Heus 等（2018）针对回归预测模型的系统调查发现，仅 2\% 的论文完整报告了摘要要求；Andaur Navarro 等（2022）针对 152 项监督机器学习预测模型研究的评估更显示，\textbf{无一篇（0\%）完整报告了摘要}。为此，Collins 等（2024a）将 Heus 等（2020）原先独立发布的 TRIPOD 摘要声明修订并直接并入 TRIPOD+AI（表~\ref{tab:N33-abstracts}），供期刊论文与学术会议摘要使用。该清单共 13 个条目，覆盖文题、背景、目标、方法、结果、讨论与注册信息，其中条目 7（模型类型、建模步骤与内部验证）与条目 10（最终模型预测因子汇总）仅适用于模型开发研究。
+
+\begin{table}[htbp]
+\centering
+\caption{TRIPOD+AI 摘要清单全译（共 13 条，供期刊与会议摘要使用）}
+\label{tab:N33-abstracts}
+{\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{0.75cm}Y}
+\toprule
+部分 & 条目 & 清单条目内容 \\
+\midrule
+文题 & 1 & 指明研究为开发或评价多变量预测模型的性能，并明确目标人群与待预测结局 \\
+背景 & 2 & 简要说明医疗卫生背景，以及开发或评价所有模型性能的理由 \\
+目标 & 3 & 明确研究目标，包括说明研究描述的是模型开发、模型评价还是两者兼有 \\
+方法 & 4 & 描述数据来源 \\
+ & 5 & 描述研究对象的入选标准以及收集数据的研究场景 \\
+ & 6 & 明确模型待预测的结局；若为预后模型，须说明预测时间窗 \\
+ & 7 & 说明模型类型、建模步骤摘要以及内部验证方法$^\dagger$ \\
+ & 8 & 说明用于评价模型性能的指标（例如区分度、校准、临床效用） \\
+结果 & 9 & 报告研究对象例数与结局事件数 \\
+ & 10 & 概括最终模型所包含的预测因子$^\dagger$ \\
+ & 11 & 报告模型性能估计值（附置信区间） \\
+讨论 & 12 & 给出主要结果的总体解释 \\
+注册 & 13 & 提供研究的注册号以及注册平台或仓储库名称 \\
+\bottomrule
+\end{tabularx}
+}
+\par\smallskip
+\vspace{2pt}
+{\small\raggedright 注：$^\dagger$ 仅适用于描述预测模型开发的研究。本清单由 Heus 等（2020）TRIPOD for Abstracts 更新而来，译自 Collins 等（2024a）表 3（CC BY 4.0）。\par}
+\end{table}
+
+实证元研究表明，无论回归模型还是机器学习模型，已发表文献在关键方法与结果条目上的报告完整度均处于低位（图~\ref{fig:N33-tripod-adherence}）。在回归模型文献中（Heus 等 2018，涵盖 37 个临床领域 146 篇论文中的 170 个模型），总体中位完整报告率为 44\%（四分位距 35\%--52\%）；在监督机器学习模型文献中（Andaur Navarro 等 2022，涵盖 152 项研究），中位完整报告率进一步降至 38.7\%（四分位距 31.0\%--46.5\%），仅 5 篇（3.3\%）声称使用了 TRIPOD 清单。两类研究呈现出高度一致的结构性失衡：数据来源（95\% 对 98.0\%）与总体解释（96\% 对 94.7\%）等叙述性条目报告率很高，而决定模型能否被独立核实或临床复用的核心条目却普遍缺失，包括完整模型设定（回归 17\%，机器学习 5.2\%）、性能完整报告（回归 14\%，机器学习 5.9\%；机器学习研究中，69.7\% 在方法部分写明了区分度指标，仅 12.5\% 写明了校准指标；结果部分报告区分度与校准的分别为 66.4\% 与 11.8\%）、建模与内部验证步骤（回归 24\%，机器学习 14.5\%）以及缺失数据处理细节（回归 39\%，机器学习 28.9\%）。
+
+与报告缺失相伴随的是普遍的\term{粉饰}{spin}现象，即在缺乏充分证据的情况下夸大模型性能或临床可用性。Andaur Navarro 等（2023）对同一批 152 项机器学习预测模型研究的分析显示：在报告区分度的摘要和正文中，分别有 74.6\%（53/71）与 52.5\%（53/101）\footnote{译注：原文摘要误以 81 为分母，写作 65.4\%；按正文表 2，共有 101 篇在正文报告了区分度。}未提供置信区间；更突出的是，在摘要中明确推荐模型用于日常临床实践的 21 篇论文里，有 20 篇（95.2\%）未做任何外部验证，正文中作出临床推荐的 86 篇里，也有 74 篇（86.0\%）没有外部验证。
+
+开放科学实践方面同样存在显著的“形式合规与实质落差”（图~\ref{fig:N33-tripod-adherence} 右面板）。Collins 等（2024b）对 46 篇肿瘤机器学习预后模型研究的调查表明，受期刊投稿系统强制栏位推动，利益冲突声明（98\%，45/46）、作者贡献声明（83\%，38/46）、资助声明（80\%，37/46）与开放获取发表（72\%，33/46）比例较高；然而，尽管 76\%（35/46）的论文附有数据共享声明，但有 21 篇（占全部研究的 46\%，占附声明论文的 60\%）仅写“应合理要求提供”，\textbf{实际公开数据的仅 2 篇（4\%）}（另有 3 篇指向 SEER 或 TCGA 等既有公共库）；仅有 24\%（11/46）提供了可用于新个体预测的模型载体，22\%（10/46）实际公开了分析代码（GitHub 8 篇，补充材料或链接 2 篇），公开研究方案与完成预注册的各仅 1 篇（2\%）。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.96]{N33-tripod-adherence.pdf}
+\caption{已发表临床预测模型研究在关键方法、模型设定与开放科学实践上存在严重报告缺口（本讲义绘制，数据取自已发表系统综述）。面板 A 对比回归模型（Heus 等 2018，$n = 170$ 个模型，总体中位完整报告率 44\%）与机器学习模型（Andaur Navarro 等 2022，$n = 152$ 项研究，中位 38.7\%）在 17 个关键 TRIPOD-2015 条目上的完整报告率，灰底区域突出显示普遍低于 40\% 的方法与结果条目；机器学习研究在完整模型设定（5.2\% 对 17\%）与性能完整报告（5.9\% 对 14\%）上降幅尤为明显。面板 B 展示 46 篇肿瘤机器学习预后研究的开放科学达成率（Collins 等 2024b），上方蓝色条为期刊表单推动的出版与声明类指标，下方朱红色条为实质可重复类指标，数据共享声明（76\%）与实际公开数据（4\%）之间形成 72 个百分点的落差。}
+\label{fig:N33-tripod-adherence}
+\end{figure}
+
+\subsection{相对 TRIPOD 2015 的主要变化}
+
+相较于 24.4 节表 24.2 所载的 TRIPOD 2015（22 条），TRIPOD+AI（27 条、52 个子条目）并非单纯在旧清单末尾追加若干“机器学习条目”，而是围绕统一方法学框架、健康公平、开放科学与临床可用性进行了结构性重构（表~\ref{tab:N33-tripod-diff}）。主要变化可归纳为以下五个方面（Collins 等 2024a）。
+
+\begin{table}[htbp]
+\centering
+\caption{TRIPOD+AI（2024）相对 TRIPOD 2015 的主要结构与内容变化}
+\label{tab:N33-tripod-diff}
+{\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.45cm}>{\raggedright\arraybackslash}p{4.15cm}Y}
+\toprule
+变化维度 & TRIPOD 2015（22 条） & TRIPOD+AI（2024，27 条 / 52 子条目） \\
+\midrule
+适用方法范围 & 虽声明方法无关，但措辞以回归模型（回归系数、截距）为中心 & 显式覆盖所有回归与机器学习/AI 方法，废止旧版清单，破除“统计 vs AI”二分法 \\
+核心术语 & 标记为开发（D）与验证（V）；“验证”一词在医学与计算机领域存在歧义 & 改用开发（D）与\textbf{评价（E）}，统一“预测因子”“数据预处理”“测试数据”等跨学科术语 \\
+摘要规范 & 仅以单条目（条目 2）笼统要求，2020 年另行发布摘要清单 & 将更新后的 13 条 TRIPOD+AI 摘要清单直接纳入正文表 3（条目 2 指向表~\ref{tab:N33-abstracts}） \\
+公平性与健康不平等 & 未设专门条目，也未要求按社会人口学亚组报告性能 & 设专门公平性条目（14），并将公平性要求嵌入背景、数据、预处理、结局、预测因子、更新、基线、性能与讨论共 12 个条目 \\
+开放科学与伦理 & 仅在“其他信息”下笼统列补充材料（21）与资助（22）；无伦理条目 & 新增独立\textbf{开放科学}板块（18a--18f：资助、利益冲突、方案、注册、数据、代码）与伦理审批（17），并区分分析代码（18f）与预测实现代码（22） \\
+患者与公众参与 & 未涉及 & 新增独立\textbf{患者与公众参与}板块（条目 19），要求说明参与环节或声明无参与 \\
+AI 与现代建模工作流 & 无预处理质控、超参数调优、类别不平衡、API 交付或部署交互条目 & 新增数据准备（7）、数据拆分与样本量权衡（12a）、超参数调优（12c）、集群异质性（12d、23b）、类别不平衡及再校准（13）、模型输出与阈值（15）、模型对象/API 设定（22）及临床可用性与人机交互（27a--27b）；删除原 14b（未校正单变量关联） \\
+\bottomrule
+\end{tabularx}
+}
+\par\smallskip
+\vspace{2pt}
+{\small\raggedright 注：依据 Collins 等（2024a）Box 2、表 2 及补充材料表 1 整理，对照 24.4 节表 24.2。\par}
+\end{table}
+
+\paragraph{破除“统计与机器学习”的虚假二分法}
+传统回归（如带惩罚项的 logistic 回归、样条 Cox 模型）与机器学习（如随机森林、梯度 boosting、深度学习）构成连续谱，而非截然对立的两个阵营（Finlayson 等 2023）。TRIPOD+AI 用“+AI”后缀表明其并非只给神经网络另立门户，而是以统一清单取代 TRIPOD 2015，并在原文 Box 1 中对跨学科易混术语作出对齐（例如明确机器学习中的 feature 对应医学统计中的 predictor、target 对应 outcome、training set 对应 development data）。同时，清单删除了旧版条目 14b（报告每个候选预测因子与结局的未校正关联），避免鼓励无意义的单变量筛选习惯（第 11 章）。
+
+\paragraph{用“评价（evaluation）”替代“验证（validation）”}
+这一改动出于两重方法学考量。第一，预测模型不存在永久的“经过验证”状态（Van Calster 等 2023）：模型在不同医院、不同时期与不同人群中的表现会随病例构成和诊疗流程漂移，因此“评价”比“验证”更准确地反映性能考核的持续性与语境依赖性（第 17、19、30 章）。第二，在医学文献中，validation data 通常指外部验证集；而在计算机科学文献中，validation data 常指用于超参数调优的内部留出集，test data 才指独立测试集。统一使用“开发（D）”与“评价（E）”可以消除两类读者之间的误解（Collins 等 2024a）。
+
+\paragraph{公平性贯穿全清单而非流于形式}
+仅仅提高弱势群体在数据集中的样本占比并不能自动保证模型公平（Collins 等 2024a）。因此，TRIPOD+AI 将公平性与健康不平等考量系统性地嵌入 12 个条目：引言要求交代已知健康不平等（3c）；方法要求说明数据代表性（5a）、预处理在不同群体间是否一致（7）、结局评估是否跨群体一致及评估者人口学背景（8a、8b）、主观预测因子评估者背景（9c）、面向特定群体的模型更新（12f）以及专门的公平性应对策略（14）；结果要求披露不同人口学群体的基线差异（20b）及关键亚组性能与置信区间（23a）；讨论要求专门解读公平性含义与样本代表性局限（25、26）。这与第 31 章的算法公平性度量与干预框架直接对应。
+
+\paragraph{单设开放科学板块与患者及公众参与}
+条目 18a--18f 将资助、利益冲突、研究方案、研究注册、数据共享与分析代码共享整合为独立板块，并特别把“复现整个数据清洗与建模流程的分析代码（18f）”与“供第三方对新个体生成风险预测的完整模型载体（22，含公式、模型对象或 API 及访问限制）”明确区分开来，直接回应图~\ref{fig:N33-tripod-adherence} 中仅 5.2\% 的机器学习研究公开完整模型设定的困境。条目 19 新增患者与公众参与（PPI），推动研究团队在结局选择、风险呈现与临床可接受度上听取患者视角。
+
+\paragraph{补齐 AI/ML 特有环节：预处理、类别不平衡、模型输出与临床可用性}
+在现代临床数据科学流程中，图像归一化、文本清洗、特征工程（条目 7）、数据拆分与超参数调优（条目 12a、12c、21）以及系统上线后如何处理残缺/低质量输入、是否需要人工复核与操作资质（条目 27a--27b），均直接影响模型的可重复性与临床安全。其中，\textbf{类别不平衡处理及后续再校准（条目 13）}是机器学习初学者最常踩坑的环节：在结局事件罕见（例如患病率仅 5\%）的数据上直接采用欠采样、过采样或 SMOTE 构造 1:1 平衡训练集，虽然常被误以为能“提升学习效果”，却会系统性扭曲预测概率的校准，导致临床高估风险（van den Goorbergh 等 2022；第 27 章）。
+
+若在建模阶段通过随机欠采样或过采样人为将结局事件比例从目标人群真实患病率 $\pi_1$ 改变为平衡训练集中的 $\pi_{\mathrm{bal}}$，则对同一协变量向量 $\mathbf{x}$，由 Bayes 定理可得平衡样本下的后验概率 $p_{\mathrm{bal}}(\mathbf{x})$ 与目标人群真实风险 $p_{\mathrm{adj}}(\mathbf{x})$ 在对数比值尺度上相差一个常数偏移项：
+\begin{equation}
+\operatorname{logit}\!\left(p_{\mathrm{adj}}(\mathbf{x})\right)
+= \operatorname{logit}\!\left(p_{\mathrm{bal}}(\mathbf{x})\right)
+  + \ln\!\frac{\pi_1 / (1 - \pi_1)}{\pi_{\mathrm{bal}} / (1 - \pi_{\mathrm{bal}})}
+\tag{33.1}
+\end{equation}
+式中，$\operatorname{logit}(p) = \ln[p / (1 - p)]$ 为对数比值；$p_{\mathrm{bal}}(\mathbf{x})$ 为在人为平衡训练集上拟合模型输出的未校准概率；$p_{\mathrm{adj}}(\mathbf{x})$ 为经先验比值校正（截距再校准）后的目标人群预测概率；$\pi_1$ 为目标人群真实事件发生率；$\pi_{\mathrm{bal}}$ 为重采样后训练集中的事件比例。
+
+\begin{supnote}[为何类别不平衡重采样会破坏校准（流行病学病例对照类比）]
+式~(33.1) 与流行病学中“从病例对照研究外推绝对风险”的原理完全相同（见 3.2、19.4 与 20.2 节）。假设某门诊筛查队列中目标疾病的真实患病率为 $\pi_1 = 0.05$（先验比值 $0.05/0.95 \approx 0.0526$）。研究者担心正负样本比例悬殊，对非病例随机欠采样使训练集达到 $1:1$ 平衡（$\pi_{\mathrm{bal}} = 0.50$，先验比值 $1.0$）。此时，一名未做再校准的模型输出预测概率 $p_{\mathrm{bal}} = 0.50$（$\operatorname{logit} = 0$）的患者，其真实先验比值平移量为
+\[
+\Delta = \ln\!\frac{0.05/0.95}{0.50/0.50} = \ln(0.05263) \approx -2.944,
+\]
+经式~(33.1) 再校准后的真实患病概率仅为 $p_{\mathrm{adj}} = 1 / (1 + \mathrm{e}^{2.944}) = 0.050$（5.0\%），而非模型表面报告的 50\%。若临床决策阈值设为 10\%，直接采用未校准输出 $p_{\mathrm{bal}} = 0.50$ 会将这位真实风险仅 5\% 的患者误判为高危并实施过度干预。此外，SMOTE 等合成插值方法还会改变协变量条件分布，仅靠式~(33.1) 截距平移往往不足以完全恢复校准，且实证表明不平衡矫正通常并不能改善区分度（van den Goorbergh 等 2022）。因此，第 27 章与 TRIPOD+AI 条目 13、PROBAST+AI 信号问题 4.4 均提示：通常应直接在原始患病率数据上建模，通过设定合理的临床决策阈值（而非扭曲训练分布）来平衡假阳性与假阴性；若确已实施重采样，必须在独立且未经重采样矫正的数据集上进行再校准与性能评价。
+\end{supnote}
+
+\subsection{PROBAST+AI：结构、信号问题与判定规则}
+
+PROBAST+AI 由 Moons 等（2025）通过三轮国际 Delphi 调查（分别收回 95、144 与 131 份答卷）及 26 人共识会议制定，于 2025 年 3 月发表于 \emph{BMJ}。与 TRIPOD+AI 形成镜像配对，PROBAST+AI 适用于回归模型及所有机器学习/人工智能预测模型，并\textbf{正式取代 PROBAST 2019}；不过，PROBAST 2019 的解释与详述文件（Moons 等 2019）仍作为其核心背景教材继续沿用，并由 PROBAST+AI 增补简明解释文件覆盖 AI 特有判定要点（Moons 等 2025）。
+
+\subsubsection{核心概念升级：开发“方法学质量”与评价“偏倚风险”分离}
+
+PROBAST+AI 最具突破性的理论革新，是将“模型开发”与“模型评价”的评估目标从概念上分开（Moons 等 2025）：
+\begin{itemize}
+  \item \textbf{模型开发部分评估方法学质量（quality）}：构建预测模型类似于“制造一种检测试剂、医疗器械或药物”，每个模型只被制造一次。在制造阶段，尚无所谓“真实预测性能的系统误差”，存在缺陷的数据来源、过小的开发样本量或未做过拟合控制会降低模型的\textbf{构建质量}，发出“该模型可能制造粗糙、预测不可靠”的警示，因此开发部分的域级与总体结论表述为\textbf{方法学质量担忧（低、高、不清楚）}。
+  \item \textbf{模型评价部分评估偏倚风险（risk of bias）}：一个模型只制造一次，却可以在不同时间、医院或人群中被反复检验其预测性能。评价部分针对报告出来的性能估计值（包括\textbf{表观性能}、\textbf{内部验证性能}与\textbf{外部验证性能}三类），考察研究设计、实施与分析缺陷是否会使报告性能相对目标人群中的真实性能产生系统性高估或低估，因此评价部分的结论表述为\textbf{偏倚风险（低、高、不清楚）}。
+\end{itemize}
+
+同时，Moons 等（2025）强调必须严格区分\textbf{偏倚（bias）}与\textbf{不精确性（imprecision）}：前者指性能估计值的系统性偏离（例如因数据泄漏导致表观或测试 AUC 系统性虚高），后者指评价样本量偏小导致的随机抽样变异增大与置信区间过宽（第 19、25 章）。
+
+\subsubsection{四步评价流程与双轨结构}
+
+与 PROBAST 2019 一致，PROBAST+AI 采用规范的四步流程（图~\ref{fig:N33-probast-flow}）：
+\begin{enumerate}[label=\textbf{第 \arabic* 步：}, leftmargin=4.2em]
+  \item \textbf{界定评价目的}：采用 CHARMS 推荐的 PICOTS 框架明确目标人群（Population）、待评模型（Index model）、对照模型（Comparator）、结局（Outcome）、预测时间点与时间窗（Timing）、医疗场景（Setting）及预期临床用途。
+  \item \textbf{划分研究类型}：确认论文涵盖模型开发、模型评价还是两者兼有；对模型评价，进一步区分表观性能、内部验证与外部验证。若论文涉及对已有模型的更新（例如加入新预测因子做模型扩展，第 20 章），则应同步启用开发部分。若一篇论文开发或评价了多个不同模型，原则上应对每个待评模型分别填写一份 PROBAST+AI；当各模型共用同一数据集及相同预测因子与结局定义时，前三域答案可以延用，仅需在第 4 域（分析域）分别评估。
+  \item \textbf{分域评估质量/偏倚风险与适用性}：逐一完成四个域，即\textbf{域 1 研究对象与数据来源}、\textbf{域 2 预测因子}、\textbf{域 3 结局}与\textbf{域 4 分析}。每个域均包含四节：提取支撑判断的研究信息、回答信号问题、给出域级质量担忧（开发）或偏倚风险（评价）判定，并记录判断理由。此外，\textbf{前三个域}还需分别判断\textbf{适用性担忧（低、高、不清楚）}，即研究对象、预测因子或结局的界定与评价者的 PICOTS 目标是否匹配（域 4 分析域不设适用性判定）。
+  \item \textbf{综合形成总体判定}：依据各域评级，分别汇总得出开发部分的总体方法学质量担忧与总体适用性担忧，以及评价部分的总体偏倚风险与总体适用性担忧。
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  font=\sffamily\scriptsize,
+  >={Stealth[length=1.9mm,width=1.4mm]},
+  stepbox/.style={draw=oiInk, fill=oiInk!5, rounded corners=2.5pt,
+    minimum height=0.82cm, align=center, semithick, inner sep=3pt},
+  devbox/.style={draw=oiBlue, fill=oiBlue!6, rounded corners=2.5pt,
+    align=left, semithick, inner sep=4pt},
+  evalbox/.style={draw=oiVerm, fill=oiVerm!6, rounded corners=2.5pt,
+    align=left, semithick, inner sep=4pt},
+  rulebox/.style={draw=oiGreen, fill=oiGreen!7, rounded corners=2.5pt,
+    align=center, semithick, inner sep=3.5pt}
+]
+\definecolor{oiBlue}{RGB}{0,114,178}
+\definecolor{oiVerm}{RGB}{213,94,0}
+\definecolor{oiGreen}{RGB}{0,158,115}
+\definecolor{oiOrange}{RGB}{230,159,0}
+\definecolor{oiInk}{RGB}{45,45,45}
+
+% Step 1 & Step 2
+\node[stepbox, text width=6.45cm] (st1) at (3.35, 5.15)
+  {\textbf{第 1 步：界定评价目的（PICOTS）}\\人群、待评模型、对照、结局、时间窗、场景与用途};
+\node[stepbox, text width=6.45cm] (st2) at (11.05, 5.15)
+  {\textbf{第 2 步：划分研究类型}\\仅开发 / 仅评价 / 两者兼有（区分表观、内部、外部）};
+\draw[->, thick, oiInk] (st1) -- (st2);
+
+% Step 3 banner (single clean entry arrow at top center, zero text crossing)
+\draw[draw=oiInk!45, dashed, rounded corners=3pt] (-0.1, 0.72) rectangle (14.5, 4.18);
+\draw[->, thick, oiInk] (st2.south) -- ++(0,-0.25) -| (7.20, 4.18);
+\node[anchor=west, font=\sffamily\footnotesize\bfseries, text=oiInk] at (0.10, 3.88)
+  {第 3 步：分四域评估（信号问题 6 档作答：Y / PY / PN / N / NI / NA；答 N 不机械连坐高风险）};
+
+% Left track: Development
+\node[devbox, text width=6.65cm] (dev) at (3.42, 2.18) {
+  \textbf{\textcolor{oiBlue}{模型开发部分（共 16 道信号问题）}}\\[2pt]
+  $\bullet$ 域 1 对象与数据来源（1.1--1.3，3 题，含适用性）\\
+  $\bullet$ 域 2 预测因子（2.1--2.4，4 题，含适用性）\\
+  $\bullet$ 域 3 结局（3.1--3.4，4 题，含适用性）\\
+  $\bullet$ 域 4 分析（4.1--4.5，5 题）：样本量、变量编码、\\
+  \hspace{1.1em}缺失/删失、不平衡再校准、防过拟合\\[2pt]
+  $\Rightarrow$ 域级判定：\textbf{方法学质量担忧}（低 / 高 / 不清楚）
+};
+
+% Right track: Evaluation
+\node[evalbox, text width=6.65cm] (eval) at (10.98, 2.18) {
+  \textbf{\textcolor{oiVerm}{模型评价部分（共 18 道信号问题）}}\\[2pt]
+  $\bullet$ 域 1--3 同开发部分（11 题，各含适用性）\\
+  $\bullet$ 域 4 分析（4.1--4.7，7 题）：\\
+  \hspace{1.1em}4.1 避免仅表观；4.2 样本量；4.3 缺失/删失；\\
+  \hspace{1.1em}4.4 未矫正不平衡测试集；4.5 拆分防泄漏；\\
+  \hspace{1.1em}4.6 重抽样重复全步骤；4.7 性能恰当评价\\[2pt]
+  $\Rightarrow$ 域级判定：\textbf{偏倚风险}（低 / 高 / 不清楚）
+};
+
+% Step 4 overall judgment
+\node[rulebox, text width=6.65cm] (ovd) at (3.42, -0.45) {
+  \textbf{第 4 步（开发总体判定）}\\
+  全低 $\to$ 低担忧；任一域高 $\to$ 高担忧；\\
+  无高且 $\ge 1$ 不清楚 $\to$ 不清楚；另附总体适用性（不打总分）
+};
+\node[rulebox, text width=6.65cm, draw=oiOrange!85!black, fill=oiOrange!10] (ove) at (10.98, -0.45) {
+  \textbf{第 4 步（评价总体判定）}\\
+  全低 $\to$ 低偏倚；任一域高 $\to$ 高偏倚（无外部验证但大样本\\
+  + 恰当内部验证且前三域低时可酌情调低）；另附总体适用性
+};
+
+\draw[->, oiBlue, thick] (dev.south) -- (ovd.north);
+\draw[->, oiVerm, thick] (eval.south) -- (ove.north);
+\end{tikzpicture}
+\caption{PROBAST+AI 四步评价流程与“开发质量—评价偏倚”双轨判定结构。第 1--3 域的 11 道信号问题在模型开发与模型评价中措辞一致，第 4 域（分析域）按阶段分设 5 题与 7 题；全部判定均拒绝汇总为单一质量总分（本讲义绘制，依据 Moons 等 2025）。}
+\label{fig:N33-probast-flow}
+\end{figure}
+
+\subsubsection{全部 34 道信号问题与适用性条目逐条全译}
+
+PROBAST+AI 共设 \textbf{34 道信号问题}（模型开发 16 题、模型评价 18 题）与 \textbf{6 项适用性评价}（开发与评价各 3 项）。其中，前三个域（研究对象与数据来源、预测因子、结局）的 11 道信号问题及 3 项适用性关注点在模型开发与模型评价两部分中逐字相同（表~\ref{tab:N33-probast-d13}），但前者服务于“方法学质量担忧”，后者服务于“偏倚风险”；第 4 域（分析域）则针对开发与评价各自的方法学风险分别设立 5 题与 7 题（表~\ref{tab:N33-probast-d4}）。全部条目均译自 Moons 等（2025）表 2，并标注对应的本讲义章节。
+
+{\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{1.10cm}>{\raggedright\arraybackslash}p{8.33cm}>{\raggedright\arraybackslash}p{2.35cm}}
+\caption{PROBAST+AI 信号问题与适用性全译（一）：域 1--3（开发与评价共用，各 11 题）}
+\label{tab:N33-probast-d13} \\
+\toprule
+域 & 编号 & 信号问题$^*$与适用性关注点$^\dagger$ & 本讲义相关章节 \\
+\midrule
+\endfirsthead
+\toprule
+域 & 编号 & 信号问题$^*$与适用性关注点$^\dagger$ & 本讲义相关章节 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+\multirow{4}{*}{\parbox{1.85cm}{域 1：\\研究对象与\\数据来源}} & 1.1 & 是否使用了恰当的数据来源？ & 3.1--3.2、17.3、19.1 节 \\
+ & 1.2 & 是否采用了恰当的研究设计？ & 3.1--3.2 节 \\
+ & 1.3 & 研究对象的纳入与排除标准是否产生了具有代表性的数据集？ & 3.1、19.1 节、第 31 章 \\
+ & \emph{适用性} & 纳入研究对象的数据与评价者的系统综述问题或预期模型用途不匹配的担忧 & 第 19 章、33.5 节 \\
+\midrule
+\multirow{5}{*}{\parbox{1.85cm}{域 2：\\预测因子}} & 2.1 & 对所有研究对象，预测因子的界定与评估方式是否一致？ & 3.3--3.4 节、第 31 章 \\
+ & 2.2 & 对所有研究对象，预测因子的任何预处理方式是否一致？ & 第 9、27、31 章 \\
+ & 2.3 & 预测因子的评估是否在不知晓结局数据的情况下完成？ & 3.2、3.4 节 \\
+ & 2.4 & 模型纳入的预测因子在模型预期使用的时间点是否均可获取？ & 3.3 节、第 28--29 章 \\
+ & \emph{适用性} & 模型中预测因子的界定、预处理、评估方式或评估时间与综述问题或预期用途不匹配的担忧 & 3.3--3.4 节、第 19 章 \\
+\midrule
+\multirow{5}{*}{\parbox{1.85cm}{域 3：\\结局}} & 3.1 & 结局的界定与评估方式是否恰当？ & 3.3、3.5 节、第 4 章 \\
+ & 3.2 & 对所有研究对象，结局的界定与评估方式是否一致？ & 3.5 节、第 31 章 \\
+ & 3.3 & 结局的评估是否在未使用且不知晓预测因子数据的情况下完成？ & 3.2、3.5 节 \\
+ & 3.4 & 预测因子评估与结局评估之间的时间间隔是否恰当？ & 3.1--3.2、3.5 节 \\
+ & \emph{适用性} & 结局及其界定、评估方式或评估时间与综述问题或预期用途不匹配的担忧 & 3.5 节、第 19 章 \\
+\end{longtable}
+}
+\vspace{-4pt}
+{\small\raggedright 注：$^*$ 全部信号问题均按“是（Y）”“可能是（PY）”“可能否（PN）”“否（N）”“信息不足（NI）”或“不适用（NA）”作答，其中 Y/PY 指向低质量担忧或低偏倚风险。$^\dagger$ 每个域的域级判定为“低”“高”或“不清楚”：模型开发部分分别判定域 1--3 的\textbf{方法学质量担忧}与适用性担忧；模型评价部分分别判定域 1--3 的\textbf{偏倚风险}与适用性担忧。译自 Moons 等（2025）表 2。\par}
+
+{\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{1.10cm}>{\raggedright\arraybackslash}p{8.33cm}>{\raggedright\arraybackslash}p{2.35cm}}
+\caption{PROBAST+AI 信号问题全译（二）：域 4 分析域（开发 5 题，评价 7 题）}
+\label{tab:N33-probast-d4} \\
+\toprule
+评价阶段 & 编号 & 信号问题$^*$ & 本讲义相关章节 \\
+\midrule
+\endfirsthead
+\toprule
+评价阶段 & 编号 & 信号问题$^*$ & 本讲义相关章节 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\addlinespace[3pt]
+\multicolumn{4}{@{}p{14.5cm}@{}}{\footnotesize 注：$^*$ 回答选项同表~\ref{tab:N33-probast-d13}；域 4 不设适用性评价。开发部分共 $11 + 5 = 16$ 题，评价部分共 $11 + 7 = 18$ 题，合计 34 题。译自 Moons 等（2025）表 2。}
+\endlastfoot
+\multirow{5}{*}{\parbox{1.85cm}{\textbf{模型开发}\\（评估方法学\\质量担忧；\\域 4 共 5 题）}} & 4.1 & 是否有证据表明样本量合理？ & 3.7 节、第 25 章 \\
+ & 4.2 & 连续预测因子与分类预测因子的处理是否恰当？ & 第 9、12 章 \\
+ & 4.3 & 分析中对存在缺失数据或删失数据的研究对象是否作了恰当处理？ & 第 4、7--8 章 \\
+ & 4.4 & 若使用了处理类别不平衡的方法，是否对模型或模型预测值进行了再校准？ & 19.4、20.2 节、第 27 章、33.4 节 \\
+ & 4.5 & 是否使用了应对潜在模型过拟合的方法？ & 第 5、10--13、27 章 \\
+\midrule
+\multirow{7}{*}{\parbox{1.85cm}{\textbf{模型评价}\\（评估性能估计\\偏倚风险；\\域 4 共 7 题）}} & 4.1 & 是否避免了仅基于表观性能开展模型评价？ & 5.1 节、17.1--17.2 节 \\
+ & 4.2 & 是否有证据表明样本量合理？ & 19.9 节、第 25 章 \\
+ & 4.3 & 分析中对存在缺失数据或删失数据的研究对象是否作了恰当处理？ & 第 4、7--8、17 章 \\
+ & 4.4 & 若使用了处理类别不平衡的方法，评价是否在未作不平衡矫正的数据集上进行？ & 第 27 章、33.4 节 \\
+ & 4.5 & 若通过数据拆分构造训练集与测试集，是否有证据表明避免了数据泄漏？ & 17.2 节、第 27 章；《ESL》卷一 7.10 节（p.220） \\
+ & 4.6 & 若使用重抽样方法评价模型性能，是否在重抽样过程中重复了全部模型开发步骤？ & 5.3、17.2 节；《ESL》卷一 7.10--7.11 节（p.220、228） \\
+ & 4.7 & 是否恰当评价了模型的预测性能（例如校准、区分度与净获益）？ & 第 15--16 章 \\
+\end{longtable}
+}
+
+\subsubsection{域级与总体判定规则、评分一致性与实证分布}
+
+PROBAST+AI 的所有信号问题都采用正向措辞，回答“是（Y）”或“可能是（PY）”代表方法恰当（低担忧或低偏倚）；回答“否（N）”或“可能否（PN）”代表存在潜在缺陷。有一条在实践中极易被误用的核心原则：\textbf{某道信号问题回答“否”仅构成警示信号，并不自动导致该域被判为高担忧或高偏倚}（Moons 等 2025）。评估者必须结合具体研究情境权衡该缺陷对最终模型质量或性能估计值的实际影响，并将判断理由书面记录在案。例如，若某项大样本开发研究仅 0.5\% 的病例缺少一项次要预测因子并采用完整病例分析，即便分析域 4.3 可能偏向“否/可能否”，评估者仍可基于极低缺失比例论证其对模型质量影响微弱，从而避免草率判为高担忧。仅当论文提供的信息确实不足以作出判断时，才应选用“信息不足（NI）”；“不适用（NA）”仅限该条目在特定模型类型或研究情境下确实无意义时使用。
+
+完成四个域（及三个适用性域）的评级后，按表~\ref{tab:N33-probast-overall} 综合得出总体判定。特别需要注意两项约束：第一，\textbf{严禁将 PROBAST+AI 的信号问题或域级结果相加形成“质量总分”}（Moons 等 2019、2025），因为不同缺陷对结果失真的机制与权重截然不同，单一致命缺陷（如数据泄漏）不能被其他域的“满分”抵消；第二，在系统综述中应用 PROBAST 时，评分者间一致性受事前培训与统一操作口径影响很大。Kaul 等（2025）分析了 27 对国际评审员对 760 个预测模型完成的 2167 份 PROBAST 评估，发现总体偏倚风险的患病率与偏倚校正 kappa（PABAK）在开发研究中达 0.82（95\% CI 0.76--0.89）、验证研究中达 0.78（95\% CI 0.68--0.88），明显高于单项信号问题的一致性，且结构化共识会议主要修正条目级分歧而未改变总体偏倚结论，凸显了事前制定评价细则与双人独立评估加共识讨论的重要性。
+
+\begin{table}[htbp]
+\centering
+\caption{PROBAST+AI 第 4 步总体判定规则（开发质量、评价偏倚风险与适用性）}
+\label{tab:N33-probast-overall}
+{\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{2.45cm}Y}
+\toprule
+总体等级 & 核心汇总规则 & 特殊情形与解释说明 \\
+\midrule
+低担忧 / 低偏倚风险 & 全部适用域均评为“低” & 开发部分表示模型构建过程质量高；评价部分表示报告的性能估计值基本无系统误差；适用性部分表示与综述问题或预期用途高度匹配 \\
+高担忧 / 高偏倚风险 & 至少有 1 个域评为“高” & 任一关键域的严重缺陷即可使总体可靠性受损。但\textbf{可以酌情调整}：例如某模型仅因缺乏外部验证而使分析域偏高，但模型基于大样本开发、已实施恰当内部验证且前三个域均为低担忧/低偏倚，评估者可在充分论证后将其总体评级由“高”调整为“低”（Moons 等 2019、2025） \\
+不清楚 & 无任何域评为“高”，但至少有 1 个域评为“不清楚” & 表明原始报告信息残缺，无法可靠判断该研究的真实质量或偏倚方向，这恰是遵循 TRIPOD+AI 透明报告所着力消除的情形 \\
+\bottomrule
+\end{tabularx}
+}
+\par\smallskip
+\vspace{2pt}
+{\small\raggedright 注：依据 Moons 等（2025）第 10--11 页及 Moons 等（2019）表 11 整理；模型开发与模型评价两部分应分别出具独立的总体判断与总体适用性判断。\par}
+\end{table}
+
+在真实已发表文献中，预测模型研究的高偏倚比例很高（图~\ref{fig:N33-probast-rob}）。Dhiman 等（2022）采用 PROBAST 评价了 62 篇肿瘤文献中的 152 个机器学习预后模型开发与 37 个外部验证：高达 84\%（128/152）的开发模型与 51\%（19/37）的外部验证被判为总体高偏倚风险，另有 46\%（17/37）的外部验证因报告不足被判为“不清楚”，低偏倚风险模型在开发与验证中分别仅占 5\%（7/152）与 3\%（1/37）。跨所有临床专科的证据同样如此：Andaur Navarro 等（2021）对 152 项监督机器学习预测模型研究（共 171 次 PROBAST 评价）的系统评估显示，88\%（133/152）的模型开发与 79\%（15/19）的外部验证（合并 87\%，148/171）处于高偏倚风险。从分域构成看，\textbf{分析域（域 4）是高偏倚风险的绝对主因}：在 Dhiman 等（2022）的肿瘤模型开发中，分析域高偏倚率达 81\%（123/152），远高于研究对象域（12\%）、结局域（8\%）与预测因子域（1\%）。进一步拆解 Andaur Navarro 等（2021）在分析域评价的 8 道信号问题（仅限回归的 4.9 未计入）（图~\ref{fig:N33-probast-rob} 右面板），排在前列的四大症结依次为：事件数不足（4.1 题“否/可能否”占 56\%）、缺失数据处理不当或未说明（4.4 题“否/可能否”41\%，“信息不足”46\%）、未控制过拟合与乐观度（4.8 题“否/可能否”39\%），以及性能评价不完整（4.7 题仅 10\% 达标，60\% 信息不足、30\% 存在缺陷，主要因为普遍遗漏校准评估）。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.96]{N33-probast-rob.pdf}
+\caption{已发表机器学习预测模型研究中绝大多数存在高偏倚风险，且分析域是核心薄弱环节（本讲义绘制，数据取自已发表系统综述）。面板 A 展示肿瘤机器学习预后模型开发（$n = 152$）与外部验证（$n = 37$）在总体及各域上的 PROBAST 偏倚风险分布（Dhiman 等 2022 图 2），开发模型中 84\% 总体高风险、81\% 分析域高风险，验证模型中 51\% 高风险、46\% 因报告不全而“不清楚”。面板 B 拆解全专科 152 项机器学习模型开发在 PROBAST-2019 分析域 8 道信号问题上的达标比例（Andaur Navarro 等 2021 表 1），显示样本事件数不足（56\% 不达标）、缺失数据处理缺陷（41\% 不达标、46\% 信息不足）、过拟合控制不足（39\% 不达标）与性能评价缺漏（仅 10\% 达标）是总体评价偏低的四个直接原因。}
+\label{fig:N33-probast-rob}
+\end{figure}
+
+在撰写预测模型系统综述或论文补充材料时，可使用 R 语言 \code{robvis} 包的通用模板（\code{tool = "ROB1"}，域的名称和个数可自定）快速绘制 PROBAST+AI 各域汇总堆叠条形图与逐研究交通灯图，并选择色盲友好配色：
+
+\begin{RCode}[示例代码]
+library(robvis)
+# 数据框首列为研究名，中间列为 PROBAST+AI 四域，末列为总体判定
+rob_df <- data.frame(
+  Study        = c("Study A (2024)", "Study B (2025)", "Study C (2025)"),
+  Participants = c("Low",  "High", "Low"),
+  Predictors   = c("Low",  "High", "Unclear"),
+  Outcome      = c("Low",  "Low",  "Low"),
+  Analysis     = c("High", "High", "Low"),
+  Overall      = c("High", "High", "Unclear")
+)
+rob_summary(rob_df, tool = "ROB1", overall = TRUE,
+            weighted = FALSE, colour = "colourblind")
+rob_traffic_light(rob_df, tool = "ROB1", colour = "colourblind")
+\end{RCode}
+
+\subsection{相对 PROBAST 2019 的主要变化}
+
+PROBAST+AI 保留了 PROBAST 2019 的四步流程与四个核心域框架，但在概念边界、分析域信号问题和应用场景上作出了实质性重构（Moons 等 2025 Box 2 与补充表 5）。表~\ref{tab:N33-probast-diff} 汇总了总体框架与四个域的变化，其中最重要的有以下三个方面。
+
+\begin{table}[htbp]
+\centering
+\caption{PROBAST+AI（2025）相对 PROBAST 2019 的逐域信号问题对照}
+\label{tab:N33-probast-diff}
+{\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.05cm}>{\raggedright\arraybackslash}p{4.20cm}>{\raggedright\arraybackslash}p{4.35cm}Y}
+\toprule
+域 & PROBAST 2019（共 20 题） & PROBAST+AI（开发 16 题 / 评价 18 题） & 主要变更说明 \\
+\midrule
+总体框架 & 开发与评价混用“偏倚风险”一词；以回归建模为默认语境 & \textbf{开发评方法学质量，评价评偏倚风险}；细化表观、内部与外部三类评价；全面兼容回归与 AI & 概念分离并嵌入算法偏倚与公平性 \\
+\addlinespace[2pt]
+域 1：研究对象与数据来源 & 原名“研究对象选择”；2 题（1.1 数据来源，1.2 纳排标准） & 更名为“研究对象与数据来源”；3 题（1.1 数据来源，1.2 研究设计，1.3 纳排代表性） & 原 1.1 拆分为来源与设计两题；1.3 显式强调代表性与公平性 \\
+\addlinespace[2pt]
+域 2：预测因子 & 3 题（2.1 定义评估一致，2.2 对结局设盲，2.3 使用时可获取） & 4 题（新增 \textbf{2.2 预处理是否对全部对象一致}；其余 3 题保留并微调措辞） & 回应影像归一化、文本清洗与特征工程中的跨群体差异 \\
+\addlinespace[2pt]
+域 3：结局 & 6 题（3.1 恰当判定，3.2 预设标准，3.3 排除预测因子，3.4 一致性，3.5 对预测因子设盲，3.6 时间间隔） & 4 题（3.1 合并原 3.1--3.3；3.2 一致性，3.3 未使用且不知晓预测因子，3.4 时间间隔） & 合并精简冗余项；3.3 显式排除将预测因子信息混入结局界定 \\
+\addlinespace[2pt]
+域 4：分析 & 9 题（开发 9 题、验证 6 题：事件数、连续/分类处理、纳入全部入组者、缺失处理、避免单变量筛选、数据复杂性、性能评价、过拟合乐观度、回归权重一致性） & 开发 5 题（样本量、变量编码、缺失/删失、\textbf{不平衡再校准}、防过拟合）；评价 7 题（\textbf{避免仅表观}、样本量、缺失/删失、\textbf{未矫正测试集}、\textbf{拆分防泄漏}、\textbf{重抽样全步骤重复}、性能评价含净获益） & 删除原 4.3、4.5、4.6（删失并入 4.3）与回归专属 4.9；新增 4 类 AI 高发偏倚条目 \\
+\bottomrule
+\end{tabularx}
+}
+\par\smallskip
+\vspace{2pt}
+{\small\raggedright 注：严格依据 Moons 等（2025）补充表 5（Supplementary Table 5）整理；2019 版条目见 Wolff 等（2019）与 Moons 等（2019）。\par}
+\end{table}
+
+\paragraph{概念澄清与利益相关者扩展}
+如 33.5 节所述，将开发阶段的“质量”与评价阶段的“偏倚风险”分开，解决了过去评审员常把“开发样本量小”直接等同于“外部验证性能估计有偏”的逻辑混淆。同时，PROBAST+AI 不再仅定位于系统综述工作者的专属工具，原文表 1 明确将其服务对象扩展至 12 类利益相关方，包括研究者自身、期刊编辑与审稿人、学术机构、资助方、临床指南制定者、临床医师、伦理委员会，以及负责审批\term{作为医疗器械的软件（SaMD）}{software as a medical device}的监管机构（如 FDA、EMA、NMPA）和商业研发厂商（Moons 等 2025）。
+
+\paragraph{分析域针对现代机器学习的精准删补}
+PROBAST+AI 删除了 PROBAST 2019 中四道或已被包含或仅限回归的条目：原 4.9（最终权重是否与多变量回归一致）无法适用于树模型、神经网络等非参数算法；原 4.5（是否避免单变量筛选）被整合进更广义的防过拟合评价（开发 4.5）；原 4.3（纳入全部入组者）与原 4.6（数据复杂性）删除，其中删失数据的处理并入新 4.3，样本代表性与抽样设计则在域 1 考虑。作为对应，分析域精准增补了机器学习研究中最常造成性能虚高的四类机制：仅凭表观性能评价（评价 4.1）、类别不平衡矫正未再校准或在平衡测试集上评价（开发/评价 4.4）、训练/测试拆分过程中的数据泄漏（评价 4.5），以及在交叉验证或自助法（bootstrap）重抽样中漏掉预处理、插补、特征选择或超参数调优步骤（评价 4.6）。
+
+\paragraph{算法偏倚与公平性全面内嵌}
+PROBAST+AI 没有把“公平性”孤立为第五个域，而是将其融入全部四个域的评判维度（Moons 等 2025 Box 2）：域 1 审查弱势或少数人群在数据来源与纳排中的代表性不足；域 2 审查预测因子定义、测量与预处理（例如不同医院影像设备参数或缺失编码方式）是否在亚组间存在系统差异；域 3 审查结局界定是否因就医可及性或代理结局选择（如以医疗费用替代病情严重度，见第 31 章）造成不同群体间的差异性错分；域 4 审查样本量、缺失处理与性能评价是否兼顾关键亚组表现。
+
+\subsection{特殊场景的 TRIPOD 扩展：TRIPOD-Cluster、TRIPOD-LLM 与 TRIPOD-P}
+
+TRIPOD+AI 为常规临床预测模型提供了通用底座，但当研究涉及多中心聚集数据、生成式大语言模型或研究方案预注册时，需要配合相应的专项扩展规范。
+
+\subsubsection{多中心与聚集数据：TRIPOD-Cluster}
+
+大型临床预测模型研究越来越多地基于\term{聚集数据}{clustered data}开展，包括多中心队列、跨医院或跨区域的电子健康记录（EHR）与登记库（例如包含 1309 家全科诊所、约 1050 万人的英国 QResearch 数据库），以及合并多项独立研究的个体参与者数据 meta 分析（IPD-MA，例如涵盖 11 项研究约 9000 例创伤性脑损伤患者的 IMPACT 数据库；Debray 等 2023 表 1--2）。同一集群内的个体往往接受相似的诊疗流程和检测标准，因而彼此更相似；不同集群之间在基线风险、预测因子效应和测量质量上常存在显著异质性。若在开发或验证中忽视聚集结构，模型外推至新中心时的校准和区分度可能严重失准（第 21 章与第 32 章；底层多层模型、组内相关系数与广义线性混合效应模型原理可参阅《GLMLMM》讲义卷二 Roback 第 7--8 章，7.1--7.9 与 8.4--8.11 节，p.50--101，以及卷三 Fitzmaurice 第 14 章，14.1--14.7 节，p.316--356）。
+
+Debray 等（2023）制定了独立可用的 \textbf{TRIPOD-Cluster} 清单，共含 \textbf{19 个主条目}（对原 TRIPOD 19 处条目或子条目进行了合并与修订，并\textbf{新增 10 项集群特有子条目}）。使用时须把握两条清晰边界：第一，TRIPOD-Cluster 仅针对跨医院、跨地区或跨研究等群体层面的聚集数据，\textbf{不适用于同一受试者内部随时间产生的纵向重复测量数据}（后者属于第 29 章动态预测范畴）；第二，按 Debray 等（2023）图 1 的选用流程，只有当研究使用多中心/IPD-MA 聚集数据且在分析中显式考虑了聚集结构或评估了集群间异质性时，才采用 TRIPOD-Cluster（并可与 TRIPOD+AI 的 12d、23b 条目衔接）；若数据存在聚集但研究未予处理（如未记录中心编号），则沿用通用 TRIPOD/TRIPOD+AI 并明确声明未校正聚集。表~\ref{tab:N33-cluster} 汇总了 TRIPOD-Cluster 新增的 10 项集群特有子条目及关键集群修改要点。
+
+\begin{table}[htbp]
+\centering
+\caption{TRIPOD-Cluster 相对通用 TRIPOD 新增的 10 项集群特有条目要点}
+\label{tab:N33-cluster}
+{\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.25cm}>{\raggedright\arraybackslash}p{0.85cm}>{\raggedright\arraybackslash}p{8.45cm}Y}
+\toprule
+部分 & 条目 & 集群特有报告要求 & 核心方法学意图 \\
+\midrule
+方法 & 4b & 说明数据起源，以及各数据集或集群是如何被检索识别、申请获取和收集的 & 防范 IPD-MA 中的数据获取偏倚与选择性纳入 \\
+ & 7a & 描述数据准备过程，包括跨集群的数据清洗、变量协调统一（harmonisation）、记录连接与质控 & 暴露不同医院/研究间编码与测量差异 \\
+ & 7b & 说明评价单个集群（或单个纳入研究）偏倚风险与适用性的方法（如应用 PROBAST） & 识别低质量或高偏倚中心对汇总结果的干扰 \\
+ & 8c & 描述如何处理不同集群（医院、研究、场景）之间模型参数估计值的异质性 & 明确固定截距、随机效应还是集群级变量调整（第 21 章） \\
+ & 8f & 描述如何处理并量化不同集群之间模型性能（区分度、校准）的异质性 & 说明两阶段随机效应 meta 分析、预测区间等方法（第 32 章） \\
+ & 9 & 描述预设的亚组分析或敏感性分析（如按偏倚来源、人群特征或医疗场景分层） & 检验跨中心结论的稳健性 \\
+\addlinespace[2pt]
+结果 & 11 & 报告单个集群（或单研究）的偏倚风险评价结果 & 使读者了解各中心数据质量分布 \\
+ & 12a & 报告导致模型开发阶段后续调整（如增删预测因子或剔除特定集群）的跨集群异质性评估结果 & 透明呈现因系统缺失或异质性引发的建模决策 \\
+ & 13b & 报告不同集群间模型性能异质性的量化结果（配合 13a 同时报告总体及各集群性能与不确定区间） & 揭示模型在哪些中心表现良好、哪些中心校准失效 \\
+ & 15 & 报告预设亚组分析与敏感性分析的全部结果 & 为判断跨场景的可推广性与适用性提供依据 \\
+\bottomrule
+\end{tabularx}
+}
+\par\smallskip
+\vspace{2pt}
+{\small\raggedright 注：依据 Debray 等（2023）表 3 及正文第 6 页整理（CC BY 4.0）；另需配合修订条目 10a（集群与参与者双层流程图）、12b（给出完整模型及如何在新中心生成预测，如随机截距取 0 或局部再校准）与 14（总体及分集群模型更新结果）。\par}
+\end{table}
+
+\subsubsection{大语言模型研究：TRIPOD-LLM}
+
+
+TRIPOD+AI 发布时明确指出，其条目主要针对非生成式预测模型，尚未涵盖 ChatGPT 等基础模型与大语言模型（LLM；Collins 等 2024a）。LLM 作为自回归生成式模型，在医疗应用中呈现出迥异于传统判别模型的风险特征：同一基础模型可通过少量示例或提示词迁移至多种未经专门训练的任务，缺乏与特定临床人群绑定的先验患病率；闭源商业模型会随服务商后台静默更新而发生性能漂移；自由文本输出存在幻觉与遗漏，常规文本相似度指标（如 BLEU、ROUGE）往往无法反映临床事实准确性与安全性（Gallifant 等 2025）。
+
+为此，Gallifant 等（2025）在 \emph{Nature Medicine} 发布了基于 TRIPOD+AI 扩展的 \textbf{TRIPOD-LLM} 共识声明。该指南具有两项突出设计：第一，采用\textbf{模块化结构}，共设 \textbf{19 个主条目、50 个子条目}（其中 14 个主条目、32 个子条目通用于全部场景），按 \textbf{4 类研究设计}（从头开发/深度微调 D、LLM 方法学研究 M、基准评估 E、真实医疗工作流评价 H）与 \textbf{9 类 LLM 任务}（文本处理、分类、长文本问答、信息检索、对话代理、文书生成、摘要简化、机器翻译、结局预测）动态组合，研究者可通过配套交互网站（\url{https://tripod-llm.vercel.app/}）按需生成专属清单；第二，定位为\term{活体指南}{living guideline}，专家组每 3 个月评审文献与社区反馈，对条目和模块实行持续修订、合并、拆分或退役（Gallifant 等 2025）。表~\ref{tab:N33-llm} 提炼了 TRIPOD-LLM 中最具代表性的 LLM 特有条目。
+
+\begin{table}[htbp]
+\centering
+\caption{TRIPOD-LLM 相对 TRIPOD+AI 的核心特有条目要点}
+\label{tab:N33-llm}
+{\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.95cm}>{\raggedright\arraybackslash}p{0.95cm}>{\raggedright\arraybackslash}p{1.55cm}Y}
+\toprule
+主题 & 条目 & 适用模块 & 核心报告内容与方法学意义 \\
+\midrule
+文本时间范围 & 5c & 全部设计/任务 & 明确开发（训练、微调、奖励建模）与评价数据集中最早和最晚文本的日期，用于排查训练语料污染与数据泄漏 \\
+模型版本与截止日 & 6a、7c & 全部 / E、H & 写明 LLM 名称、精确版本号与训练截止日期；对闭源模型须报告调用推理的具体日期（防止后台版本漂移） \\
+微调与对齐策略 & 6b、11 & M、D & 报告模型架构、监督微调、\term{指令微调}{instruction tuning}与\term{对齐}{alignment}策略（如 RLHF、DPO）、对齐目标（有用性、诚实性、无害性）及人工评估者特征 \\
+提示工程与推理参数 & 6c、9a--9b & M、D、E / 全部 & 详述\term{提示工程}{prompt engineering}的设计、筛选流程与\textbf{用于优化提示词的数据来源}（防止提示词过拟合测试集），以及随机种子、温度（temperature）、最大词元数等推理超参数与输出一致性 \\
+生成质量与人工评价 & 7a--7b、7d & 7a：生成类任务；7b：E、H；7d：全部 & 除文本指标外，须报告一致性、相关性、事实准确性与错误/幻觉类型，说明自动指标与下游临床任务及人工评价的相关性，并披露主观评估者资质、指导语及评分者间一致性 \\
+数据标注规范 & 8a--8c & 全部 & 若涉及文本标注，提供标注指南与示例、标注员人数、多人重复标注比例、标注员间一致性及标注员背景（或参与自动标注的模型特征） \\
+计算资源消耗 & 12 & M、D、E & 报告方法实施所需算力或其代理指标（硬件型号与数量、训练/推理时长、经济成本或 FLOPs），衡量可重复性与临床部署可行性 \\
+自主度与人类监督 & 19d--19f & E、H & 明确预期应用场景中的输入形态、终端用户、\textbf{模型自主度与人类监督级别}、残缺输入的处置方案及用户交互与资质要求 \\
+\bottomrule
+\end{tabularx}
+}
+\par\smallskip
+\vspace{2pt}
+{\small\raggedright 注：依据 Gallifant 等（2025）表 1--2 及补充表 2 整理；设计代码 M = LLM 方法学，D = 从头开发或深度微调，E = 基准评价，H = 医疗工作流评价。\par}
+\end{table}
+
+\subsubsection{研究方案与预注册：TRIPOD-P}
+
+
+在临床预测模型领域，研究方案（protocol）的公开与预注册长期严重缺位：前述 Collins 等（2024b）对肿瘤机器学习预后模型的抽查显示，公开方案和完成预注册的比例均仅为 2\%（1/46）。White 等（2023）对已发表预测模型的元研究指出，缺乏事前锁定的分析计划容易滋生\term{可疑研究实践}{questionable research practices}，例如在观察测试集结果后回过头修改结局时间窗、更改候选预测因子组合、反复尝试多种机器学习算法并仅挑最优指标发表。
+
+针对这一缺口，Dhiman 等（2023）在 \emph{Nature Machine Intelligence} 正式提出 \textbf{TRIPOD-P}（TRIPOD for Protocols）倡议，计划为使用回归或人工智能方法开展预测模型开发与评价的研究制定专门的方案报告规范，以直接承接 TRIPOD+AI 条目 18c（研究方案可获取性）与条目 18d（研究注册）。
+在该规范正式发布之前，可参照 TRIPOD+AI 与 PROBAST+AI 撰写方案，并在接触建模数据前向 OSF（Open Science Framework）、ClinicalTrials.gov 或 PROSPERO（系统综述）等平台预注册，预先确定五项核心内容：目标人群、数据来源与纳排标准；结局定义、预测时间窗与候选预测因子列表；基于 Riley 准则的样本量计算（第 25 章）；缺失数据处理、建模算法、超参数调优与防数据泄漏的内部/外部评价方案；以及预设的性能指标（校准、区分度、净获益）与公平性亚组分析计划。后续实施中若因数据实际情况必须偏离原方案，只需在论文中如实说明偏离原因即可，透明记录本身远胜于事后掩饰。
+
+\subsection{用在自己的研究中：全流程自查与高偏倚规避}
+
+对于正在独立开发临床预测模型或医学影像组学模型的研究生而言，最常见的错误是等到论文完稿准备投稿时才翻开 TRIPOD+AI 核对表。此时数据拆分早已固化、盲法与样本量木已成舟，补救空间微乎其微。正确的做法是将 TRIPOD-P、TRIPOD+AI 与 PROBAST+AI 的要求前移到研究各阶段，做到“做之前按 PROBAST+AI 与方案规范防偏倚，做完按 TRIPOD+AI 如实写清”。若课题属于影像组学或医学影像人工智能方向，还应同步参考影像组学专用报告清单 \textbf{CLEAR}（Kocak 等 2023，58 条）、方法学质量加权评分工具 \textbf{METRICS}（Kocak 等 2024，9 类 30 条）与医学影像 AI 清单 \textbf{CLAIM 2024}（Tejani 等 2024），以补足成像采集参数、病灶分割复核与图像标准化等影像特有细节（表~\ref{tab:N33-workflow}）。
+
+\begin{table}[htbp]
+\centering
+\caption{开发临床或影像组学预测模型的五阶段规范自查对照表}
+\label{tab:N33-workflow}
+{\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.95cm}>{\raggedright\arraybackslash}p{3.05cm}>{\raggedright\arraybackslash}p{3.45cm}Y}
+\toprule
+研究阶段 & 关键执行任务 & 核心对照规范与条目 & 影像组学/影像 AI 专项补充 \\
+\midrule
+1. 方案设计、伦理与预注册 & 明确临床决策路径与 PICOTS；计算开发/评价样本量；办理伦理审批并预注册方案 & TRIPOD-P；TRIPOD+AI（3a--4, 10, 17, 18c--18d, 19）；PROBAST+AI（1.1--1.3, 4.1/4.2） & 预设队列来源与扫描仪异质性计划；对照 METRICS“研究设计”类高权重条目 \\
+\addlinespace[2pt]
+2. 数据获取、清洗与预处理 & 核查入组日期、纳排流程、基线特征与缺失比例；制定跨人群一致的预处理与设盲流程 & TRIPOD+AI（5a--9c, 11, 20a--20b）；PROBAST+AI（2.1--2.4, 3.1--3.4） & CLEAR 与 CLAIM 2024：报告设备型号、层厚/重建核、重采样体素、灰度归一化与盲法 ROI 勾画及分割者间一致度（ICC/Dice） \\
+\addlinespace[2pt]
+3. 特征工程与模型开发 & 在重抽样/折内完成标准化、多重插补、变量筛选、惩罚拟合与超参数调优；避免无根据的不平衡重采样 & TRIPOD+AI（12a--12d, 13--15, 21）；PROBAST+AI 开发（4.2--4.5）、评价（4.4--4.6） & 严格在训练集/折内执行特征稳定性筛选、ComBat 中心校正与降维，防止测试集图像或特征信息泄漏（METRICS“特征处理”与“建模准备”） \\
+\addlinespace[2pt]
+4. 性能、公平性与稳定性评价 & 报告表观、内部验证及外部验证的区分度、校准图/斜率/截距与决策曲线（附 95\% CI）；检查亚组公平性与预测稳定性 & TRIPOD+AI（12e--12g, 16, 20c, 23a--24）；PROBAST+AI 评价（4.1, 4.7）；若有聚集数据联用 TRIPOD-Cluster & 与现有临床基线模型（不含影像特征）做增量价值比较；跨扫描仪或跨医院外推验证（METRICS“指标比较”与“测试”） \\
+\addlinespace[2pt]
+5. 论文撰写、代码归档与投稿 & 按清单撰文与写摘要；公开分析代码与可运行模型对象/公式；提交填妥的 TRIPOD+AI 核对表并克制过度结论 & TRIPOD+AI（1--2, 18a--18f, 22, 25--27c）及摘要清单 13 条 & 公开特征提取配置文件（如 PyRadiomics 参数文件）、模型权重与推理脚本（CLEAR 开放科学条目） \\
+\bottomrule
+\end{tabularx}
+}
+\par\smallskip
+\vspace{2pt}
+{\small\raggedright 注：综合自 Collins 等（2024a）、Moons 等（2025）、Kocak 等（2023、2024）及 Tejani 等（2024）。\par}
+\end{table}
+
+结合 Steyerberg 原书以及 Andaur Navarro 等（2021、2023）、Dhiman 等（2022）和 van den Goorbergh 等（2022）的系统实证，表~\ref{tab:N33-pitfalls} 列举了临床预测模型研究中最易触发 PROBAST+AI 高质量担忧或高偏倚风险的八类典型错误及其标准改法。其中，多变量变量选择导致的系数高估在本书第 5、11 章称作\textbf{筛选偏倚}（或检验估计偏倚），与流行病学和《因果推断》讲义卷一第 8 章（8.1--8.6 节，p.187--203）中因入组/失访机制引起的\textbf{选择偏倚}含义不同，阅读和自查时应加以区分。
+
+\begin{table}[htbp]
+\centering
+\caption{临床预测模型研究中常见的高偏倚做法与推荐改法对照表}
+\label{tab:N33-pitfalls}
+{\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.25cm}>{\raggedright\arraybackslash}p{3.95cm}>{\raggedright\arraybackslash}p{2.00cm}Y}
+\toprule
+高偏倚做法 & 偏倚机制与实证背景 & 触发 PROBAST+AI & 推荐改法（本讲义章节） \\
+\midrule
+1. 非巢式病例对照抽样直接估计风险 & 病例比例被人为抬高，导致预测概率严重高估（校准截距系统上移） & 域 1（1.2、1.3） & 优先采用队列或巢式病例对照/病例队列设计并按抽样权重校正；或利用目标人群真实患病率更新模型截距（3.1--3.2、19.4、20.2 节） \\
+\addlinespace[2pt]
+2. 拆分前全集预处理、插补或特征筛选 & 测试集分布与结局信息渗入训练过程（\textbf{数据泄漏}），使测试集区分度系统虚高 & 评价域 4（4.5、4.6） & 先做外层划分（或嵌套交叉验证/自助重抽样），将标准化、插补、特征选择与调参全部封装在训练集/折内执行（5.3、17.2 节、第 27 章；《ESL》卷一 7.10 节，p.220） \\
+\addlinespace[2pt]
+3. 盲目欠采样/SMOTE 且不再校准或在平衡集上评价 & 改变先验事件率导致预测概率严重高估；在平衡测试集上评价使校准与阳性预测值失真（van den Goorbergh 等 2022） & 开发 4.4、评价 4.4 & 保留原始事件率建模并通过决策阈值适配临床需求；若确已重采样，必须执行再校准且仅在未矫正的原始分布测试集上评价（第 27 章、33.4 节） \\
+\addlinespace[2pt]
+4. 样本量与事件数严重不足 & 机器学习模型数据需求远高于传统回归（van der Ploeg 等 2014），小样本高维拟合致严重过拟合（Andaur Navarro 等 2021 中 56\% 不达标） & 开发 4.1、评价 4.2 & 放弃“EPV $\ge 10$”粗略法则，按 Riley 准则计算开发与验证最低样本量，并减少候选预测因子维度（第 10、25 章） \\
+\addlinespace[2pt]
+5. 连续预测因子二分化或数据驱动切点 & 损失约三分之一以上统计信息并制造虚假阶梯效应；按最优 ROC 切点切分加剧过拟合 & 开发 4.2 & 保持连续尺度，采用限制性立方样条或分数多项式捕捉非线性关系（第 9、12 章；《ESL》卷二 RMS 2.4 节，p.48） \\
+\addlinespace[2pt]
+6. 单变量 $P < 0.05$ 预筛选与逐步回归 & 诱发检验估计偏倚（筛选偏倚），选入噪声变量并高估留存因子系数，且小样本下模型极不稳定 & 开发 4.5 & 依据临床先验限定候选因子，采用岭回归、lasso 或弹性网等惩罚极大似然估计控制过拟合（第 10--13、26 章） \\
+\addlinespace[2pt]
+7. 缺失数据简单剔除或删失患者直接删除 & 完整病例分析在随机缺失（MAR）下浪费样本且可能产生选择偏倚；剔除删失病例严重低估或扭曲生存风险（Andaur Navarro 等 2021 中 41\% 不达标） & 开发/评价 4.3 & 采用含结局变量的多重插补（MICE），并在重抽样内执行；事件发生时间结局采用 Cox 比例风险或竞争风险模型（第 4、7--8 章；《生存分析》1.II、9.VI 节，p.10、311） \\
+\addlinespace[2pt]
+8. 仅报区分度或准确率、无外部验证却推荐临床应用 & 区分度高不代表校准合格（Van Calster 等 2019）；Andaur Navarro 等（2021）中仅 10\% 恰当评价性能，2023 年综述显示 95.2\% 推荐临床应用的摘要无外部验证 & 评价 4.1、4.7 & 同步报告校准曲线、整体校准与校准斜率、$c$ 统计量（附 95\% CI）及决策曲线净获益；未完成外部验证与影响评价前，讨论保持克制（第 15--16、30 章） \\
+\bottomrule
+\end{tabularx}
+}
+\par\smallskip
+\vspace{2pt}
+{\small\raggedright 注：各项偏倚频次与机制依据 Steyerberg（2019）、Andaur Navarro 等（2021、2023）、Dhiman 等（2022）、van den Goorbergh 等（2022）及 Van Calster 等（2019）。\par}
+\end{table}
+
+\subsection{案例评析：报告完整但偏倚风险高的虚构研究}
+
+为直观区分“报告完整度”与“方法学质量/偏倚风险”，本节构造一则\textbf{虚构但符合医学影像机器学习文献常见模式的教学示例}（不对应任何真实医院、患者或已发表论文），对其同步开展 TRIPOD+AI 核对与 PROBAST+AI 逐域评析。
+
+\subsubsection{虚构研究的方法与结果摘要}
+
+\begin{quote}
+\textbf{【虚构示例：肺部磨玻璃结节良恶性 CT 影像组学随机森林诊断模型】}
+某研究团队拟开发一种基于胸部薄层 CT 的诊断预测模型，用于呼吸科门诊初筛肺部磨玻璃结节（GGN，直径 5--20 mm）的恶性风险。作者在某三级医院 2020 年 1 月至 2023 年 12 月的胸外科术后病理库中，按 $1:1$ 比例人为抽取 160 例经手术病理确诊为浸润性肺腺癌的患者和 160 例经手术病理确诊为良性病变的患者，共计 320 例（并注明门诊自然队列中同类结节的实际恶性率约为 18\%）。由于 45 例患者电子病历中缺少吸烟史或血清癌胚抗原（CEA）记录，作者直接将其剔除，最终纳入 275 例（恶性 140 例、良性 135 例）做完整病例分析。一名知晓全部患者最终病理诊断的低年资放射科医师在单一软件上手动勾画三维感兴趣区域（ROI），并提取 1280 个影像组学特征与 6 个临床变量。随后，作者在全部 275 例数据上统一进行 $z$-score 标准化，并逐一计算 1286 个变量与良恶性的单变量两样本 $t$ 检验，保留 $P < 0.01$ 的 42 个特征。接着，作者将 275 例随机按 7:3 拆分为训练集（193 例，恶性 98 例）与内部测试集（82 例，恶性 42 例），在训练集内通过 5 折交叉验证网格搜索训练随机森林模型，并在测试集上测得受试者工作特征曲线（ROC 曲线）下面积（AUC）为 0.91、以 0.50 为切点的准确率为 85.4\%（未报告置信区间、校准曲线与决策曲线）。研究已在医院伦理委员会获批并豁免知情同意，全文公开了分析脚本、训练好的模型对象文件以及全部 275 例去标识化特征表，并在讨论中宣称“该模型性能卓越，可直接投入呼吸科门诊肺结节筛查”。
+\end{quote}
+
+\subsubsection{TRIPOD+AI 报告完整度审视}
+
+若仅用 TRIPOD+AI 逐条对照，这篇虚构论文的\textbf{报告透明度和完整度相当高}：研究清晰界定了诊断背景、目标人群与时间窗（3a--3b、5a--5b、8a），如实说明了 $1:1$ 抽样来源、45 例缺失剔除、未设盲的 ROI 勾画（6a--6b、8c、9b--9c、11、20a），详细披露了全集标准化、单变量筛选、7:3 随机拆分与随机森林调参流程（7、12a--12c、21），并且完整公开了伦理审批、代码、数据与可用模型对象（17、18e--18f、22）。除了结果中遗漏置信区间与校准、讨论存在过度外推外，大多数方法细节都“写得明明白白”。
+
+\subsubsection{PROBAST+AI 逐域评析}
+
+正是因为作者把每个步骤都写清楚了，评审员才能用 PROBAST+AI 精准定位其中的系统性缺陷（表~\ref{tab:N33-case}）。按照第 1 步 PICOTS 界定，预期用途为“呼吸科门诊初筛肺磨玻璃结节的恶性风险”；按第 2 步分类，该研究同时包含\textbf{模型开发}与\textbf{内部验证（随机拆分评价）}，因此须双轨评定。
+
+{\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.80cm}>{\raggedright\arraybackslash}p{1.55cm}>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{8.55cm}}
+\caption{虚构肺结节影像组学研究的 PROBAST+AI 逐域评析结果}
+\label{tab:N33-case} \\
+\toprule
+域与维度 & 阶段 & 域级判定 & 关键信号问题回答与判定理由 \\
+\midrule
+\endfirsthead
+\toprule
+域与维度 & 阶段 & 域级判定 & 关键信号问题回答与判定理由 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+\multirow{3}{*}{\parbox{1.80cm}{域 1：\\研究对象与\\数据来源}} & 开发质量 & \textbf{高担忧} & 1.2（N）、1.3（N）：采用胸外科术后病理库 $1:1$ 病例对照抽样，既人为改变了恶性患病率（50.9\% 对门诊约 18\%），又排除了未接受手术的大量随访稳定结节，数据集严重缺乏门诊代表性 \\
+ & 评价偏倚 & \textbf{高偏倚} & 1.2（N）、1.3（N）：测试集同样来自 $1:1$ 手术病理样本，导致预测概率与阳性预测值系统性偏离门诊真实场景 \\
+ & 适用性 & \textbf{高担忧} & 手术确诊病例的结节恶性特征通常更明显，与“呼吸科门诊初筛”目标人群（PICOTS）高度不匹配 \\
+\midrule
+\multirow{3}{*}{\parbox{1.80cm}{域 2：\\预测因子}} & 开发质量 & \textbf{高担忧} & 2.3（N）：勾画 ROI 的医师事先知晓最终病理诊断，极易在无意中按良恶性边界偏向性调整勾画范围，引入严重测量偏倚；单人勾画亦未评估重复性 \\
+ & 评价偏倚 & \textbf{高偏倚} & 2.3（N）：测试集 ROI 同样在知晓结局条件下勾画，系统性夸大模型区分度 \\
+ & 适用性 & 不清楚 & 仅凭单一软件与单人勾画提取 1280 个特征，未说明不同 CT 机型与不同医师勾画下的稳健性 \\
+\midrule
+\multirow{3}{*}{\parbox{1.80cm}{域 3：\\结局}} & 开发质量 & 低担忧 & 3.1（Y）、3.2（Y）、3.3（PY）、3.4（Y）：手术组织病理为恶性诊断金标准，全员统一且在常规病理流程下独立判定 \\
+ & 评价偏倚 & 低偏倚 & 理由同开发部分 \\
+ & 适用性 & 低担忧 & 结局定义与门诊识别浸润性肺腺癌的目标一致 \\
+\midrule
+\multirow{2}{*}{\parbox{1.80cm}{域 4：\\分析}} & 开发质量 & \textbf{高担忧} & 4.1（N）：1286 个候选变量仅有 98 例训练恶性事件，事件数远低于高维树模型样本量要求；4.3（N）：直接剔除 14.1\%（45/320）缺失病例做完整病例分析；4.4（N）：$1:1$ 的病例对照抽样等同于人为平衡患病率，却未按 18\% 的门诊患病率再校准；4.5（PN）：单变量 $P < 0.01$ 筛选诱发严重过拟合与筛选偏倚 \\
+ & 评价偏倚 & \textbf{高偏倚} & 4.2（N）：测试集仅 42 例事件与 40 例非事件，精度极低；4.3（N）：同开发缺失剔除；4.4（N）：在人为 $1:1$ 样本上直接评价；\textbf{4.5（N）}：全集 275 例上先做标准化与单变量 $t$ 检验筛选再拆分，构成严重\textbf{数据泄漏}，是测试 AUC 虚高达 0.91 的直接原因；4.7（N）：仅报 AUC 与准确率，遗漏置信区间、校准与决策曲线净获益 \\
+\midrule
+\textbf{总体判定} & 开发 / 评价 & \textbf{质量高担忧 / 高偏倚风险 / 适用性高担忧} & 开发与评价各有三个域评为“高”，且分析域存在数据泄漏与严重样本量不足，所报道的 AUC = 0.91 高度不可信，讨论中“可直接用于临床筛查”的结论属于典型的粉饰（spin） \\
+\end{longtable}
+}
+\vspace{-4pt}
+{\small\raggedright 注：本表针对 33.9.1 节虚构教学案例，严格按照 Moons 等（2025）表 2 与第 4 步规则评定。\par}
+
+\subsubsection{针对性整改路径}
+
+若要将该虚构研究改造为低质量担忧、低偏倚风险的合格研究，应围绕上述缺陷实施五项根本整改：第一，改用连续入组的门诊肺结节前瞻性或回顾性队列（涵盖手术确诊与长期 CT 随访证实良性的全部病例），若只能从手术库取材则明确将预期用途限缩为“拟手术患者的术前风险分层”；第二，实行严格盲法 ROI 勾画，由至少两名不知晓病理结果的放射科医师独立勾画并报告特征组内相关系数（ICC），剔除分割不稳定特征；第三，使用包含结局变量的多重插补替代直接剔除 45 例缺失患者；第四，消除数据泄漏，将标准化、多重插补、特征筛选/降维与超参数调优全部嵌套在重复交叉验证或自助法重抽样内部，并先按临床知识与相关性聚类大幅压缩候选特征维数、采用惩罚回归或低复杂度基线模型与随机森林公平比较；第五，在保持原始门诊患病率的前提下，全面报告区分度（附 95\% CI）、校准曲线、校准斜率与整体校准以及决策曲线分析净获益，并计划开展独立外部中心验证。
+
+\begin{supnote}[透明报告为何不能消除偏倚]
+本节虚构案例揭示了报告规范与偏倚风险评价之间最容易被混淆的辩证关系：\textbf{透明报告只能暴露研究缺陷，不能消除偏倚}。如果上述研究的作者隐瞒了“全集先做单变量筛选再拆分”和“勾画者知晓病理结果”两项事实，论文看似没有明显缺陷，审稿人只能在 PROBAST+AI 中打上若干“信息不足（NI）”并给出“不清楚”的模糊结论，高估的 AUC = 0.91 可能不被察觉，进而误导后续临床应用。恰恰因为作者严格遵循了 TRIPOD+AI 的如实披露原则，隐藏在漂亮指标背后的病例选择失真、未设盲测量与数据泄漏才得以被发现。反过来，只有在研究启动前就把 PROBAST+AI 的信号问题当作设计底线，才能在“写清楚”的同时真正做到“做得对”。
+\end{supnote}
+
+\subsection{小结}
+
+\begin{itemize}
+  \item \textbf{工具分工明确}：TRIPOD+AI 等报告规范要求“写清楚”，保障透明度与可重复性，不能用作质量打分表；PROBAST+AI 等偏倚风险工具评判“做得对”与“用得上”，聚焦模型构建质量、性能估计系统误差及临床适用性。
+  \item \textbf{TRIPOD+AI 全面取代 TRIPOD 2015}：27 个主条目（52 个子条目）及内置 13 条摘要清单统一覆盖回归与机器学习模型，用“评价（E）”替代“验证（V）”，将公平性嵌入 12 个条目，单设开放科学（18a--18f）与患者及公众参与（19），并区分分析代码（18f）与预测实现载体（22）。
+  \item \textbf{报告缺口集中于可重复性相关的核心条目}：已发表回归与机器学习模型的中位 TRIPOD 报告率分别仅 44\% 与 38.7\%，完整模型设定、性能完整报告（尤其是校准）与实质数据/代码共享普遍薄弱，且无外部验证即作临床推荐的粉饰现象突出。
+  \item \textbf{PROBAST+AI 确立双轨概念框架}：模型开发（16 题）评估\textbf{方法学质量}，模型评价（18 题，区分表观、内部与外部验证）评估\textbf{偏倚风险}，前三域另评适用性；信号问题答“否”仅作警示而不机械连坐高风险，总体判定严禁相加成质量总分。
+  \item \textbf{分析域主导高偏倚风险}：超过八成的已发表机器学习模型开发处于高偏倚风险，症结集中于样本事件数不足、缺失数据处理不当、类别不平衡重采样破坏校准（式~(33.1)）、数据泄漏与省略校准评价。
+  \item \textbf{特殊场景须匹配专项规范}：多中心与 IPD-MA 聚集数据（不含个体内重复测量）配合 TRIPOD-Cluster；生成式大语言模型配合模块化活体指南 TRIPOD-LLM；研究方案预注册参考 TRIPOD-P；影像组学研究可联用 CLEAR、METRICS 与 CLAIM 2024。
+  \item \textbf{全流程前置应用}：最佳科研习惯是在方案设计阶段用 PROBAST+AI 与 TRIPOD-P 堵住偏倚与数据泄漏漏洞，在完稿投稿阶段用 TRIPOD+AI 实现全流程透明报告。
+\end{itemize}
+
+\begin{selftest}
+\begin{enumerate}
+  \item 某临床筛查人群中目标疾病的真实患病率为 $\pi_1 = 0.04$。研究者开发二分类预测模型时，对非病例实施随机欠采样构造了 $1:1$ 平衡训练集（$\pi_{\mathrm{bal}} = 0.50$），拟合得到的未校准模型对一名新患者输出预测概率 $p_{\mathrm{bal}} = 0.40$。请利用式~(33.1) 计算该患者经先验比值再校准后的真实风险估计 $p_{\mathrm{adj}}$；并结合 TRIPOD+AI 条目 13 与 PROBAST+AI 信号问题 4.4，说明为何即使采用 SMOTE 过采样，评价时也必须在未经不平衡矫正的测试集上进行。
+  \item 某同学认为：“我的论文严格逐条对照 TRIPOD+AI 写完了 27 条并附上了核对表，因此在 PROBAST+AI 中肯定能得到低偏倚风险；另外，只要某道信号问题回答了‘否’，整个域就必须直接判为高风险。”请指出这两句理解各自错在哪里，并说明 PROBAST+AI 将模型开发评为“方法学质量”、将模型评价评为“偏倚风险”的方法学理由。
+  \item 假设你正在筹备两项研究：（a）基于 18 家医院电子健康记录开发急诊脓毒症 28 天死亡率模型，并拟考察各医院间校准异质性；（b）使用闭源商业大语言模型从出院小结中自动生成患者可读的随访摘要并评价其临床安全性。请分别为两项研究选定最匹配的报告规范与质量/偏倚工具，并各列出 3 项最容易触发高偏倚或不可重复的关键注意事项。
+\end{enumerate}
+\end{selftest}
+
+\subsection*{参考文献}
+\begin{comprefs}
+  \item Andaur Navarro CL, Damen JAA, Takada T, et al. Risk of bias in studies on prediction models developed using supervised machine learning techniques: systematic review. \emph{BMJ}. 2021;375:n2281. doi:\nolinkurl{10.1136/bmj.n2281}
+  \item Andaur Navarro CL, Damen JAA, Takada T, et al. Completeness of reporting of clinical prediction models developed using supervised machine learning: a systematic review. \emph{BMC Medical Research Methodology}. 2022;22:12. doi:\nolinkurl{10.1186/s12874-021-01469-6}
+  \item Andaur Navarro CL, Damen JAA, Takada T, et al. Systematic review finds ``spin'' practices and poor reporting standards in studies on machine learning-based prediction models. \emph{Journal of Clinical Epidemiology}. 2023;158:99--110. doi:\nolinkurl{10.1016/j.jclinepi.2023.03.024}
+  \item Collins GS, Reitsma JB, Altman DG, Moons KGM. Transparent reporting of a multivariable prediction model for individual prognosis or diagnosis (TRIPOD): the TRIPOD statement. \emph{BMJ}. 2015;350:g7594. doi:\nolinkurl{10.1136/bmj.g7594}
+  \item Collins GS, Moons KGM, Dhiman P, et al. TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods. \emph{BMJ}. 2024a;385:e078378. doi:\nolinkurl{10.1136/bmj-2023-078378}
+  \item Collins GS, Whittle R, Bullock GS, et al. Open science practices need substantial improvement in prognostic model studies in oncology using machine learning. \emph{Journal of Clinical Epidemiology}. 2024b;165:111199. doi:\nolinkurl{10.1016/j.jclinepi.2023.10.015}
+  \item Debray TPA, Collins GS, Riley RD, et al. Transparent reporting of multivariable prediction models developed or validated using clustered data: TRIPOD-Cluster checklist. \emph{BMJ}. 2023;380:e071018. doi:\nolinkurl{10.1136/bmj-2022-071018}
+  \item Dhiman P, Ma J, Andaur Navarro CL, et al. Risk of bias of prognostic models developed using machine learning: a systematic review in oncology. \emph{Diagnostic and Prognostic Research}. 2022;6:13. doi:\nolinkurl{10.1186/s41512-022-00126-w}
+  \item Dhiman P, Whittle R, Van Calster B, et al. The TRIPOD-P reporting guideline for improving the integrity and transparency of predictive analytics in healthcare through study protocols. \emph{Nature Machine Intelligence}. 2023;5:816--817. doi:\nolinkurl{10.1038/s42256-023-00705-6}
+  \item Finlayson SG, Beam AL, van Smeden M. Machine learning and statistics in clinical research articles---moving past the false dichotomy. \emph{JAMA Pediatrics}. 2023;177(5):448--450. doi:\nolinkurl{10.1001/jamapediatrics.2023.0034}
+  \item Gallifant J, Afshar M, Ameen S, et al. The TRIPOD-LLM reporting guideline for studies using large language models. \emph{Nature Medicine}. 2025;31:60--69. doi:\nolinkurl{10.1038/s41591-024-03425-5}
+  \item Heus P, Damen JAAG, Pajouheshnia R, et al. Poor reporting of multivariable prediction model studies: towards a targeted implementation strategy of the TRIPOD statement. \emph{BMC Medicine}. 2018;16:120. doi:\nolinkurl{10.1186/s12916-018-1099-2}
+  \item Heus P, Reitsma JB, Collins GS, et al. Transparent reporting of multivariable prediction models in journal and conference abstracts: TRIPOD for Abstracts. \emph{Annals of Internal Medicine}. 2020;173(1):42--47. doi:\nolinkurl{10.7326/M20-0193}
+  \item Kaul T, Damen JAA, Wynants L, et al. Assessing the quality of prediction models in health care using the Prediction model Risk Of Bias ASsessment Tool (PROBAST): an evaluation of its use and practical application. \emph{Journal of Clinical Epidemiology}. 2025;181:111732. doi:\nolinkurl{10.1016/j.jclinepi.2025.111732}
+  \item Kocak B, Baessler B, Bakas S, et al. CheckList for EvaluAtion of Radiomics research (CLEAR): a step-by-step reporting guideline for authors and reviewers endorsed by ESR and EuSoMII. \emph{Insights into Imaging}. 2023;14:75. doi:\nolinkurl{10.1186/s13244-023-01415-8}
+  \item Kocak B, Akinci D'Antonoli T, Mercaldo N, et al. METhodological RadiomICs Score (METRICS): a quality scoring tool for radiomics research endorsed by EuSoMII. \emph{Insights into Imaging}. 2024;15:8. doi:\nolinkurl{10.1186/s13244-023-01572-w}
+  \item Liu X, Cruz Rivera S, Moher D, Calvert MJ, Denniston AK, SPIRIT-AI and CONSORT-AI Working Group. Reporting guidelines for clinical trial reports for interventions involving artificial intelligence: the CONSORT-AI Extension. \emph{BMJ}. 2020;370:m3164. doi:\nolinkurl{10.1136/bmj.m3164}
+  \item Moons KGM, de Groot JAH, Bouwmeester W, et al. Critical appraisal and data extraction for systematic reviews of prediction modelling studies: the CHARMS checklist. \emph{PLoS Medicine}. 2014;11(10):e1001744. doi:\nolinkurl{10.1371/journal.pmed.1001744}
+  \item Moons KGM, Altman DG, Reitsma JB, et al. Transparent reporting of a multivariable prediction model for individual prognosis or diagnosis (TRIPOD): explanation and elaboration. \emph{Annals of Internal Medicine}. 2015;162(1):W1--W73. doi:\nolinkurl{10.7326/M14-0698}
+  \item Moons KGM, Wolff RF, Riley RD, et al. PROBAST: a tool to assess risk of bias and applicability of prediction model studies: explanation and elaboration. \emph{Annals of Internal Medicine}. 2019;170(1):W1--W33. doi:\nolinkurl{10.7326/M18-1377}
+  \item Moons KGM, Damen JAA, Kaul T, et al. PROBAST+AI: an updated quality, risk of bias, and applicability assessment tool for prediction models using regression or artificial intelligence methods. \emph{BMJ}. 2025;388:e082505. doi:\nolinkurl{10.1136/bmj-2024-082505}
+  \item Cruz Rivera S, Liu X, Chan AW, Denniston AK, Calvert MJ, SPIRIT-AI and CONSORT-AI Working Group. Guidelines for clinical trial protocols for interventions involving artificial intelligence: the SPIRIT-AI Extension. \emph{BMJ}. 2020;370:m3210. doi:\nolinkurl{10.1136/bmj.m3210}
+  \item Snell KIE, Levis B, Damen JAA, et al. Transparent reporting of multivariable prediction models for individual prognosis or diagnosis: checklist for systematic reviews and meta-analyses (TRIPOD-SRMA). \emph{BMJ}. 2023;381:e073538. doi:\nolinkurl{10.1136/bmj-2022-073538}
+  \item Sounderajah V, Guni A, Liu X, et al. The STARD-AI reporting guideline for diagnostic accuracy studies using artificial intelligence. \emph{Nature Medicine}. 2025;31:3283--3289. doi:\nolinkurl{10.1038/s41591-025-03953-8}
+  \item Steyerberg EW. \emph{Clinical Prediction Models: A Practical Approach to Development, Validation, and Updating}. 2nd ed. Cham: Springer; 2019. doi:\nolinkurl{10.1007/978-3-030-16399-0}
+  \item Tejani AS, Klontzas ME, Gatti AA, et al. Checklist for Artificial Intelligence in Medical Imaging (CLAIM): 2024 update. \emph{Radiology: Artificial Intelligence}. 2024;6(4):e240300. doi:\nolinkurl{10.1148/ryai.240300}
+  \item Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW. Calibration: the Achilles heel of predictive analytics. \emph{BMC Medicine}. 2019;17:230. doi:\nolinkurl{10.1186/s12916-019-1466-7}
+  \item Van Calster B, Steyerberg EW, Wynants L, van Smeden M. There is no such thing as a validated prediction model. \emph{BMC Medicine}. 2023;21:70. doi:\nolinkurl{10.1186/s12916-023-02779-w}
+  \item van den Goorbergh R, van Smeden M, Timmerman D, Van Calster B. The harm of class imbalance corrections for risk prediction models: illustration and simulation using logistic regression. \emph{Journal of the American Medical Informatics Association}. 2022;29(9):1525--1534. doi:\nolinkurl{10.1093/jamia/ocac093}
+  \item van der Ploeg T, Austin PC, Steyerberg EW. Modern modelling techniques are data hungry: a simulation study for predicting dichotomous endpoints. \emph{BMC Medical Research Methodology}. 2014;14:137. doi:\nolinkurl{10.1186/1471-2288-14-137}
+  \item Vasey B, Nagendran M, Campbell B, et al. Reporting guideline for the early stage clinical evaluation of decision support systems driven by artificial intelligence: DECIDE-AI. \emph{BMJ}. 2022;377:e070904. doi:\nolinkurl{10.1136/bmj-2022-070904}
+  \item White N, Parsons R, Collins G, Barnett A. Evidence of questionable research practices in clinical prediction models. \emph{BMC Medicine}. 2023;21:339. doi:\nolinkurl{10.1186/s12916-023-03048-6}
+  \item Wolff RF, Moons KGM, Riley RD, et al. PROBAST: a tool to assess the risk of bias and applicability of prediction model studies. \emph{Annals of Internal Medicine}. 2019;170(1):51--58. doi:\nolinkurl{10.7326/M18-1376}
+\end{comprefs}

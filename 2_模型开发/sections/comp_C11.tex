@@ -1,0 +1,376 @@
+\compstart{Heinze 等 2018}{变量选择：面向应用统计学家的综述与建议}{Variable selection -- A review and recommendations for the practicing statistician}
+
+\begin{supnote}[导读]
+第 11 章指出了逐步选择用于预测时的种种问题。实际建模中，常要面对 10--30 个候选变量，既要解释效应，又希望模型简约，此时是否选择、怎样选择、选择之后如何检查，本文给出了按样本量分层的建议和一套稳定性诊断指标。文末摘译 STRATOS 倡议第 2 专题组（Sauerbrei 等，2020）对变量选择与函数形式选择未决问题的总结。
+\begin{itemize}
+  \item \textbf{对应主线}：2.1--2.3 节对应 11.1、11.2 节和 11.7.4 节；2.4 节对应 11.4 节（选择不稳定性与系数偏倚）和 11.6 节（单变量预选）；收缩的内容衔接第 13 章。Sauerbrei 等（2020）延伸到第 12 章。
+  \item \textbf{记号与术语}：本文把候选预测因子称为“自变量”，把包含全部候选变量的模型称为“全局模型”，相当于 11.1 节的“全模型”；第 14、21 章的“全局模型”是另一个含义。$\alpha_B$、$\alpha_F$ 分别是向后剔除和向前选择的显著性水平。本文兼顾描述、解释与预测，不只面向预测。
+  \item \textbf{阅读顺序}：先看 3.1 节与原文表 3 的分层建议，再回看 2.2 节对“估计值变化”准则和背景知识的讨论，最后用 3.3 节的体脂实例理解入选频率、RMSD 比和条件相对偏倚。
+\end{itemize}
+\end{supnote}
+
+\compsub{1}{引言}
+
+统计模型将结局变量与一个或多个自变量（independent variables，IV）相联系，定量刻画二者的关联强度。生命科学中的多数机制涉及多因素协同，因而经验数据与多变量分析是认识这类机制的重要工具。与古典科学寻求唯一简洁自然律不同，现代生命科学普遍认为经验数据中并不存在单一的“真实模型”（Box \& Draper，1987；Breiman，2001a；Burnham \& Anderson，2002；Steyerberg，2009）。据此，统计模型可视为从经验数据导出的简洁数学规则，用以描述结局与解释变量间的关联（Dunkler 等，2014）。实用的统计模型应兼具预测效度、可解释性、变量采集可行性（以免迅速被临床遗忘，见 Wyatt \& Altman，1995）以及对假定轻至中度偏离的稳健性。
+
+在数据驱动的变量选择中，人们常援引“奥卡姆剃刀”原则为简化模型辩护。然而，追求更简模型的过程反而使分析更趋复杂，因为变量选择会引入系数与 $P$ 值偏倚、置信水平失效、模型不稳定性、多个同等合理的竞争模型以及选择后推断等难题。不同领域的统计专著对变量选择的态度分歧甚大（Burnham \& Anderson，2002；Royston \& Sauerbrei，2008；Steyerberg，2009；Harrell，2015），而机器学习又常将特征选择视为常规，因此生命科学实证研究亟需实用指引。
+
+本文聚焦以自变量线性组合为核心、且回归系数 $\beta$ 或其简单变换（如 $\exp(\beta)$）具明确解释意义的回归模型，不限结局类型（连续、二分类、计数或事件发生时间）。全文面向与生命科学研究者协作处理观察性数据的应用统计学家，依次梳理变量选择的统计学前提、常用准则与算法、后果与对策，提出面向统计学家与软件开发者的实用建议，并以体脂研究示范完整流程。
+
+\compsub{2}{变量选择工具箱}
+
+\compsub{2.1}{统计学前提}
+
+\paragraph{2.1.1\quad 模型的主要目的}
+Shmueli（2010）区分了统计模型的三类目的：\term{预测模型}{predictive model}（或预后模型）力求由预测因子准确预测结局；病因学研究中的\term{解释性模型}{explanatory model}通过校正后的效应估计阐释自变量差异导致的结局差异；\term{描述性模型}{descriptive model}则刻画因变量与自变量之间的关联，常兼含前两者特征。
+
+建模目的决定变量选择策略。按 Hastie、Tibshirani 与 Friedman（2009，第 223 页）的误差分解：
+\[
+  \text{期望预测误差} = \text{不可约误差} + \text{偏倚}^{2} + \text{方差}.
+\]
+预测建模关注期望预测误差最小化，解释性建模首要追求回归系数偏倚最小化，描述性模型同样重视回归系数但不作形式化因果推断。本文主要讨论生命科学中最常见的描述性模型，同时兼顾系数可解释性与预测准确度。
+
+\paragraph{2.1.2\quad 线性预测子模型与回归系数的解释}
+生命科学最常用的三类模型为线性模型、logistic 模型和半参数 Cox 比例风险回归模型（Cox，1972）：连续结局 $Y$ 的线性模型为
+\[
+  Y = \beta_{0} + \beta_{1} X_{1} + \dots + \beta_{k} X_{k} + \varepsilon, \qquad \varepsilon \sim N(0, \sigma^{2});
+\]
+二分类结局 $Y$ 的 logistic 模型为
+\[
+  \Pr(Y = 1) = \mathrm{expit}(\beta_{0} + \beta_{1} X_{1} + \dots + \beta_{k} X_{k}), \qquad \mathrm{expit}(z) = \frac{\exp(z)}{1 + \exp(z)};
+\]
+事件发生时间数据的 Cox 比例风险回归模型为
+\[
+  h(X, t) = h_{0}(t)\exp(\beta_{1} X_{1} + \dots + \beta_{k} X_{k}),
+\]
+其中 $h(x, t)$ 为协变量行向量取 $x$ 的个体在时间 $t$ 的危险率，$h_{0}(t)$ 为未指定的基线危险率。自变量 $X_{1}, \dots, X_{k}$ 在解释性模型中称解释变量，在预测模型中称预测因子。三类模型均假定\emph{线性}与\emph{可加性}；本文暂不讨论样条、分数多项式等非线性扩展及交互项，下文统称“线性预测子模型”。
+
+线性预测子模型中，回归系数 $\beta_{j}$ 表示\emph{在其余自变量 $X_{1}, \dots, X_{j-1}, X_{j+1}, \dots, X_{k}$ 保持不变时，$X_{j}$ 每增加一个单位对应的结局（或对数比值、对数危险率）预期变化}，即条件效应。由于现实中极少存在唯一正确设定的真实模型，一旦自变量彼此相关，增删变量就会改变 $\beta_{j}$ 的含义（在 logistic 与 Cox 模型中，即使变量互不相关也可能发生，见 Robinson \& Jewell，1991）。
+
+以第 3.3 节的体脂研究为例，用高度相关的体重（kg）、身高（cm）与腹围（cm）拟合四个候选线性模型（原文表 1）：仅含体重时，体重系数为 $0.420$（$\mathrm{SE} = 0.034$，校正 $R^{2} = 0.381$）；加入身高后，体重系数变为 $0.582$（$\mathrm{SE} = 0.034$），身高为 $-0.586$（$\mathrm{SE} = 0.062$，校正 $R^{2} = 0.543$）；仅含体重与腹围时，体重系数逆转为 $-0.292$（$\mathrm{SE} = 0.047$），腹围为 $0.979$（$\mathrm{SE} = 0.056$，校正 $R^{2} = 0.722$）；三者同入时，系数依次为 $-0.215$（$\mathrm{SE} = 0.068$）、$-0.096$（$\mathrm{SE} = 0.062$）与 $0.910$（$\mathrm{SE} = 0.071$，校正 $R^{2} = 0.723$）。在不同校正变量下，体重系数不仅幅度剧变，连方向也反转，身高是否有预测作用亦取决于是否校正腹围。因此，\emph{在自变量相关的线性预测子模型中，任何变量选择都会改变效应的解释}。
+
+\paragraph{2.1.3\quad 每变量事件数}
+样本量（Cox 模型中为事件数，logistic 回归中为较少结局例数）与自变量个数之比称“每变量事件数”（EPV），用于衡量数据信息量与待估参数个数的平衡。文献中常援引 $\mathrm{EPV} > 10$（Harrell 等，1984）或更严格的 1:15 法则（Harrell，2015，第 72 页）。单一比值虽难免简化——效应强弱与相关结构同样影响估计精度（Courvoisier 等，2011）——但仍可粗略界定数据集可承载的最大模型规模。若模型考察非线性变换或交互项，其额外自由度（DF）须计入分母；实施变量选择时，分母应计入\emph{全部候选自变量}及其考察过的变换，而非仅计入最终入选变量（Heinze \& Dunkler，2017）。
+
+\compsub{2.2}{变量选择准则}
+
+\paragraph{2.2.1\quad 显著性准则}
+假设检验是最常见的选择准则。比较嵌套模型 $M_{1}: \beta_{0} + \beta_{1} X_{1} + \beta_{2} X_{2}$ 与 $M_{2}: \gamma_{0} + \gamma_{1} X_{1}$，原假设 $\beta_{2} = 0$ 蕴含 $\beta_{0} = \gamma_{0}$ 且 $\beta_{1} = \gamma_{1}$。似然比检验通过比较两模型的对数似然检验该假设，对多余参数的控制最优（在 $M_{1}$ 与 $M_{2}$ 中分别极大化似然），同时检验多个系数时尤为首选。因 logistic 与 Cox 模型需迭代拟合，实践中常以得分检验（仅拟合 $M_{2}$，在 $\beta_{2} = 0$ 处求对数似然导数，适合向前筛查）或 Wald 检验（从 $M_{1}$ 出发比较 $\hat{\beta}_{2}/\mathrm{SE}$ 与 $t$ 分布（线性模型）或标准正态分布（logistic 或 Cox 模型），适合向后剔除）近似。
+
+反复检验嵌套模型构成向前选择（FS，从零模型出发，阈值 $\alpha_{F}$）与向后剔除（BE，从全部候选变量出发，阈值 $\alpha_{B}$）；二者交替穿插即为向前或向后逐步选择。多数统计学家推荐 BE 优于 FS，存在共线性时尤甚（Mantel，1970），但高维等复杂情形下 FS 仍可行。
+
+模型间检验仅在待比较模型预先设定且数量有限时有效；而变量选择每步比较的模型皆由前期增删产生，导致最终模型系数 $P$ 值存在双重缺陷：未校正的多重检验系统性压低 $P$ 值，且该 $P$ 值仅反映变量在当前特定校正集下的条件贡献，而非其本身是否重要。
+
+\paragraph{2.2.2\quad 信息准则}
+信息准则着眼于在一组合理模型中选优，以复杂度惩罚抵消增加变量带来的表观似然提升。Akaike（1973）以 $\log L(x_{\mathrm{train}} \mid \hat{\beta}_{\mathrm{train}}) - k$ 近似交叉验证对数似然的期望 $\E_{\mathrm{test}}\E_{\mathrm{train}}[\log L(x_{\mathrm{test}} \mid \hat{\beta}_{\mathrm{train}})]$，等价导出“越小越优”的赤池信息准则（AIC）：
+\[
+  \mathrm{AIC} = -2\log L(x_{\mathrm{train}} \mid \hat{\beta}_{\mathrm{train}}) + 2k.
+\]
+AIC 既可比较非嵌套模型，也常用于遍历 $2^{k}$ 个组合的“最优子集选择”。对 $R$ 个竞争模型，记 $\Delta_{i} = \mathrm{AIC}_{i} - \mathrm{AIC}_{\min}$。按 Burnham 与 Anderson（2002，第 70 页），$\Delta_{i} \le 2$ 表示充分经验支持，$4 \le \Delta_{i} \le 7$ 支持显著减弱，$\Delta_{i} > 10$ 基本无支持。\term{Akaike 权重}{Akaike weights}定义为
+\[
+  w_{i} = \exp\Bigl(-\frac{1}{2}\Delta_{i}\Bigr) \Big/ \sum_{r=1}^{R} \exp\Bigl(-\frac{1}{2}\Delta_{r}\Bigr),
+\]
+在假定最优模型落在这 $R$ 个模型之中的前提下，刻画 $M_{i}$ 为 Kullback--Leibler 信息意义下最优模型的概率。
+
+对于相差 $\mathrm{DF}$ 个自由度的嵌套模型，AIC 优化等价于显著性水平
+\[
+  \alpha_{\mathrm{AIC}}(\mathrm{DF}) = 1 - F_{\chi^{2},\,\mathrm{DF}}(2 \cdot \mathrm{DF})
+\]
+的似然比检验（$F_{\chi^{2},\,\mathrm{DF}}$ 为 $\chi^{2}_{\mathrm{DF}}$ 分布函数），$\mathrm{DF} = 1$ 时对应 $0.157$；随样本量增大，AIC 纳入的无关变量增多，契合“不存在单一真实模型”的观点。贝叶斯信息准则（BIC，Schwarz，1978）则假定候选模型空间包含真实模型，可逐点收敛于真模型：
+\[
+  \mathrm{BIC} = -2\log L + \log(n) \cdot k, \qquad \alpha_{\mathrm{BIC}}(\mathrm{DF}, n) = 1 - F_{\chi^{2},\,\mathrm{DF}}\bigl(\log(n) \cdot \mathrm{DF}\bigr),
+\]
+其中 $n$ 为样本量（或事件数／较少结局例数）。例如 $\alpha_{\mathrm{BIC}}(\mathrm{DF} = 1, n = 100) = 0.032$；在常规样本量下 BIC 惩罚强于 AIC，选出的模型更小。
+
+\paragraph{2.2.3\quad 惩罚似然}
+最小绝对收缩和选择算子（lasso）在对数似然中扣除回归系数绝对值之和的 $\lambda$ 倍，可将部分系数精确压为零（Tibshirani，1996）。借助 SAS \code{PROC GLMSELECT} 或 R 包 \code{glmnet}（Friedman、Hastie \& Tibshirani，2010；SAS Institute Inc.，2016），可对线性、logistic 与 Cox 模型拟合 lasso，并以交叉验证或信息准则确定调节参数 $\lambda$。
+
+在低维问题（$k < n$）中，lasso 刻意引入向零偏倚以换取更低的均方误差（MSE），但这一偏倚妨碍系数在解释性或描述性模型中的直接解读，百分位数自助法（bootstrap）置信区间亦达不到名义覆盖率。Taylor 与 Tibshirani（2015）虽提出了 lasso 选择后推断方案，但实证检验尚不充分；由于有效推断须同时估计偏倚与方差，而估计偏倚又须参照无偏估计量，选择后置信区间甚至可能宽于纳入全部自变量的极大似然区间。此外，lasso 依赖协变量尺度：软件通常自动将变量标准化为单位方差后再还原系数，但在偏度各异的连续变量与平衡度悬殊的二分类变量并存时，这种统一标准化未必最优（Porzelius、Schumacher \& Binder，2010）。
+
+\paragraph{2.2.4\quad 估计值变化准则}
+流行病学解释性模型常以估计值变化准则筛选校正变量（Mickey \& Greenland，1989；Maldonado \& Greenland，1993；Bursac 等，2008；Vansteelandt、Bekaert \& Claeskens，2012；Lee，2014）。沿用 2.2.1 节的 $M_{1}$ 与 $M_{2}$，剔除“主动”变量 $X_{2}$ 使“被动”变量 $X_{1}$ 系数发生的改变记为 $\delta_{X_{1}}^{(-X_{2})} = \gamma_{1} - \beta_{1}$，相对变化为 $\delta_{X_{1}}^{(-X_{2})} / \beta_{1} \times 100\%$。Hosmer、Lemeshow 等（2011，2013）将其融入\term{目的性选择}{purposeful selection}算法。
+
+Dunkler 等（2014）给出其近似式
+\[
+  \hat{\delta}_{X_{1}}^{(-X_{2})} = -\hat{\beta}_{2}\,\hat{\sigma}_{12} / \hat{\sigma}_{2}^{2},
+\]
+其中 $\hat{\sigma}_{2}^{2}$ 为 $\hat{\beta}_{2}$ 的方差，$\hat{\sigma}_{12}$ 为 $\hat{\beta}_{1}$ 与 $\hat{\beta}_{2}$ 的协方差。这说明剔除“显著”自变量将导致“显著”的估计值变化，剔除“非显著”变量则仅引起“非显著”变化。作者将该准则标准化，使线性、logistic 与 Cox 模型均可与同一阈值 $\tau$ 比较，并与 BE 结合形成\term{增强向后剔除}{augmented backward elimination，ABE}。模拟显示，ABE 较 BE 保留更多变量、系数偏倚更小，系数 MSE 介于 BE 与全变量模型之间，适合混杂因素筛选，但应用经验仍有限。
+
+\paragraph{2.2.5\quad 背景知识}
+背景知识至少在两个阶段发挥核心作用，需首席研究者与统计学家紧密协作：先由首席研究者在\emph{不查看}当前数据中变量与结局关联的前提下，结合可得性与 EPV 拟定候选清单；再由双方逐一核查各变量的测量时序、成本、质量及最终用户可得性，精简工作集并拟合\term{全局模型}{global model}。
+
+梳理假设因果关系时，绘制有向无环图（DAG，Greenland、Pearl \& Robins，1999）十分有益：在解释性建模中可据此识别混杂因素、中介变量与对撞节点（Andersen \& Skovgaard，2010；Evans 等，2012），做到校正混杂因素而避开中介变量与对撞节点（以免消除真实效应或诱发虚假关联）；在预测建模中则可辨识冗余变量。先验因果知识不足时，可采用\term{析取原因准则}{disjunctive cause criterion}等稳健判据（VanderWeele \& Shpitser，2011）。
+
+即便已知混杂集合，若某混杂因素与结局的真实关联极弱，强行校正引发的方差膨胀也可能得不偿失。作者以简单模拟（50 份模拟集，$N = 50$，两个相关系数 $\rho = 0.5$ 的标准正态变量，以 $P = 0.157$ 检验 $\beta_{2} = 0$）表明，同一显著性选择准则究竟改善还是损害主效应估计，取决于潜在混杂强弱。据此得出两条结论：(i) 应利用关于混杂强度的背景知识决定是否选择变量；(ii) 不存在普适的显著性选择阈值。
+
+\compsub{2.3}{变量选择算法}
+
+原文表 2 概括了面向解释性或描述性模型的八种常见变量选择算法。各算法均含调节参数，可预先指定，也可借交叉验证或 AIC 优化估计。Stone（1977）证明，交叉验证\footnote{译注：原文作 10 折交叉验证；Stone（1977）证明的是留一交叉验证。}与 AIC 选择渐近等价，而单自由度嵌套模型的 AIC 比较等价于 $\alpha = 0.157$ 的似然比检验。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 2}\quad 常见变量选择算法概览}
+{\small
+\begin{tabular}{p{2.9cm}p{6.8cm}p{4.5cm}}
+\toprule
+算法 & 做法说明 & 停止规则 \\
+\midrule
+向后剔除（BE） & 从全局模型出发；反复剔除最不显著的自变量（IV）并重新估计模型；直至无不显著自变量为止。 & 多变量模型中所有（Wald）$P$ 值 $< \alpha_{B}$ \\
+向前选择（FS） & 从最显著的单变量模型出发；反复评估当前未入模各 IV 的附加贡献，纳入最显著者并重新估计模型；直至无显著 IV 可纳入为止。 & 当前未入模变量的（得分）$P$ 值均 $> \alpha_{F}$ \\
+向前逐步选择 & 从零模型出发；执行一步 FS，每纳入一个 IV 后即执行一步 BE，后续 FS 步骤中重新考察此前被剔除的 IV；直至无 IV 可增删为止。 & 模型内变量 $P$ 值均 $< \alpha_{B}$，模型外变量 $P$ 值均 $> \alpha_{F}$ \\
+向后逐步选择 & 逐步策略（同上），但从全局模型出发，在 BE 与 FS 步骤间循环直至收敛。 & 模型内变量 $P$ 值均 $< \alpha_{B}$，模型外变量 $P$ 值均 $> \alpha_{F}$ \\
+增强向后剔除（ABE） & 将 BE 与标准化估计值变化准则结合：即便某 IV 的 $P > \alpha_{B}$，若剔除它会导致其他任一变量的标准化估计值变化 $> \tau$，则仍保留。 & 按显著性与估计值变化准则均无变量可再剔除 \\
+最优子集选择 & 估计全部 $2^{k}$ 个可能模型，按信息准则（如 AIC、BIC）选出最优模型。 & 不存在信息准则更优的变量子集 \\
+单变量选择 & 估计全部单变量模型，将所有 $P < \alpha_{U}$ 的 IV 纳入多变量模型。 & —— \\
+lasso & 对残差平方和或对数似然施加等于回归系数绝对值之和的惩罚。 & 通过交叉验证的残差平方和或偏差优化惩罚项相对权重 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\compsub{2.4}{变量选择的后果与可行对策}
+
+\paragraph{2.4.1\quad 变量选择的后果}
+误选或误删自变量对回归系数偏倚与方差的影响错综复杂，方向与幅度依赖变量相关结构，难以事前预判。尽管变量选择常因使入选系数远离零偏倚而受诟病，未入选变量的系数归零实为向零收缩，因而对弱预测因子或噪声变量往往反而降低系数均方根误差（RMSE）。经验表明，当 $\mathrm{EPV} < 10$ 时，lasso 的收缩过于剧烈，虽压低系数 RMSE，却使预测值明显向均值偏倚（尤其在结局分布尾部），预测 RMSE 反而可能增大。
+
+单变量选择在各学科虽广为流行，原则上应当避免（Sun、Shook \& Kay，1996；Heinze \& Dunkler，2017）。在显著性方法中，BE 优于 FS（Mantel，1970）。当 $\mathrm{EPV} < 25$ 时，建议采用 AIC（$\alpha_{B} \approx 0.157$）而不宜更严；仅当 EPV 更大且确信存在可识别的简单真模型时，方可采用 $\alpha_{B} = 0.05$ 或具渐近相合性的 BIC。相比 BE，lasso 通常选入更多变量、低估有效变量效应而赋予部分无效变量非零系数，其收缩在各系数间更均匀，而 BE 对无效变量的收缩远强于有效变量。
+
+\paragraph{2.4.2\quad 模型稳定性}
+\term{模型稳定性}{model stability}衡量所选模型对数据微小扰动的稳健性（Sauerbrei 等，2015），可通过有放回自助重抽样或不放回子抽样加以量化（Sauerbrei \& Schumacher，1992；De Bin 等，2016）。从原始样本抽取 $B$ 份重抽样样本并在每份中重复完整选择流程，可得四类核心量：
+\begin{enumerate}[label=(\roman*)]
+  \item \term{自助法入选频率}{bootstrap inclusion frequency，BIF}，刻画单个自变量入选概率；
+  \item 回归系数的重抽样分布；
+  \item \term{模型选择频率}{model selection frequency}，刻画特定变量组合入选概率；
+  \item \term{成对入选频率}{pairwise inclusion frequency}，识别相关变量对间的竞争或协同关系。
+\end{enumerate}
+
+各类频率随选择阈值（$\alpha_{B}$ 或 $\tau$）的变化可用\term{模型稳定性路径}{model stability path}可视化（Meinshausen \& Bühlmann，2010；Dunkler 等，2014；Sauerbrei 等，2015），重抽样也常有助于导出更简洁的模型（Sauerbrei，1999）。将未入选变量的重抽样系数置零后，各变量的自助中位数可形成不易高估的稀疏模型；第 $2.5$ 与第 $97.5$ 百分位数可作纳入模型不确定性的置信区间，但 BIF 低于 $50\%$ 时会严重低估真实变异性。Augustin、Sauerbrei 与 Schumacher（2005）及 Buchholz、Holländer 与 Sauerbrei（2008）提出两阶段自助法：先按最低 BIF 剔除微弱变量，再对自助回归系数取平均，并以 Buckland、Burnham 与 Augustin（1997）公式合并模型内方差与选择不确定性。将成对入选频率与独立选择期望值比较，低于期望提示“选择竞争”，高于期望则提示结成协同入选的\term{“绳队”}{rope team}，即校正其一会放大另一变量的效应。
+
+\paragraph{2.4.3\quad 收缩与偏倚--方差权衡}
+“收缩”既指预测过于极端、观测结局更近均值的\emph{现象}（无偏估计量亦会出现，见 Harrell，2015，第 75 页），也指预先引入向零偏倚以压缩抽样空间、降低估计方差的\emph{技术}（Greenland，2000；Hastie 等，2009，第 225 页），可通过估计后收缩或惩罚似然（如 lasso）实现。除降低预测 MSE 外，收缩方法亦用于缓解变量选择引起的高估偏倚（Sauerbrei，1999；van Houwelingen \& Sauerbrei，2013；Dunkler 等，2016）。其中，\term{逐参数收缩}{parameterwise shrinkage}经留一重抽样为各系数分别定收缩因子，选择越不稳定的系数收缩越强（Sauerbrei，1999）；Dunkler 等（2016）进一步提出面向语义相关系数（如同一分类变量的哑变量组）的\term{联合收缩因子}{joint shrinkage factor}及近似算法，并在 R 包 \code{shrink} 中实现。
+
+\compsub{3}{面向实践的建议}
+
+\compsub{3.1}{对应用统计学家的建议}
+
+当候选自变量众多而样本量有限（$\mathrm{EPV} \approx 10$ 或更低）时，应用研究常将建模主导权完全交给数据驱动的变量选择算法，这多源于对变量选择能力的误解（Heinze \& Dunkler，2017）。下面分三步提出面向实践的建议。
+
+\paragraph{3.1.1\quad 构建初始工作变量集}
+建模应始于依托背景知识（先前同类研究、专家意见或科学常识）作出的合理变量角色假定，这是计算机程序无法替代的。遵循这一黄金法则，往往可在查看手头数据中变量与结局关联之前拟定初始工作变量集，即“全局模型”（Harrell，2015）。借助草拟 DAG（Andersen \& Skovgaard，2010）或应用析取原因准则（VanderWeele \& Shpitser，2011），常能提前排除冗余变量或校正后效应本身缺乏研究意义的变量。随后，仅凭背景知识区分各变量校正其余变量后的预期关联强度（较强或尚不明确），并计算全局模型的 $\mathrm{EPV}_{\mathrm{global}}$。
+
+\paragraph{3.1.2\quad 决定是否实施变量选择、纳入哪些自变量以及采用何种选择方法}
+建议不对“强”自变量实施变量选择，仅在样本量充足时才对作用不明的变量实施选择，且每次选择均应配套开展稳定性考察。原文表 3 总结了按 $\mathrm{EPV}_{\mathrm{global}}$ 分层的经验建议。这些界值仍受 EPV 自身局限性制约，实际使用时应视数据结构调整：候选自变量间高度相关时应提高门槛，彼此独立时可适当放宽；部分学者甚至要求 $\mathrm{EPV}_{\mathrm{global}} \ge 15$ 方能可靠解释全局模型（Harrell，2015）。
+
+方法上首选从假定无偏的全局模型出发的 BE。默认停止准则取 AIC（$\alpha_{B} = 0.157$），必要时可取更大 $\alpha_{B}$ 以提升稳定性；仅在极大数据集（$\mathrm{EPV}_{\mathrm{global}} > 100$）中才考虑 BIC 或 $\alpha_{B} \le 0.05$。若须确保不遗漏重要预测因子或混杂因素，可选用 ABE 作为 BE 的扩展。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 3}\quad 基于全局每变量事件数（$\mathrm{EPV}_{\mathrm{global}}$）的变量选择、收缩与稳定性考察建议}
+{\small
+\begin{tabular}{p{4.6cm}p{9.6cm}}
+\toprule
+情形 & 建议 \\
+\midrule
+先前研究已知某些 IV 效应较强（如心血管风险研究中的年龄、肿瘤研究中的诊断分期） & 不要对已知强效应 IV 实施变量选择。 \\
+$\mathrm{EPV}_{\mathrm{global}} > 25$ & （对效应大小尚不明确的 IV）实施变量选择时，应配套开展稳定性考察。 \\
+$10 < \mathrm{EPV}_{\mathrm{global}} \le 25$ & 对效应大小尚不明确的 IV 实施变量选择时，应配套采用估计后收缩方法（如 Dunkler 等，2016），或改用惩罚估计（lasso 选择）；无论采取哪种做法，均建议开展稳定性考察。 \\
+$\mathrm{EPV}_{\mathrm{global}} \le 10$ & 不建议实施变量选择；应以收缩因子或惩罚似然（岭回归）估计全局模型。由于系数估计存在偏倚，效应解释可能变得困难。 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{supfig}{是否作变量选择：按每变量事件数分层的建议}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\scriptsize,>={Stealth[length=2mm,width=1.5mm]},
+  bx/.style={draw=black!55,rounded corners=2.5pt,align=center,semithick,inner sep=3.5pt}]
+\node[bx,fill=black!5,text width=6.2cm] (S) at (4.0,7.0) {\textbf{1. 由背景知识拟定候选变量}\\[2pt]先前研究、专家意见、因果图；此时不看结局数据};
+\node[bx,fill=black!5,text width=5.6cm] (K) at (11.3,7.0) {\textbf{已知效应较强的变量}\\[2pt]直接保留，不参加选择};
+\node[bx,fill=black!5,text width=6.2cm] (E) at (4.0,5.55) {\textbf{2. 计算全局模型的 $\mathrm{EPV}$}\\[2pt]事件数 $\div$ 候选变量的参数个数};
+\draw[->] (S) -- (E); \draw[->] (S) -- (K);
+\node[bx,draw={rgb,255:red,213;green,94;blue,0},fill={rgb,255:red,253;green,242;blue,234},text width=4.1cm] (A) at (2.3,3.2) {$\mathrm{EPV}\le 10$\\[3pt]\textbf{不作变量选择}\\估计全局模型，\\用收缩或岭回归\\（系数有偏，慎作解释）};
+\node[bx,draw={rgb,255:red,230;green,159;blue,0},fill={rgb,255:red,254;green,248;blue,232},text width=4.1cm] (B) at (7.3,3.2) {$10<\mathrm{EPV}\le 25$\\[3pt]\textbf{可对作用不明的变量}\\\textbf{作选择，但须收缩}\\选择后收缩，或用 lasso};
+\node[bx,draw={rgb,255:red,0;green,158;blue,115},fill={rgb,255:red,234;green,247;blue,242},text width=4.1cm] (C) at (12.3,3.2) {$\mathrm{EPV}>25$\\[3pt]\textbf{可以作选择}\\从全局模型向后剔除，\\默认用 AIC（$\alpha=0.157$）};
+\draw[->] (E.south) -- ++(0,-0.3) -| (A.north); \draw[->] (E.south) -- ++(0,-0.3) -| (B.north); \draw[->] (E.south) -- ++(0,-0.3) -| (C.north);
+\node[bx,fill=black!3,text width=9.1cm] (D) at (9.8,1.0) {\textbf{3. 凡作选择，都用自助法考察稳定性}\\[2pt]各变量与变量对的入选频率、最终模型的入选频率、RMSD 比、条件相对偏倚};
+\draw[->] (B.south) -- (B.south |- D.north); \draw[->] (C.south) -- (C.south |- D.north);
+\end{tikzpicture}
+\end{center}
+根据原文 3.1 节与原文表 3 绘制。界值是经验性的：候选变量之间高度相关时应更严格。每变量事件数也不能代替正式的样本量计算（第 25 章）；这里用它判断的是“有没有条件让数据来挑选变量”。
+\end{supfig}
+
+\paragraph{3.1.3\quad 开展稳定性考察与敏感性分析}
+凡实施变量选择，均应常规报告第 3.2 节建议的稳定性与模型不确定性指标。SAS \code{PROC GLMSELECT} 已内置多数指标，Stata 与 R 亦可用少量代码实现，但 IBM SPSS Statistics 等软件尚未提供。稳定性考察至少应覆盖选择对系数偏倚与方差的影响以及 BIF，必要时补充模型选择频率与成对入选频率（亦可用对数线性分析深入剖析入选比例，见 Royston \& Sauerbrei，2003）。
+
+变量仅因当前样本系数偏极端而入选时会产生高估偏倚。\term{条件相对偏倚}{relative conditional bias}参照原始数据所估全局模型系数定义，即该变量入选的重抽样系数均值减去全局模型系数后，再除以全局模型系数。为评估方差变化，计算自助系数相对全局模型系数的\term{均方根差}{root mean squared difference，RMSD}，再除以全局模型系数标准误，得“\term{RMSD 比}{RMSD ratio}”，直观反映选择导致的方差膨胀或压缩。此外，应在统计分析方案中预先规定敏感性分析，例如变换第一步关于变量角色与强度的假定，或用稳定性路径检验结果对 $P$ 值阈值的敏感性（Dunkler 等，2014）。
+
+变量选择最棘手的副作用是破坏回归系数的检验与置信区间推断。仅当样本极大（EPV 逾 50 乃至 100）时，条件于所选模型的推断才可凭借渐近识别能力近似有效；EPV 偏低时模型不稳定性引入的不确定性不可忽略，一般意义下的有效选择后推断亦已被证明无法实现（Leeb \& Pötscher，2005）。针对三类典型情形，提出如下务实对策：
+\begin{itemize}
+  \item \textbf{情形一}：须正式检验某自变量效应，但无理论指明应纳入哪一变量子集。\\
+  \textbf{对策}：在全局模型中开展推断。按 3.1.1 节仅凭背景知识构建全局模型、未窥探变量与结局关联时，该模型可给出校正全部候选变量后的有效 $P$ 值；变量选择仅用于将全局模型精简为实用预测模型，不用于效应推断。
+  \item \textbf{情形二}：有强理论支持少数几个竞争模型。\\
+  \textbf{对策}：用 AIC 开展\term{多模型推断}{multimodel inference}（Burnham \& Anderson，2002）。将按 Akaike 权重或自助模型频率加权的平均模型内方差与模型间方差相加得总方差（Buckland 等，1997），适用于全局模型不合理而预设竞争模型极少的解释性建模。
+  \item \textbf{情形三}：既无强理论指导，全局模型又不合理；此时无法正式检验效应，但仍需刻画估计变异性。\\
+  \textbf{对策}：基于回归系数的自助重抽样分布开展多模型推断。在每份自助样本中重复完整选择流程：若重抽样分布大致以全局模型估计为中心，说明未见明显筛选偏倚\footnote{译注：本书第 5、11 章中，变量选择后系数高估称“筛选偏倚”（selection bias / testimation bias），与因果推断讲义因抽样或对撞导致的“选择偏倚”含义不同。}，可用分位数构造置信区间或导出 $P$ 值；否则此类区间至少能反映更真实的变异性。自助中位数可作多模型点估计，入选率低于 $50\%$ 的变量自动归零（另见 Augustin 等，2005；Buchholz 等，2008）。同时可辅以收缩方法减轻选择所致的高估偏倚（Sauerbrei，1999；van Houwelingen，2001；van Houwelingen \& Sauerbrei，2013；Dunkler 等，2016）。
+\end{itemize}
+
+\compsub{3.2}{对标准统计软件开发者的建议}
+
+多数统计软件都内置变量选择算法（如 SAS 的 \code{PROC GLMSELECT}、\code{PROC REG}、\code{PROC LOGISTIC}、\code{PROC PHREG}，SPSS，以及 R 中的 \code{step()}、\code{mfp}、\code{glmulti}、\code{glmnet}、\code{rms} 等；原文表 4），但多数程序只输出“最终选定模型”的常规系数、标准误、置信区间与 $P$ 值，宛如该模型事先给定，完全不体现选择过程。这不仅常造成远离零的条件偏倚与对标准误、区间宽度和 $P$ 值的低估，还因隐去落选变量变异与选择不确定性而营造出“去留十分可靠”的假象。原文表 4 所列软件中仅 SAS \code{PROC GLMSELECT} 完整内置自助稳定性考察（R 包 \code{rms} 提供部分支持），SPSS 与其余所列 R 包均未实现。
+
+鉴于算力已大幅提升，标准软件理应将重抽样稳定性考察纳入变量选择的默认输出。作为最低要求，呼吁软件常规报告以下七项指标（参见 REMARK 规范第 17 条，Altman 等，2012）：
+\begin{enumerate}[label=(\roman*)]
+  \item 按全部候选变量计算的 EPV 比值；若用户在 $\mathrm{EPV} < 25$ 时调用变量选择，应给出警示。
+  \item 纳入全部候选变量的全局模型系数与标准误（Altman 等，2012，REMARK 第 17 条）。
+  \item 每个候选变量（不仅限于入选者）的自助法入选频率（BIF）。
+  \item 自助法回归系数相对全局模型系数的均方根差：
+  \[
+    \mathrm{RMSD}(\beta_{j}) = \sqrt{\frac{1}{n_{\mathrm{boot}}} \sum_{b} \bigl(\hat{\beta}_{\mathrm{boot},\,j}^{(b)} - \hat{\beta}_{\mathrm{global},\,j}\bigr)^{2}}, \qquad j = 1, \dots, k,
+  \]
+  输出至少应给出“RMSD 比”，即 $\mathrm{RMSD}(\beta_{j})$ 与 $\hat{\beta}_{\mathrm{global},\,j}$ 标准误之比。
+  \item 条件相对偏倚：
+  \[
+    \Bigl[\frac{\bar{\hat{\beta}}_{\mathrm{boot}}}{\hat{\beta}_{\mathrm{global}} \cdot \mathrm{BIF}} - 1\Bigr] \times 100\%,
+  \]
+  其中 $\bar{\hat{\beta}}_{\mathrm{boot}}$、$\hat{\beta}_{\mathrm{global}}$ 与 $\mathrm{BIF}$ 分别为自助回归系数均值（未入选计 $0$）、全局模型估计值与自助法入选频率（以比例计）。
+  \item 最终选定模型与最常入选模型的自助选择频率，例如累积频率达 $80\%$ 以上或排名前 20 位的模型清单（取较短者）。
+  \item 成对入选频率矩阵及其汇总，如对数线性分析比值比（Royston \& Sauerbrei，2003）或显著超选／低选标记。
+\end{enumerate}
+
+\compsub{3.3}{应用示例：以简易人体测量指标近似体脂百分比}
+
+研究问题为“以简易人体测量指标近似估计体脂百分比”。Johnson（1996）的体脂数据集包含 252 名男性的年龄、身高、体重及 10 项体表围度指标，用以通过多变量线性回归近似昂贵的体密度测定结果（按 Siri，1956 公式换算为体脂百分比），常见于模型构建专著（Burnham \& Anderson，2002；Royston \& Sauerbrei，2008）。按惯例剔除 1 例不合理观测后，分析样本为 $n = 251$。13 个自变量间高度相关：臀围与体重、腹围与胸围两对的 Pearson 相关系数超 $0.9$，且其中有一组 10 个变量（前臂围、肱二头肌围、腕围、颈围、膝围、臀围、体重、大腿围、腹围、胸围）两两相关均超 $0.5$。如此强的共线性使全局模型系数解释及将落选变量视为“无预测作用”均存在困难。
+
+按前述建议分析该数据。全局模型 $\mathrm{EPV}_{\mathrm{global}} = 251 / 13 = 19.3$。先验上将腹围与身高定为核心变量并固定纳入，其余 11 个高度互换的变量按 AIC（$\alpha_{B} = 0.157$）行向后剔除，选出含 7 个变量的模型：腹围、身高、腕围、年龄、颈围、前臂围与胸围（原文表 5）。校正 $R^{2}$ 由全局模型的 $73.99\%$ 微升至 $74.16\%$；所选模型估计收缩因子为 $0.983$，无须额外估计后收缩（由于各变量间高度相关，此处亦不建议逐参数收缩，见 Dunkler 等，2016）。
+
+\begin{table}[htbp]
+\centering
+\caption*{\textbf{原文表 5}\quad 体脂研究：全局模型、以显著性水平 $0.157$（AIC 选择）行向后剔除所得模型及评估模型不确定性的自助法指标}
+{\footnotesize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{全局模型} & \multirow{2}{*}{\makecell{自助法\\入选频率（\%）}} & \multicolumn{2}{c}{所选模型} & \multirow{2}{*}{\makecell{RMSD\\比}} & \multirow{2}{*}{\makecell{条件相对\\偏倚（\%）}} & \multirow{2}{*}{\makecell{自助法\\中位数}} & \multirow{2}{*}{\makecell{自助法\\$2.5\%$ 分位}} & \multirow{2}{*}{\makecell{自助法\\$97.5\%$ 分位}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){5-6}
+预测因子 & 估计值 & 标准误 & & 估计值 & 标准误 & & & & & \\
+\midrule
+（截距） & $4.143$ & $23.266$ & 100（固定） & $5.945$ & $8.150$ & $0.97$ & & $5.741$ & $-49.064$ & $50.429$ \\
+身高（\code{height}） & $-0.108$ & $0.074$ & 100（固定） & $-0.130$ & $0.047$ & $1.02$ & $+4.9$ & $-0.116$ & $-0.253$ & $0.043$ \\
+腹围（\code{abdomen}） & $0.897$ & $0.091$ & 100（固定） & $0.875$ & $0.065$ & $1.05$ & $-2.1$ & $0.883$ & $0.687$ & $1.050$ \\
+腕围（\code{wrist}） & $-1.838$ & $0.529$ & $97.6$ & $-1.729$ & $0.483$ & $1.07$ & $-1.6$ & $-1.793$ & $-2.789$ & $-0.624$ \\
+年龄（\code{age}） & $0.074$ & $0.032$ & $84.6$ & $0.060$ & $0.025$ & $1.14$ & $+4.2$ & $0.069$ & $0$ & $0.130$ \\
+颈围（\code{neck}） & $-0.398$ & $0.234$ & $62.9$ & $-0.330$ & $0.219$ & $1.24$ & $+30.3$ & $-0.387$ & $-0.825$ & $0$ \\
+前臂围（\code{forearm}） & $0.276$ & $0.206$ & $54.0$ & $0.365$ & $0.192$ & $1.14$ & $+46.6$ & $0.264$ & $0$ & $0.641$ \\
+胸围（\code{chest}） & $-0.127$ & $0.108$ & $50.9$ & $-0.135$ & $0.088$ & $1.14$ & $+68.0$ & $-0.055$ & $-0.342$ & $0$ \\
+大腿围（\code{thigh}） & $0.173$ & $0.146$ & $47.9$ & & & $1.13$ & $+64.4$ & $0$ & $0$ & $0.471$ \\
+肱二头肌围（\code{biceps}） & $0.175$ & $0.170$ & $43.1$ & & & $1.15$ & $+101.4$ & $0$ & $0$ & $0.541$ \\
+臀围（\code{hip}） & $-0.149$ & $0.143$ & $41.4$ & & & $1.08$ & $+85.3$ & $0$ & $-0.415$ & $0$ \\
+踝围（\code{ankle}） & $0.190$ & $0.220$ & $33.5$ & & & $1.11$ & $+82.2$ & $0$ & $-0.370$ & $0.605$ \\
+体重（\code{weight}） & $-0.025$ & $0.147$ & $28.3$ & & & $0.95$ & $+272.3$ & $0$ & $-0.355$ & $0.295$ \\
+膝围（\code{knee}） & $-0.038$ & $0.244$ & $17.8$ & & & $0.78$ & $+113.0$ & $0$ & $-0.505$ & $0.436$ \\
+\bottomrule
+\end{tabular}}}
+{\small 注：RMSD 为均方根差，定义见第 3.2 节 (iv)。}
+\end{table}
+
+1000 次自助重抽样（原文表 6）凸显了该模型的不稳定性：原样本选定模型仅在 $1.9\%$（19 次）的自助样本中复现，排名第 4；最高频模型也仅占 $3.2\%$（32 次，含身高、腹围、腕围、年龄、胸围与肱二头肌围），前 20 位模型累积频率仅 $29.5\%$。除膝围（$0.78$）与体重（$0.95$）外，各预测因子的 RMSD 比均超 $1$，而忽略选择不确定性的常规标准误却误示估计更精确。BIF 超 $80\%$ 的身高、腹围、腕围与年龄条件相对偏倚极微（$-2.1\%$ 至 $+4.9\%$），但入选不确定变量的偏倚迅速增大（颈围 $+30.3\%$，前臂围 $+46.6\%$，胸围 $+68.0\%$，落选变量达 $+64.4\%$ 至 $+272.3\%$）。自助中位数给出的稀疏聚合模型变量构成与所选模型一致，但颈围与前臂围系数更靠近零\footnote{译注：按原文表 5，更靠近零的是前臂围（0.264 对 0.365）和胸围（$-0.055$ 对 $-0.135$）；颈围的自助法中位数（$-0.387$）反而比所选模型（$-0.330$）更远离零。}，入选变量系数与全局模型相近、未现筛选偏倚；第 $2.5$ 与第 $97.5$ 百分位数构成重抽样多模型推断 $95\%$ 置信区间。
+
+成对入选频率（以 $\chi^{2}$ 检验 $\alpha = 0.01$ 判定）揭示了变量间的竞争与协同：大腿围与肱二头肌围同选频率为 $14.3\%$，低于独立期望 $20.6\%$（$= 47.9\% \times 43.1\%$）\footnote{译注：原文误作 19.8\%，那是下一对变量的期望值。}，互为竞争；大腿围与臀围同选频率达 $28.7\%$（独立期望 $19.8\%$），结成“绳队”。年龄亦与颈围、前臂围、胸围和大腿围结成“绳队”，而与体重互为竞争。
+
+\compsub{4}{展望}
+
+标准统计软件虽普遍提供变量选择，却长期缺失稳定性考察；将第 3.2 节的最小诊断指标集纳入默认输出，将显著提升变量选择的规范化水平。本文聚焦兼顾系数解释的模型，未展开纯混杂因素选择方法；对此，ABE（已有 SAS 宏及 R 包 \code{abe}，见 Dunkler 等，2014；Blagus，2017）以及 Greenland 等（1999）、Greenland（2008）、De Luna、Waernbaum 与 Richardson（2011）、VanderWeele 与 Shpitser（2011）和 Greenland 与 Pearce（2015）的工作提供了重要思路。
+
+本文假定线性与可加性，未涉及连续变量非线性与交互项，也未涵盖自适应 lasso（Zou，2006）、平滑截断绝对偏差（SCAD，Fan \& Li，2001）以及面向高维数据的 boosting（Bühlmann \& Yu，2003）、随机森林（Breiman，2001b）等机器学习技术。高维场景下，结合基因通路等先验知识（Binder \& Schumacher，2009）与降维将变量数缩至与样本量同量级后再行正则化，所得模型较纯数据挖掘更稳健且可解释（Sokolov 等，2016）。
+
+为回应学界对变量选择的长期争议，STRATOS 倡议专题组 2（Sauerbrei 等，2014）正着手制定循证指南。只要样本量不过小且使用审慎，变量选择在三类建模中各有其用：解释性研究中剔除无关变量可提升主暴露估计精度（VanderWeele \& Shpitser，2011）；预测研究中可改善准确度或用于既有模型更新（Moons 等，2012；Su 等，2018）；描述性模型中则有助获得可解释且实用的模型。无论哪种用途，都应配合自助稳定性考察（如 R 包 \code{abe}）评估由此引入的额外不确定性。
+
+\compsub{要点摘译}{Sauerbrei 等 2020：多变量分析中变量与函数形式选择的现状与未决问题}
+
+Sauerbrei 等（2020）代表 STRATOS 倡议（2013 年启动，9 个专题组）专题组 2（TG2）撰文，聚焦观察性健康研究中的描述性回归建模（有别于 TG6 的预测模型与 TG7 的因果推断），梳理“变量选择”与“连续变量函数形式选择”两项交织难题的现状，并指出界定循证\term{当前最高水准}{state of the art，SOTA}方法学尚存的知识缺口。作者指出，观察性研究难以像随机对照试验那样事先完全预设模型，数据依赖的建模不可避免，由此伴生复制不稳定性、筛选偏倚、遗漏变量偏倚、方差低估与预测能力高估。
+
+变量选择方面，传统逐步法已用逾 50 年，学界普遍倾向 BE 优于 FS；单自由度嵌套比较下，AIC 对应 $P = 0.157$，BIC 随样本量增大收紧（$n = 100$ 时 $P = 0.032$，$n = 400$ 时 $P = 0.014$）；最优子集选择增大了选入虚假预测因子的风险；单变量初筛虽具误导性，仍在生物信息与蛋白质组学沿用（如 FDA 推荐的慢性肾病早期标志物 CKD273）。流行病学以估计值变化准则衍生出目的性选择与 ABE。现代方法包括惩罚似然（岭回归、非负绞杀、lasso、弹性网、自适应 lasso、SCAD）、\term{逐分量 boosting}{component-wise boosting}（含梯度 boosting 与基于似然的 boosting，早停同步实现选择与收缩，特定情形下与 lasso 同源于最小角回归 LARS）及重抽样法（基于 BIF 及其相依性的自助选择、结合不放回子抽样的\term{稳定性选择}{stability selection}，以及模型构建中的不放回子抽样（常见抽样比例 $0.632$））。全局、逐参数与联合收缩因子及近期 lasso／向前选择的选择后推断均尚缺充分实证检验。
+
+连续变量处理方面，分类化在实践中仍占主流：综述显示体育活动队列研究有 $21/30$（$70\%$）对主要暴露分类化，51 项膳食研究有 27 项（$53\%$）全部分类化、50 项（$98\%$）至少分类化一个变量（Shaw 等，2018）。按最小 $P$ 值寻找“最优切点”二分化可在未校正时将第一类错误率推高至约 $40\%$（名义 $5\%$），且切点缺乏可比性（乳腺癌 S 期比例文献曾出现 19 个不同切点，见 Altman 等，1994）。分数多项式（FP，幂次取自 $S = \{-2, -1, -0.5, 0, 0.5, 1, 2, 3\}$，$0$ 表 $\log x$，含 8 种 FP1 与 36 种 FP2，以闭合检验三步\term{函数选择程序}{function selection procedure，FSP} 控第一类错误）与样条（限制性立方样条、薄板回归样条、P 样条、平滑样条，常嵌入 GAM）避免了人为切点。对于兼具大量零值与正连续值的\term{零点尖峰}{spike at zero}（\term{半连续变量}{semi-continuous variable}），宜引入二元暴露指示变量联合仅作用于正值部分的扩展 FP 建模。变量与函数形式联立选择时，除多变量分数多项式（MFP）及其样条推广（MVRS、MVSS）外，GAM 中还有\term{零空间惩罚}{null space penalization}（Marra \& Wood，2011）、\term{收缩平滑器}{shrinkage smoother}、COSSO、SpAM、GAMSEL 及样条逐分量 boosting，但大多缺乏系统对比。
+
+作者以两项医学文献实例剖析实践缺陷。其一，Ramaiola 等（2015）在 86 例 ST 段抬高型心肌梗死患者中考察 11 个候选变量对血浆 profilin-1（Pfn-1）的影响，先以 $\alpha = 0.05$ 单变量初筛再以 $\alpha = 0.05$ 向后剔除，仅留缺血时间与年龄（$P < 0.001$），却未在方法节列出缺血时间，亦未报告标准误、测量尺度、非线性检验与稳定性。
+其二，Arem 等（2015）汇集 6 项队列共 $666\,137$ 名参与者分析闲暇体力活动（每周 MET 小时，$8.0\%$ 为零点尖峰）与死亡率：主文分 7 组（以 $0$ 为参照），每周 12 分钟至 $7.5$ MET 小时即得危险率比（HR）（《生存分析》讲义译作“风险比”）$0.8$（$95\%$ CI $0.78$--$0.83$）；补充材料的限制性立方样条曲线在该区间却从 $1$ 平滑降至约 $0.82$，且其余各组分类化 HR 亦均更极端（作者推测样条 HR 偏温和源于未处理零点尖峰）；分类化在每周仅 12 分钟处即跳降至 $\mathrm{HR} = 0.8$ 显不合理，加之两套分析矛盾未解，削弱了主文关于少量运动即大幅降死亡率的结论。
+
+文章结论指出，现有证据尚不足以确立 SOTA 指南，并归纳七大未决问题（原文表 1）：(1) 解释性建模中传统与现代变量选择策略的头对头比较；(2) 单变量与多变量混合数据下各类样条程序的比较；(3) 单个或多个零点尖峰变量的 FP 与一步法样条建模；(4) 惩罚与样条型联合变量-函数选择程序的比较；(5) 收缩（逐参数、联合、全局）及重抽样估计法校正数据依赖建模所致偏倚的作用；(6) 选择后推断新方法与稳健三明治方差估计量的评估；(7) 超大样本（$n > 100\,000$、$p > 1\,000$）下现有流程的适配（引入变量聚类并重设调节参数）。作者强调须按 ADEMP 框架（Morris、White \& Crowther，2019）开展设计规范、立场中立的模拟比较，并辅以 STROBE、REMARK 剖面与 TRIPOD 等结构化报告以遏制选择性报告。
+
+\compsub{}{参考文献}
+
+\begin{comprefs}
+  \item Akaike, H. (1973). Information theory and an extension of the maximum likelihood principle. In B. N. Petrov \& F. Csaki (Eds.), \emph{Second international symposium on information theory} (pp. 267--281). Budapest: Akadémiai Kiadó.
+  \item Altman, D. G., Lausen, B., Sauerbrei, W., \& Schumacher, M. (1994). The dangers of using `optimal' cutpoints in the evaluation of prognostic factors. \emph{Journal of the National Cancer Institute}, 86, 829--835. doi: \nolinkurl{10.1093/jnci/86.11.829}
+  \item Altman, D. G., McShane, L. M., Sauerbrei, W., \& Taube, S. E. (2012). Reporting recommendations for tumor marker prognostic studies (REMARK): Explanation and elaboration. \emph{PLoS Medicine}, 9(5), e1001216. doi: \nolinkurl{10.1371/journal.pmed.1001216}
+  \item Andersen, P. K., \& Skovgaard, L. T. (2010). \emph{Regression with linear predictors}. New York: Springer.
+  \item Arem, H., Moore, S. C., Patel, A., Hartge, P., Berrington de Gonzalez, A., Visvanathan, K., et al. (2015). Leisure time physical activity and mortality: A detailed pooled analysis of the dose-response relationship. \emph{JAMA Internal Medicine}, 175, 959--967. doi: \nolinkurl{10.1001/jamainternmed.2015.0533}
+  \item Augustin, N., Sauerbrei, W., \& Schumacher, M. (2005). The practical utility of incorporating model selection uncertainty into prognostic models for survival data. \emph{Statistical Modelling}, 5, 95--118.
+  \item Binder, H., \& Schumacher, M. (2009). Incorporating pathway information into boosting estimation of high-dimensional risk prediction models. \emph{BMC Bioinformatics}, 10, 18. doi: \nolinkurl{10.1186/1471-2105-10-18}
+  \item Blagus, R. (2017). \emph{abe: Augmented Backward Elimination}. R package version 3.0.1. \url{https://CRAN.R-project.org/package=abe}
+  \item Box, G. E. P., \& Draper, N. R. (1987). \emph{Empirical model-building and response surfaces}. New York: Wiley.
+  \item Breiman, L. (2001a). Statistical modeling: The two cultures. \emph{Statistical Science}, 16, 199--231.
+  \item Breiman, L. (2001b). Random forests. \emph{Machine Learning}, 45(1), 5--32.
+  \item Buchholz, A., Holländer, N., \& Sauerbrei, W. (2008). On properties of predictors derived with a two-step bootstrap model averaging approach---A simulation study in the linear regression model. \emph{Computational Statistics \& Data Analysis}, 52, 2778--2793.
+  \item Buckland, S. T., Burnham, K. P., \& Augustin, N. H. (1997). Model selection: An integral part of inference. \emph{Biometrics}, 53, 603--618.
+  \item Bühlmann, P., \& Yu, B. (2003). Boosting with the $L_2$ loss: Regression and classification. \emph{Journal of the American Statistical Association}, 98(462), 324--339.
+  \item Burnham, K. P., \& Anderson, D. R. (2002). \emph{Model selection and multimodel inference: A practical information-theoretic approach}. New York: Springer.
+  \item Bursac, Z., Gauss, C. H., Williams, D. K., \& Hosmer, D. W. (2008). Purposeful selection of variables in logistic regression. \emph{Source Code for Biology and Medicine}, 3, 17. doi: \nolinkurl{10.1186/1751-0473-3-17}
+  \item Courvoisier, D. S., Combescure, C., Agoritsas, T., Gayet-Ageron, A., \& Perneger, T. V. (2011). Performance of logistic regression modeling: Beyond the number of events per variable, the role of data structure. \emph{Journal of Clinical Epidemiology}, 64, 993--1000. doi: \nolinkurl{10.1016/j.jclinepi.2010.11.012}
+  \item Cox, D. R. (1972). Regression models and life-tables. \emph{Journal of the Royal Statistical Society, Series B}, 34(2), 187--220.
+  \item De Bin, R., Janitza, S., Sauerbrei, W., \& Boulesteix, A.-L. (2016). Subsampling versus bootstrapping in resampling-based model selection for multivariable regression. \emph{Biometrics}, 72, 272--280. doi: \nolinkurl{10.1111/biom.12381}
+  \item De Luna, X., Waernbaum, I., \& Richardson, T. S. (2011). Covariate selection for the nonparametric estimation of an average treatment effect. \emph{Biometrika}, 98, 861--875.
+  \item Dunkler, D., Plischke, M., Leffondré, K., \& Heinze, G. (2014). Augmented backward elimination: A pragmatic and purposeful way to develop statistical models. \emph{PLoS One}, 9, e113677. doi: \nolinkurl{10.1371/journal.pone.0113677}
+  \item Dunkler, D., Sauerbrei, W., \& Heinze, G. (2016). Global, parameterwise and joint shrinkage factor estimation. \emph{Journal of Statistical Software}, 69, 1--19.
+  \item Evans, D., Chaix, B., Lobbedez, T., Verger, C., \& Flahault, A. (2012). Combining directed acyclic graphs and the change-in-estimate procedure as a novel approach to adjustment-variable selection in epidemiology. \emph{BMC Medical Research Methodology}, 12, 156. doi: \nolinkurl{10.1186/1471-2288-12-156}
+  \item Fan, J., \& Li, R. (2001). Variable selection via nonconcave penalized likelihood and its oracle properties. \emph{Journal of the American Statistical Association}, 96, 1348--1360.
+  \item Friedman, J., Hastie, T., \& Tibshirani, R. (2010). Regularization paths for generalized linear models via coordinate descent. \emph{Journal of Statistical Software}, 33, 1--22.
+  \item Greenland, S. (2000). Principles of multilevel modelling. \emph{International Journal of Epidemiology}, 29, 158--167. doi: \nolinkurl{10.1093/ije/29.1.158}
+  \item Greenland, S. (2008). Invited commentary: Variable selection versus shrinkage in the control of multiple confounders. \emph{American Journal of Epidemiology}, 167, 523--529. doi: \nolinkurl{10.1093/aje/kwm355}
+  \item Greenland, S., \& Pearce, N. (2015). Statistical foundations for model-based adjustments. \emph{Annual Review of Public Health}, 36, 89--108. doi: \nolinkurl{10.1146/annurev-publhealth-031914-122559}
+  \item Greenland, S., Pearl, J., \& Robins, J. M. (1999). Causal diagrams for epidemiologic research. \emph{Epidemiology}, 10, 37--48.
+  \item Harrell, F. E. (2015). \emph{Regression modeling strategies: With applications to linear models, logistic regression, and survival analysis}. New York: Springer.
+  \item Harrell, F. E., Lee, K. L., Califf, R. M., Pryor, D. B., \& Rosati, R. A. (1984). Regression modelling strategies for improved prognostic prediction. \emph{Statistics in Medicine}, 3, 143--152. doi: \nolinkurl{10.1002/sim.4780030207}
+  \item Hastie, T., Tibshirani, R., \& Friedman, J. H. (2009). \emph{The elements of statistical learning: Data mining, inference, and prediction} (2nd ed.). New York: Springer.
+  \item Heinze, G., \& Dunkler, D. (2017). Five myths about variable selection. \emph{Transplant International}, 30, 6--10. doi: \nolinkurl{10.1111/tri.12895}
+  \item Heinze, G., Wallisch, C., \& Dunkler, D. (2018). Variable selection -- A review and recommendations for the practicing statistician. \emph{Biometrical Journal}, 60(3), 431--449. doi: \nolinkurl{10.1002/bimj.201700067}
+  \item Hosmer, D. W., Lemeshow, S., \& May, S. (2011). \emph{Applied survival analysis: Regression modeling of time to event data} (2nd ed.). Hoboken: Wiley.
+  \item Hosmer, D. W., Lemeshow, S., \& Sturdivant, R. X. (2013). \emph{Applied logistic regression} (3rd ed.). Hoboken: Wiley.
+  \item Johnson, R. W. (1996). Fitting percentage of body fat to simple body measurements. \emph{Journal of Statistics Education}, 4(1). doi: \nolinkurl{10.1080/10691898.1996.11910505}
+  \item Lee, P. H. (2014). Is a cutoff of 10\% appropriate for the change-in-estimate criterion of confounder identification? \emph{Journal of Epidemiology}, 24, 161--167. doi: \nolinkurl{10.2188/jea.JE20130062}
+  \item Leeb, H., \& Pötscher, B. M. (2005). Model selection and inference: Facts and fiction. \emph{Econometric Theory}, 21, 21--59.
+  \item Maldonado, G., \& Greenland, S. (1993). Simulation study of confounder-selection strategies. \emph{American Journal of Epidemiology}, 138, 923--936. doi: \nolinkurl{10.1093/oxfordjournals.aje.a116813}
+  \item Mantel, N. (1970). Why stepdown procedures in variable selection. \emph{Technometrics}, 12, 621--625.
+  \item Marra, G., \& Wood, S. N. (2011). Practical variable selection for generalized additive models. \emph{Computational Statistics \& Data Analysis}, 55, 2372--2387.
+  \item Meinshausen, N., \& Bühlmann, P. (2010). Stability selection. \emph{Journal of the Royal Statistical Society, Series B}, 72, 417--473.
+  \item Mickey, R. M., \& Greenland, S. (1989). The impact of confounder selection criteria on effect estimation. \emph{American Journal of Epidemiology}, 129, 125--137. doi: \nolinkurl{10.1093/oxfordjournals.aje.a115101}
+  \item Moons, K. G. M., Kengne, A. P., Grobbee, D. E., Royston, P., Vergouwe, Y., Altman, D. G., \& Woodward, M. (2012). Risk prediction models: II. External validation, model updating, and impact assessment. \emph{Heart}, 98, 691--698. doi: \nolinkurl{10.1136/heartjnl-2011-301247}
+  \item Morris, T. P., White, I. R., \& Crowther, M. J. (2019). Using simulation studies to evaluate statistical methods. \emph{Statistics in Medicine}, 38, 2074--2102. doi: \nolinkurl{10.1002/sim.8086}
+  \item Porzelius, C., Schumacher, M., \& Binder, H. (2010). Sparse regression techniques in low-dimensional survival data settings. \emph{Statistics and Computing}, 20, 151--163.
+  \item Ramaiola, I., Padró, T., Peña, E., Juan-Babot, O., Cubedo, J., Martin-Yuste, V., Sabate, M., \& Badimon, L. (2015). Changes in thrombus composition and profilin-1 release in acute myocardial infarction. \emph{European Heart Journal}, 36, 965--975. doi: \nolinkurl{10.1093/eurheartj/ehu356}
+  \item Robinson, L. D., \& Jewell, N. P. (1991). Some surprising results about covariate adjustment in logistic regression models. \emph{International Statistical Review}, 59, 227--240.
+  \item Royston, P., \& Sauerbrei, W. (2003). Stability of multivariable fractional polynomial models with selection of variables and transformations: A bootstrap investigation. \emph{Statistics in Medicine}, 22, 639--659. doi: \nolinkurl{10.1002/sim.1310}
+  \item Royston, P., \& Sauerbrei, W. (2008). \emph{Multivariable model-building: A pragmatic approach to regression analysis based on fractional polynomials for modelling continuous variables}. Chichester: John Wiley \& Sons.
+  \item SAS Institute Inc. (2016). \emph{SAS/STAT 14.2 User's Guide}. Cary: SAS Institute Inc.
+  \item Sauerbrei, W. (1999). The use of resampling methods to simplify regression models in medical statistics. \emph{Journal of the Royal Statistical Society, Series C}, 48, 313--329.
+  \item Sauerbrei, W., Abrahamowicz, M., Altman, D. G., le Cessie, S., \& Carpenter, J., on behalf of the STRATOS initiative. (2014). Strengthening analytical thinking for observational studies: The STRATOS initiative. \emph{Statistics in Medicine}, 33, 5413--5432. doi: \nolinkurl{10.1002/sim.6265}
+  \item Sauerbrei, W., Buchholz, A., Boulesteix, A.-L., \& Binder, H. (2015). On stability issues in deriving multivariable regression models. \emph{Biometrical Journal}, 57, 531--555. doi: \nolinkurl{10.1002/bimj.201300222}
+  \item Sauerbrei, W., Perperoglou, A., Schmid, M., Abrahamowicz, M., Becher, H., Binder, H., Dunkler, D., Harrell, F. E., Royston, P., \& Heinze, G., for TG2 of the STRATOS initiative. (2020). State of the art in selection of variables and functional forms in multivariable analysis---outstanding issues. \emph{Diagnostic and Prognostic Research}, 4, 3. doi: \nolinkurl{10.1186/s41512-020-00074-3}
+  \item Sauerbrei, W., \& Schumacher, M. (1992). A bootstrap resampling procedure for model building: Application to the Cox regression model. \emph{Statistics in Medicine}, 11, 2093--2109. doi: \nolinkurl{10.1002/sim.4780111607}
+  \item Schwarz, G. (1978). Estimating the dimension of a model. \emph{The Annals of Statistics}, 6, 461--464.
+  \item Shaw, P. A., Deffner, V., Dodd, K. W., Freedman, L. S., Keogh, R., Kipnis, V., Küchenhoff, H., \& Tooze, J. A., on behalf of Measurement Error Working Group (TG4) of the STRATOS initiative. (2018). Epidemiological analyses with error-prone exposures: Review of current practice and recommendations. \emph{Annals of Epidemiology}, 28, 821--828. doi: \nolinkurl{10.1016/j.annepidem.2018.09.001}
+  \item Shmueli, G. (2010). To explain or to predict? \emph{Statistical Science}, 25, 289--310.
+  \item Siri, W. E. (1956). The gross composition of the body. \emph{Advances in Biological and Medical Physics}, 4, 239--280. doi: \nolinkurl{10.1016/b978-1-4832-3110-5.50011-x}
+  \item Sokolov, A., Carlin, D. E., Paull, E. O., Baertsch, R., \& Stuart, J. M. (2016). Pathway-based genomics prediction using generalized elastic net. \emph{PLoS Computational Biology}, 12(3), e1004790. doi: \nolinkurl{10.1371/journal.pcbi.1004790}
+  \item Steyerberg, E. W. (2009). \emph{Clinical prediction models: A practical approach to development, validation, and updating}. New York: Springer.
+  \item Stone, M. (1977). An asymptotic equivalence of choice of model by cross-validation and Akaike's criterion. \emph{Journal of the Royal Statistical Society, Series B}, 39, 44--47.
+  \item Su, T.-L., Jaki, T., Hickey, G. L., Buchan, I., \& Sperrin, M. (2018). A review of statistical updating methods for clinical prediction models. \emph{Statistical Methods in Medical Research}, 27(1), 185--197. doi: \nolinkurl{10.1177/0962280215626466}
+  \item Sun, G.-W., Shook, T. L., \& Kay, G. L. (1996). Inappropriate use of bivariable analysis to screen risk factors for use in multivariable analysis. \emph{Journal of Clinical Epidemiology}, 49, 907--916. doi: \nolinkurl{10.1016/0895-4356(96)00025-x}
+  \item Taylor, J., \& Tibshirani, R. J. (2015). Statistical learning and selective inference. \emph{Proceedings of the National Academy of Sciences of the United States of America}, 112, 7629--7634. doi: \nolinkurl{10.1073/pnas.1507583112}
+  \item Tibshirani, R. (1996). Regression shrinkage and selection via the Lasso. \emph{Journal of the Royal Statistical Society, Series B}, 58, 267--288.
+  \item van Houwelingen, H. C. (2001). Shrinkage and penalized likelihood as methods to improve predictive accuracy. \emph{Statistica Neerlandica}, 55, 17--34.
+  \item van Houwelingen, H. C., \& Sauerbrei, W. (2013). Cross-validation, shrinkage and variable selection in linear regression revisited. \emph{Open Journal of Statistics}, 3, 79--102.
+  \item VanderWeele, T. J., \& Shpitser, I. (2011). A new criterion for confounder selection. \emph{Biometrics}, 67, 1406--1413. doi: \nolinkurl{10.1111/j.1541-0420.2011.01619.x}
+  \item Vansteelandt, S., Bekaert, M., \& Claeskens, G. (2012). On model selection and model misspecification in causal inference. \emph{Statistical Methods in Medical Research}, 21, 7--30. doi: \nolinkurl{10.1177/0962280210387717}
+  \item Wyatt, J. C., \& Altman, D. G. (1995). Commentary: Prognostic models: Clinically useful or quickly forgotten? \emph{BMJ}, 311, 1539--1541. doi: \nolinkurl{10.1136/bmj.311.7019.1539}
+  \item Zou, H. (2006). The adaptive LASSO and its oracle properties. \emph{Journal of the American Statistical Association}, 101, 1418--1429.
+\end{comprefs}

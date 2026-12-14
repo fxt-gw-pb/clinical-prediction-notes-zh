@@ -1,0 +1,58 @@
+\section*{附录\quad R 核心代码}
+\phantomsection\addcontentsline{toc}{section}{附录\quad R 核心代码}
+
+本附录按章列出常用的包和函数，每项给出最少的代码。代码使用下面的模拟数据，可直接运行；原书正文中的 R 代码保留在相应章节。
+
+\begin{RCode}[模拟数据]
+library(rms)
+set.seed(1); n <- 800
+dat <- data.frame(age = rnorm(n, 60, 10), sbp = rnorm(n, 130, 20), chol = rnorm(n, 5, 1),
+                  sex = rbinom(n, 1, 0.5), smk = rbinom(n, 1, 0.3), z1 = rnorm(n), z2 = rnorm(n))
+lp <- with(dat, -2 + 0.04 * (age - 60) + 0.0008 * (sbp - 130)^2 + 0.5 * sex + 0.6 * smk)
+dat$y <- rbinom(n, 1, plogis(lp))
+mis <- dat; mis$chol[sample(n, 160)] <- NA; mis$sbp[runif(n) < plogis(-2 + 0.05 * (dat$age - 60))] <- NA
+dd <- datadist(dat); options(datadist = "dd")
+\end{RCode}
+
+\begin{RCode}[第 7、8 章：多重插补]
+library(mice)
+imp <- mice(mis, m = 10, printFlag = FALSE)        # 默认纳入全部变量，含结局 y
+fit <- with(imp, glm(y ~ age + sbp + chol + sex + smk, family = binomial))
+summary(pool(fit))                                 # Rubin 法则合并
+# rms 的写法：fit.mult.impute() 直接返回可继续使用的 lrm 对象
+fit.mi <- fit.mult.impute(y ~ age + sbp + chol + sex + smk, lrm, imp, data = mis, pr = FALSE)
+\end{RCode}
+
+\begin{RCode}[第 9、10 章：非线性与交互作用]
+f.rcs <- lrm(y ~ rcs(age, 4) + rcs(sbp, 4) + sex + smk, data = dat, x = TRUE, y = TRUE)
+anova(f.rcs)                                       # 各变量总效应及非线性部分的检验
+plot(Predict(f.rcs, sbp, fun = plogis))            # sbp 的效应形状（概率尺度）
+library(mfp)                                       # 分数多项式
+f.fp <- mfp(y ~ fp(age) + fp(sbp) + sex + smk, family = binomial, data = dat)
+f.int <- lrm(y ~ rcs(age, 4) * sex + rcs(sbp, 4) + smk, data = dat); anova(f.int)
+\end{RCode}
+
+\begin{RCode}[第 11、12 章：变量选择及其稳定性]
+full <- lrm(y ~ age + sbp + chol + sex + smk + z1 + z2, data = dat, x = TRUE, y = TRUE)
+fastbw(full, rule = "aic")                         # 以 AIC 作后退选择
+v <- validate(full, B = 200, bw = TRUE, rule = "aic", pr = FALSE)  # 每个自助样本重复选择
+v                                                  # 末尾列出各次重抽样选中的变量
+\end{RCode}
+
+\begin{RCode}[第 13 章：收缩与惩罚]
+s <- (full$stats["Model L.R."] - full$stats["d.f."]) / full$stats["Model L.R."]  # 启发式收缩因子
+pen <- pentrace(full, seq(0, 20, by = 1))          # 惩罚极大似然：选惩罚系数
+f.pen <- update(full, penalty = pen$penalty)
+library(glmnet)
+X <- as.matrix(dat[, c("age", "sbp", "chol", "sex", "smk", "z1", "z2")])
+cv.l <- cv.glmnet(X, dat$y, family = "binomial", alpha = 1)        # lasso；alpha = 0 为岭回归
+coef(cv.l, s = "lambda.min")
+library(logistf)
+f.firth <- logistf(y ~ age + sbp + sex + smk, data = dat, flic = TRUE)  # Firth 校正，并重新估计截距
+\end{RCode}
+
+\begin{RCode}[第 14 章：合并文献中的系数]
+library(metafor)
+b <- c(0.45, 0.60, 0.38, 0.72); se <- c(0.12, 0.20, 0.15, 0.25)    # 各研究的对数比值比与标准误
+rma(yi = b, sei = se, method = "REML")             # 随机效应汇总；predict() 给出预测区间
+\end{RCode}

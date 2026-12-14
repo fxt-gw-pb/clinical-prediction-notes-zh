@@ -1,0 +1,595 @@
+\section{动态预测：重复测量、界标法与联合模型}
+
+\begin{supnote}[导读]
+临床随访中，患者的实验室检查、影像指标和临床状态持续演变，仅凭基线一次测量作出的静态预后判断会随时间推移逐渐失效。本章回答如何在随访过程中纳入重复测量的纵向预测因子，持续更新个体未来发生临床事件的绝对风险，是对主线第 4 章 4.7 节（动态预测概述）的系统展开，并在性能评价与更新思路上衔接第 15 章（生存性能评价）、第 20 章（模型更新）和第 23 章配套译读（生存与竞争风险验证）。本章取材并整合自 Bull 等（2020）、van Houwelingen（2007）、Rizopoulos（2011）、Rizopoulos 等（2017）、Putter 与 van Houwelingen（2022）以及 Blanche 等（2015）等核心文献。记号上与原书略有区别：原书第 4、20 章用 $S(t \mid X)$ 表示自基线 $t = 0$ 出发的生存函数，本章区分预测时刻（界标时刻）$s$ 与预测窗宽 $w$，记个体 $i$ 在存活至 $s$ 的条件下继续存活至 $s + w$ 的条件生存概率为 $\pi_i(s + w \mid s)$，纵向标志物含噪观测值记为 $y_{il}$，无测量误差的潜在真实轨迹记为 $m_i(t)$，瞬时危险率函数记为 $h_i(t)$。
+\end{supnote}
+
+\subsection{静态预测与动态预测}
+
+传统临床预测模型大多建立在固定基线（$t = 0$）之上：依据初次诊疗时收集的基线预测因子 $\boldsymbol{w}_i$，估计未来某一固定时间（如 5 年或 10 年）内发生结局事件的绝对风险（第 4 章）。在慢性疾病与肿瘤长期随访中，这类静态模型忽略了两类持续更新的信息：一是患者已无事件存活至当前时刻 $s$ 这一条件（即条件生存，见第 3 章 3.5.2--3.5.3 节与第 4 章 4.7 节），二是随访期间反复测得的生物标志物与临床检查。沿用基线预测既浪费了病情演变信息，也无法及时预警中途恶化的患者（Bull 等 2020；Rizopoulos 等 2017）。
+
+\term{动态预测}{dynamic prediction}的目标，是在随访中的任意预测时刻（即\term{界标时刻}{landmark time}）$s$，结合患者存活至 $s$ 的事实、基线协变量 $\boldsymbol{w}_i$ 及截至 $s$ 的全部纵向观测历史 $\mathcal{Y}_i(s) = \{y_i(t_{il}) : 0 \le t_{il} \le s\}$，更新未来\term{预测窗}{prediction window} $(s,\, s + w]$ 内的条件无事件生存概率（Rizopoulos 2011；Putter 与 van Houwelingen 2022）：
+\begin{equation}
+  \pi_i(s + w \mid s) = P\bigl(T_i^* > s + w \mid T_i^* > s,\, \mathcal{Y}_i(s),\, \boldsymbol{w}_i\bigr).
+  \tag{29.1}
+\end{equation}
+式中 $T_i^*$ 为患者 $i$ 的真实事件时间；$[0,\, s]$ 称为\term{观测窗}{observation window}；$w > 0$ 为预测窗宽，$s + w$ 称为\term{预测终点}{horizon time}（Bull 等 2020）；相应的条件事件风险为 $r_i(s, w) = 1 - \pi_i(s + w \mid s)$。随访推进至 $s' > s$ 并获得新测量后，预测即更新为 $\pi_i(s' + w \mid s')$。需注意区分本章与第 20 章 20.8 节的“持续更新”：第 20 章在日历时间轴上纳入新病例以校正模型参数的校准漂移，本章则在个体随访轴上利用同一患者的重复测量更新其个体风险（Bull 等 2020）。
+
+典型临床应用包括（Rizopoulos 2011, 2012；Bull 等 2020；Putter 与 van Houwelingen 2022）：
+\begin{itemize}
+  \item \textbf{前列腺癌随访 PSA}：根治术后定期监测血清前列腺特异性抗原（PSA），动态识别 PSA 持续抬升的高复发风险者以适时启动挽救治疗（Rizopoulos 2012；Bull 等 2020）。
+  \item \textbf{慢性肾脏病随访 eGFR}：结合多次估算肾小球滤过率（eGFR）的当前水平与下降速率，动态预测未来 2--5 年进展至终末期肾病或死亡的风险（Putter 与 van Houwelingen 2022）。
+  \item \textbf{HIV 感染者随访 $\mathrm{CD4}^+$ T 细胞计数}：治疗期间重复监测 $\mathrm{CD4}^+$ 计数与病毒载量，动态更新艾滋病进展或死亡风险（Rizopoulos 2011）。
+\end{itemize}
+
+用一个小例子说明式（29.1）中条件化与信息更新的区别。设静态模型预测某患者基线起 3 年与 5 年无复发生存率为 $S(3) = 0.80$、$S(5) = 0.68$。该患者存活至 $s = 3$ 年后，仅按条件生存计算，未来 2 年无复发概率变为 $\pi_{\mathrm{static}}(5 \mid 3) = 0.68 / 0.80 = 0.85$。若甲、乙两名同基线患者至第 3 年时 $\log_2(\mathrm{PSA} + 1)$ 分别稳定在 0.8 与升至 2.5，静态模型仍对两人给出相同的 85\%，动态模型则据此将两者风险明显拉开。图 29.1 展示了一名模拟前列腺癌患者在 $s = 1, 3, 5$ 年随 PSA 累积更新的生存曲线。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.92]{N29-dynamic-curve.pdf}
+  \caption{动态预测随标志物累积及时预警恶化，静态基线条件预测则严重滞后。模拟基线 $\log_2(\mathrm{PSA}+1) = 0.57$ 的前列腺癌术后患者 0--5 年间 8 次观测（左轴蓝点）及拟合潜轨迹（蓝线），竖虚线为界标 $s$，右侧为联合模型动态无复发生存曲线（右轴橙实线及 95\% 可信带）与静态基线条件曲线（灰虚线）。$s = 1$ 年（2 次观测，末次 0.81）两者未来 2 年无复发概率相近（91.4\% 对 91.8\%）；$s = 3$ 年（5 次观测，末次 2.48，斜率 $+0.53$/年）动态预测降至 57.9\%（95\% 可信区间 38.0\%--74.0\%），较静态预测（86.5\%）低 28.6 个百分点；$s = 5$ 年（8 次观测，末次 3.58）动态预测降至 19.3\%（7.8\%--33.4\%），静态预测仍为 82.2\%。（本讲义绘制，模拟数据）}
+\end{figure}
+
+\subsection{重复测量提供的信息与特有统计问题}
+
+\subsubsection{重复测量提供的四类纵向特征}
+
+综合 Bull 等（2020）与 Rizopoulos 等（2017），重复测量可从四个维度补充基线单次测量的不足：
+\begin{enumerate}
+  \item \textbf{当前真实水平}：时刻 $t$ 去除测量噪声后的潜水平 $m_i(t)$，克服基线旧值随病程演变而失效的问题（Putter 与 van Houwelingen 2022）。
+  \item \textbf{变化速率（斜率）}：潜轨迹一阶导数 $m_i'(t) = \mathrm{d}m_i(t)/\mathrm{d}t$，区分当前水平相同但一升一降的患者（Rizopoulos 等 2017）。
+  \item \textbf{个体内变异度}：同一患者多次观测围绕趋势的标准差或变异系数，反映血压、血糖等指标的稳态失代偿（Bull 等 2020）。
+  \item \textbf{累积暴露}：轨迹下面积 $\int_0^t m_i(u)\,\mathrm{d}u$ 或带时间权重的加权积分 $\int_0^t \varrho(t - u) m_i(u)\,\mathrm{d}u$（第 4 章 4.7.2 节；Rizopoulos 等 2017），反映长期病理负荷（类比累计吸烟包年）。
+\end{enumerate}
+
+例如，患者甲与乙在 $s = 3$ 年时当前潜值均为 2.0：甲由 0.5 线性升至 2.0（斜率 $+0.50$/年，0--3 年面积 3.75），乙由 3.2 线性降至 2.0（斜率 $-0.40$/年，面积 7.80）。若结局受急性恶化驱动，斜率提示甲更危险；若受慢性器官损伤驱动，累积面积提示乙风险更高（详见图 29.5）。
+
+\subsubsection{测量误差与信息性访视过程}
+
+提取上述特征面临两类核心统计干扰。首先是\textbf{测量误差与日间生物学波动}：观测值 $y_{il} = m_i(t_{il}) + \varepsilon_{il}$ 混杂仪器误差与生理噪声（Rizopoulos 等 2017；Putter 与 van Houwelingen 2022），直接代入回归会造成回归稀释偏倚（第 3 章 3.4.4 节）与向均值回归（第 5 章）。用相邻两次含噪观测粗算差分斜率 $[y_i(t_2) - y_i(t_1)] / (t_2 - t_1)$ 尤为脆弱：当 $\sigma_\varepsilon = 0.5$、间隔 0.5 年时，差分斜率标准误高达 $\sqrt{2} \times 0.5 / 0.5 = 1.41$/年，噪声极易淹没真实趋势。
+
+其次是\textbf{测量时点不规则与访视过程携带信息}。真实 EHR 和随访队列中，医生常在化验异常或症状加重时加密复诊（Rizopoulos 等 2017；Bull 等 2020）。记生成检查时刻的过程为\term{访视过程}{visiting process}。仅用末次观测的常规方法隐含访视独立于标志物及生存且缺失为完全随机缺失（MCAR，第 7 章 7.1.3 节）的强假定；基于完全似然的混合模型与联合模型则允许访视安排依赖已观测历史 $\mathcal{Y}_i(t)$，并在随机缺失（MAR）下保持有效（Rizopoulos 等 2017；GLMLMM 讲义卷三 4.3 节与 17.2 节，PDF 第 76--88、397--416 页）。若访视频次直接由未观测到的病情突变驱动（MNAR），测量间隔本身即含预后信息，可考虑纳入“距上次测量时间”或联合对访视过程建模（Bull 等 2020）。
+
+\subsection{利用重复测量进行临床风险预测的方法总览}
+
+Bull 等（2020）系统检索 MEDLINE、Embase 与 Web of Science（初检 10\,615 篇，去重并剔除图书章节与会议论文后余 6\,960 篇），纳入 217 篇利用重复测量预测个体二分类或生存结局的研究，并引用已有综述指出，基于 EHR 开发的模型中真正利用时变特征者不足 9\%。综述将现有方法归纳为三大目标与七类框架。三大方法学目标为：\textbf{A1} 更好刻画预测因子与结局随时间的关系以更新风险；\textbf{A2} 推断预设时刻的无误差协变量取值；\textbf{A3} 纳入协变量变化行为对结局的效应。
+
+七类框架汇总见表 29.1。全部框架在开发阶段都需要人群纵向数据，但在预测新个体时存在分化：两阶段建模（TSM）、联合模型（JM）、\term{轨迹分类}{trajectory classification}（TC）及部分机器学习方法（如循环神经网络）可利用新患者截至预测时刻的全部重复测量；独立使用时，时依协变量建模（TDCM）、广义估计方程（GEE）与朴素界标分析（LA）仅使用新患者的最近一次观测（Bull 等 2020）。在右删失生存结局动态预测中，界标分析、两阶段建模与联合模型是最成熟的主干；具体选型取决于预测时可得信息的类型与维数、目标机制（A1--A3）及模型假定在临床场景中的合理性（Bull 等 2020）。
+
+\begin{table}[htbp]
+  \centering
+  \caption{利用纵向重复测量构建临床预测模型的七类方法学框架总览}
+  {\small\setlength{\tabcolsep}{3.5pt}%
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{1.15cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.55cm}@{}}
+    \toprule
+    方法学框架 & 目标 & 预测用多测 & 主要优点 & 主要局限 & 代表软件 \\
+    \midrule
+    1. 时依协变量建模（TDCM） & A1 & 否 & 可更新瞬时危险率，常规软件易实现 & 假定无误差、访视间恒定、忽略个体内相关，无法外推内生未来值 & \code{survival}、Stata、SAS \\
+    2. 广义估计方程（GEE） & A1 & 否 & 校正个体内相关与重复治疗周期，适用二分类与生存 & 忽略潜轨迹、风险集演变与时间依存结构 & \code{geepack}、Stata、SAS \\
+    3. 界标分析（LA） & A1 & 否（联 TSM 可） & 不依赖纵向轨迹设定，只用界标前信息，易扩展多变量与竞争风险 & 朴素末次观测值结转（LOCF）易受噪声与陈旧偏倚影响，需较长完整随访 & \code{dynpred}、\code{survival} \\
+    4. 两阶段建模（TSM） & A2 或 A3 & 是 & 计算高效，灵活兼容汇总统计量、混合模型与函数型主成分 & 第一阶段忽略生存脱落偏倚，估计误差不传至第二阶段 & \code{nlme}、\code{lme4}、\code{refund} \\
+    5. 联合模型（JM） & A1 且（A2 或 A3） & 是 & 联立估计克服测量误差、MAR 缺失与两阶段缺陷，关联形式灵活 & 强参数设定对纵向误设敏感，高维随机效应计算代价高 & \code{JMbayes2}、\code{JM}、\code{lcmm} \\
+    6. 轨迹分类（TC） & A1、A2、A3 & 是 & 兼顾相关性、不规则采样与轨迹形态，可实时更新分类概率 & 多变量计算复杂，需对事件/非事件轨迹作强参数假定，多限二分类 & \code{merlin}、\code{rstan} \\
+    7. 机器学习（ML） & A1、A3 & 部分（RNN） & 分布假定少，适合高维 EHR 时序与复杂非线性交互 & 多限二分类并忽略删失，需大样本防过拟合，常呈黑箱 & \code{randomForest}、\code{gbm}、PyTorch \\
+    \bottomrule
+  \end{tabularx}}
+  \par\smallskip
+  {\small\raggedright 注：整理自 Bull 等（2020）表 4（纳入 217 篇文献，CC BY 4.0）。“预测用多测”指作为独立框架对新个体预测时是否利用多次历史测量；代表软件按目前常用工具作了更新（如 \code{nlme}、\code{lme4}、\code{JMbayes2}；29.9 节）。\par}
+\end{table}
+
+\subsection{为何时依协变量 Cox 模型不能直接用于动态预测}
+
+面对随时间变化的生物标志物 $X_i(t)$，直觉做法常是拟合扩展的时依协变量 Cox 模型（《生存分析》讲义第 6 章 6.III--VI 节，PDF 第 178--185 页）：
+\begin{equation}
+  h_i\bigl(t \mid \mathcal{X}_i(t),\, \boldsymbol{w}_i\bigr) = h_0(t) \exp\bigl(\boldsymbol{\gamma}^\top \boldsymbol{w}_i + \alpha X_i(t)\bigr),
+  \tag{29.2}
+\end{equation}
+式中 $h_0(t)$ 为基线危险率，$\boldsymbol{w}_i$ 为基线协变量及系数 $\boldsymbol{\gamma}$，$\alpha$ 为当前 $X_i(t)$ 每增 1 单位的对数\term{危险率比}{hazard ratio, HR}（《生存分析》讲义译作“风险比”）。借助扩展 Cox 偏似然（《生存分析》讲义 6.IX 节，PDF 第 191 页）可估计关联强度 $\alpha$，但该模型不能直接用于未来风险预测（Putter 与 van Houwelingen 2022）。
+
+根源在于时依协变量的两类划分（Kalbfleisch 与 Prentice 2002；Rizopoulos 2012；《生存分析》讲义第 6 章延伸，PDF 第 202--204 页）：\textbf{外部（外生）时依协变量}（如环境温度、确定性增长的年龄、预设固定给药方案）的未来路径独立于个体存活状态，可直接积分换算生存概率；而 PSA、eGFR、$\mathrm{CD4}^+$ 计数、血清胆红素等临床标志物几乎全属\textbf{内部（内生）时依协变量}，由患者自身病理过程产生且仅在个体存活时存在，直接套用式（29.2）积分会在预测时刻 $s$ 陷入两重困境。
+
+\begin{supderiv}[内部时依协变量下生存积分无法直接外推的原因]
+若试图沿用外部协变量的生存--危险率公式计算未来窗 $(s,\, s + w]$ 内的条件生存概率：
+\begin{align*}
+  \frac{S_i\bigl(s + w \mid \mathcal{X}_i(s + w)\bigr)}{S_i\bigl(s \mid \mathcal{X}_i(s)\bigr)}
+  &= \exp\!\left(-\int_s^{s+w} h_0(u)\exp\bigl(\boldsymbol{\gamma}^\top \boldsymbol{w}_i + \alpha X_i(u)\bigr)\,\mathrm{d}u\right). \tag*{\small （外部协变量下的积分关系）}
+\end{align*}
+当 $X_i(t)$ 为内部时依协变量时，该式在预测时刻 $s$ 失效：
+\begin{align*}
+  \text{障碍一：}\quad & \{X_i(u) : s < u \le s + w\}\ \text{在时刻 } s\ \text{完全未知}, \tag*{\small （未来路径缺失，无法求积分）} \\
+  \text{障碍二：}\quad & \text{观测到 } X_i(s+w)\ \text{必意味着 } T_i^* > s+w \implies P\bigl(T_i^* > s+w \mid \mathcal{X}_i(s+w)\bigr) = 1. \tag*{\small （存在性以存活为前提，破坏概率定义）}
+\end{align*}
+因此，对内部时依协变量而言，式（29.2）只定义了瞬时危险率，并未给出可直接求值的未来条件生存函数（Kalbfleisch 与 Prentice 2002；《生存分析》讲义第 6 章延伸，PDF 第 204 页）。
+\end{supderiv}
+
+若拟合完式（29.2）后强行把新患者在时刻 $s$ 的末次值 $\tilde{y}_i(s)$ 冻结为常数外推至 $s + w$（LOCF 外推），则开发期用事件前实时值估计 $\alpha$ 而预测期假定标志物恒定，口径失配，且忽略测量误差与访视间连续演变（Bull 等 2020；Rizopoulos 等 2017）。例如，设标志物在 $s = 3$ 年为 2.0 并在未来 2 年以 $+0.5$/年上升，$h_0 = 0.04$/年、$\alpha = 0.8$：按真实演变路径积分得累积危险率 $0.04\,\mathrm{e}^{1.6}(\mathrm{e}^{0.8} - 1)/0.4 = 0.607$，对应 2 年事件风险 45.5\%；强行冻结在 2.0 算出的累积危险率仅 $0.04\,\mathrm{e}^{1.6}\times 2 = 0.396$，风险被低估至 32.7\%。解决该问题有两条正路：回避对未来轨迹建模的\textbf{界标法}，以及对纵向与生存过程联立积分的\textbf{联合模型}。
+
+\subsection{界标法（Landmarking）}
+
+\subsubsection{基本定义与数据构造步骤}
+
+\term{界标法}{landmarking}由 van Houwelingen（2007）系统提出，并由 van Houwelingen 与 Putter（2008, 2012）发展成熟。其思路是在预设界标时刻 $t_{\mathrm{LM}} = s$ 和预测窗宽 $w$ 下，仅使用截至 $s$ 的信息构造“以 $s$ 为新起点”的标准生存数据集，从而直接套用常规 Cox 模型。
+
+构造单个界标数据集分三步（van Houwelingen 2007；Rizopoulos 等 2017；Putter 与 van Houwelingen 2022）：
+\begin{enumerate}
+  \item \textbf{筛选风险集}：仅保留存活且未失访至 $s$ 的个体 $\mathcal{R}(s) = \{i : T_i > s\}$，剔除在 $s$ 及之前已事件或删失者，避免不朽时间偏倚（《生存分析》讲义第 6 章延伸，PDF 第 202--204 页；《因果推断》讲义卷三 22.4 节，PDF 第 79 页）。
+  \item \textbf{固定截至 $s$ 的协变量}：将截至 $s$ 的历史测量汇总为时间固定向量 $\tilde{\boldsymbol{x}}_i(s)$（常用末次观测值结转 LOCF，亦可加距末次测量间隔 $s - t_{i,\mathrm{last}}$、经验斜率或阶梯累积面积）。
+  \item \textbf{在 $s + w$ 处施加行政删失}：令 $T_i^{(s)} = \min(T_i,\, s + w)$，$\delta_i^{(s)} = \delta_i \cdot I(T_i \le s + w)$。
+\end{enumerate}
+
+第三步的行政删失（“截停 Cox”，Putter 与 van Houwelingen 2022）把比例风险假定限定在局部窗口 $(s,\, s + w]$ 内，即便标志物效应随时间衰减、长期违背比例风险，仍能稳健估计窗内平均效应。图 29.2 展示了单界标截取与多界标堆叠过程。
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    >=Stealth,
+    box/.style={rectangle, rounded corners=2pt, draw=black!35, fill=black!2, inner sep=4.5pt, align=left}
+  ]
+    \definecolor{okblue}{RGB}{0,114,178}
+    \definecolor{okorange}{RGB}{213,94,0}
+    \definecolor{okgreen}{RGB}{0,158,115}
+    \definecolor{okgray}{RGB}{91,90,86}
+
+    \node[font=\sffamily\small\bfseries, anchor=west] at (-0.9, 5.45) {A. 单界标数据构造（$s = 2$，$w = 2$）};
+
+    \fill[okblue!8] (2.0, 0.55) rectangle (4.0, 4.60);
+    \draw[okblue, dashed, line width=0.95pt] (2.0, 0.45) -- (2.0, 4.65);
+    \draw[okorange, dashed, line width=0.95pt] (4.0, 0.45) -- (4.0, 4.65);
+    \node[above, font=\sffamily\scriptsize\bfseries, text=okblue] at (2.0, 4.68) {界标 $s=2$};
+    \node[above, font=\sffamily\scriptsize\bfseries, text=okorange] at (4.0, 4.68) {终点 $s+w=4$};
+
+    \draw[->, black!70, semithick] (0.0, 0.55) -- (6.2, 0.55);
+    \foreach \t in {0,1,2,3,4,5,6}{
+      \draw[black!60] (\t, 0.55) -- (\t, 0.44);
+      \node[below, font=\sffamily\scriptsize, black!70] at (\t, 0.42) {\t};
+    }
+    \node[below, font=\sffamily\scriptsize, black!80] at (3.0, -0.02) {随访时间（年）};
+
+    \def\yOne{4.10}
+    \node[anchor=east, text=okgray] at (-0.12, \yOne) {患者 1};
+    \draw[okgray!60, line width=1.1pt] (0.0, \yOne) -- (1.2, \yOne);
+    \fill[okgray!60] (1.2, \yOne) circle (2.3pt);
+    \foreach \mx in {0.0, 0.8} {\fill[okgray!60] (\mx, \yOne) rectangle ++(3.5pt,3.5pt);}
+    \node[right, font=\sffamily\scriptsize, text=okgray] at (1.35, \yOne) {已事件 $\rightarrow$ 剔除};
+
+    \def\yTwo{3.30}
+    \node[anchor=east, text=okgray] at (-0.12, \yTwo) {患者 2};
+    \draw[okgray!60, line width=1.1pt] (0.0, \yTwo) -- (1.7, \yTwo);
+    \fill[white] (1.7, \yTwo) circle (2.3pt);
+    \draw[okgray!60, line width=0.9pt] (1.7, \yTwo) circle (2.3pt);
+    \node[right, font=\sffamily\scriptsize, text=okgray] at (1.85, \yTwo) {已删失 $\rightarrow$ 剔除};
+
+    \def\yThree{2.50}
+    \node[anchor=east, font=\sffamily\footnotesize\bfseries, text=okblue] at (-0.12, \yThree) {患者 3};
+    \draw[black!45, line width=1.0pt] (0.0, \yThree) -- (2.0, \yThree);
+    \draw[okblue, line width=1.6pt] (2.0, \yThree) -- (3.1, \yThree);
+    \fill[okblue] (3.1, \yThree) circle (2.6pt);
+    \fill[okblue] (0.4, \yThree-0.06) rectangle ++(3.5pt,3.5pt);
+    \fill[okblue] (1.5, \yThree-0.06) rectangle ++(4.2pt,4.2pt);
+    \draw[okblue, dotted, line width=0.9pt] (1.58, \yThree+0.12) -- (2.0, \yThree+0.12);
+    \node[right, font=\sffamily\scriptsize, text=okblue] at (3.22, \yThree) {窗内事件（$\delta^{(2)}=1$）};
+
+    \def\yFour{1.70}
+    \node[anchor=east, font=\sffamily\footnotesize\bfseries, text=okgreen] at (-0.12, \yFour) {患者 4};
+    \draw[black!45, line width=1.0pt] (0.0, \yFour) -- (2.0, \yFour);
+    \draw[okgreen, line width=1.6pt] (2.0, \yFour) -- (3.6, \yFour);
+    \fill[white] (3.6, \yFour) circle (2.6pt);
+    \draw[okgreen, line width=1.1pt] (3.6, \yFour) circle (2.6pt);
+    \fill[okgreen] (0.0, \yFour-0.06) rectangle ++(3.5pt,3.5pt);
+    \fill[okgreen] (1.8, \yFour-0.06) rectangle ++(4.2pt,4.2pt);
+    \node[right, font=\sffamily\scriptsize, text=okgreen] at (3.75, \yFour) {窗内删失（$\delta^{(2)}=0$）};
+
+    \def\yFive{0.95}
+    \node[anchor=east, font=\sffamily\footnotesize\bfseries, text=okorange] at (-0.12, \yFive) {患者 5};
+    \draw[black!45, line width=1.0pt] (0.0, \yFive) -- (2.0, \yFive);
+    \draw[okorange, line width=1.6pt] (2.0, \yFive) -- (4.0, \yFive);
+    \draw[okgray!55, dashed, line width=1.0pt] (4.0, \yFive) -- (5.4, \yFive);
+    \fill[okgray!55] (5.4, \yFive) circle (2.2pt);
+    \draw[okorange, line width=1.3pt] (4.0, \yFive-0.14) -- (4.0, \yFive+0.14);
+    \fill[okorange] (1.1, \yFive-0.06) rectangle ++(4.2pt,4.2pt);
+    \node[right, font=\sffamily\scriptsize, text=okorange] at (4.12, \yFive+0.18) {终点截断};
+    \node[right, font=\sffamily\scriptsize, text=okorange] at (4.12, \yFive-0.16) {行政删失（$\delta^{(2)}=0$）};
+
+    \node[font=\sffamily\small\bfseries, anchor=west] at (7.55, 5.45) {B. 多界标纵向堆叠与超级模型};
+
+    \node[box, draw=okblue!70, fill=okblue!5, text width=5.6cm, anchor=north west] (lm1) at (7.55, 4.92)
+      {\textbf{界标集 $s_1 = 0$ 年}（窗 $[0,\,2]$）\\{\scriptsize 风险集 $\mathcal{R}(0)$：患者 1--5；协变量取 $\tilde{\boldsymbol{x}}_i(0)$}};
+    \node[box, draw=okblue!70, fill=okblue!5, text width=5.6cm, below=5pt of lm1] (lm2)
+      {\textbf{界标集 $s_2 = 1$ 年}（窗 $[1,\,3]$）\\{\scriptsize 风险集 $\mathcal{R}(1)$：患者 1--5；协变量取 $\tilde{\boldsymbol{x}}_i(1)$}};
+    \node[box, draw=okblue, fill=okblue!10, text width=5.6cm, below=5pt of lm2] (lm3)
+      {\textbf{界标集 $s_3 = 2$ 年}（窗 $[2,\,4]$）\\{\scriptsize 风险集 $\mathcal{R}(2)$：患者 3--5；协变量取 $\tilde{\boldsymbol{x}}_i(2)$}};
+    \node[font=\sffamily\scriptsize, text=okgray, below=2pt of lm3] (dots)
+      {$\vdots$ \quad（沿界标网格 $s_1, \dots, s_L$ 依次截取）};
+    \node[box, draw=okorange, fill=okorange!7, text width=5.6cm, below=10pt of dots] (super)
+      {\textbf{纵向堆叠为界标超级数据集}\\{\scriptsize 拟合光滑效应 $\boldsymbol{\beta}(s)$ 与基线调节 $\theta(s)$；同个体跨界标重复出现，须用 \code{cluster(id)} 三明治方差}};
+
+    \draw[->, okorange, line width=1.1pt] (dots.south) -- (super.north);
+
+    \node[anchor=west, font=\sffamily\scriptsize, text=black!80] at (-0.9, -1.55)
+      {图例：\raisebox{0.1ex}{\rule{0.58ex}{0.58ex}} 纵向测量（取 $s$ 前最近值或混合模型预测值）\quad $\bullet$ 结局事件\quad $\circ$ 右删失\quad \textcolor{okorange}{$|$} $s+w$ 行政删失};
+  \end{tikzpicture}%
+  }
+  \caption{界标法的数据构造与多界标堆叠流程。左图（A）在界标 $s = 2$ 年剔除已事件（患者 1）和已删失（患者 2）者，保留风险集患者 3--5，固定截至 $s$ 的协变量并将超过 $s + w = 4$ 年的患者 5 在 4 年处作行政删失；右图（B）沿界标网格重复截取并纵向堆叠以拟合界标超级模型。（本讲义绘制）}
+\end{figure}
+
+\begin{supnote}[流行病学类比：在随访中途重设基线队列]
+单时点界标法相当于在随访第 $s$ 年重新启动一项随访期为 $w$ 年的前瞻性队列研究：仅纳入第 $s$ 年仍健康在访者构成新起点人群 $\mathcal{R}(s)$，以其在 $s$ 年的最新检查作为新队列“基线暴露”，观察随后 $w$ 年的新发事件，满 $w$ 年无事件者作行政删失。例如 500 例肿瘤术后队列随访至第 2 年时有 90 例复发、30 例失访，剩余 380 例进入 $s = 2$ 年界标队列；接下来 2--4 年内 60 例复发、40 例失访、280 例满 4 年行政删失，常规 Cox 回归即可无偏估计该 2 年窗风险。
+\end{supnote}
+
+\subsubsection{单时点建模与界标超级模型（Landmark Supermodel）}
+
+对单个界标 $s$，在 $\mathcal{R}(s)$ 上拟合截断于 $s + w$ 的 Cox 模型（Rizopoulos 等 2017）：
+\begin{equation}
+  h_i\bigl(t \mid \tilde{\boldsymbol{x}}_i(s),\, s\bigr) = h_{0,s}(t) \exp\bigl(\boldsymbol{\beta}_s^\top \tilde{\boldsymbol{x}}_i(s)\bigr), \qquad s < t \le s + w,
+  \tag{29.3}
+\end{equation}
+式中 $h_{0,s}(t)$ 为界标 $s$ 特异基线危险率，$\tilde{\boldsymbol{x}}_i(s)$ 含基线及截至 $s$ 的纵向特征，$\boldsymbol{\beta}_s$ 为回归系数。配合 Breslow 累积基线危险率 $\hat{H}_{0,s}(s + w)$（《生存分析》讲义第 3 章延伸，PDF 第 123 页），新患者 $j$ 的条件生存预测为 $\hat{\pi}_j^{\mathrm{LM}}(s + w \mid s) = \exp\bigl(-\hat{H}_{0,s}(s + w)\exp(\hat{\boldsymbol{\beta}}_s^\top \tilde{\boldsymbol{x}}_j(s))\bigr)$。例如在 $s = 2$ 年、$w = 2$ 年测得 $\hat{H}_{0,2}(4) = 0.16$、$\hat{\beta}_2 = 0.55$，则标志物取 0.0 与 1.8 的两例患者未来 2 年条件生存概率分别为 $\exp(-0.16) = 85.2\%$ 与 $\exp(-0.16\,\mathrm{e}^{0.99}) = 65.0\%$。
+
+若需在连续随访轴上平滑更新，逐点单独拟合式（29.3）会因后期风险集萎缩导致 $\hat{\boldsymbol{\beta}}_s$ 大幅波动，且无法预测网格点之外的时刻（van Houwelingen 2007；Bull 等 2020）。
+
+van Houwelingen（2007）据此提出\term{界标超级模型}{landmark supermodel}（图 29.2B）：在关注区间取界标网格 $s_1 < \dots < s_L$（如每隔 0.25--0.5 年取一点，共 20--100 点），纵向堆叠各份界标集，并将系数参数化为 $s$ 的光滑函数 $\boldsymbol{\beta}(s) = \boldsymbol{\beta}_0 + \boldsymbol{\beta}_1 f_1(s) + \boldsymbol{\beta}_2 f_2(s)$（常用归一化多项式 $s/s_{\max}$ 与 $(s/s_{\max})^2$ 或样条）。按基线危险率设定分为两种：
+\begin{enumerate}
+  \item \textbf{分层基线超级模型（$\mathrm{ipl}$）}：按界标分层保留各自基线危险率 $h_0(t \mid s_\ell)$，极大化跨界标求和的\term{积分偏似然}{integrated partial likelihood}，对基线形状无假定，但预测限于网格点。
+  \item \textbf{比例基线超级模型（$\mathrm{ipl}^*$）}：假定 $h_0(t \mid s) = h_0(t)\exp\bigl(\theta(s)\bigr)$（$\theta(s)$ 为低阶光滑函数且 $\theta(0) = 0$），在任意连续时刻 $s$ 均可预测（van Houwelingen 2007；van Houwelingen 与 Putter 2008, 2012）：
+  \begin{equation}
+    h_i\bigl(t \mid \tilde{\boldsymbol{x}}_i(s),\, s\bigr) = h_0(t) \exp\bigl(\theta(s) + \boldsymbol{\beta}(s)^\top \tilde{\boldsymbol{x}}_i(s)\bigr), \qquad s < t \le s + w.
+    \tag{29.4}
+  \end{equation}
+\end{enumerate}
+
+堆叠数据中同一患者跨界标重复出现，点估计相合但须用按个体聚类的稳健（三明治）方差估计标准误（van Houwelingen 2007；《生存分析》讲义 8.VI 节 PDF 第 267 页；GLMLMM 讲义卷三 13.1--13.2 节 PDF 第 284--315 页）。以数值为例：设 $s_{\max} = 5$ 年上 $\hat{\theta}(s) = -0.30(s/5)$、$\hat{\beta}(s) = 0.60 - 0.15(s/5)$，且 $[1, 3]$ 与 $[3, 5]$ 上基线累积危险率增量均为 0.18。标志物恒为 1.0 的患者，在 $s = 1$ 年时未来 2 年条件生存率为 $\exp(-0.18\,\mathrm{e}^{-0.06 + 0.57}) = 74.1\%$，存活至 $s = 3$ 年后平滑升至 $\exp(-0.18\,\mathrm{e}^{-0.18 + 0.51}) = 77.9\%$。
+
+\subsubsection{协变量取值：LOCF、混合模型预测值与 Landmarking 2.0}
+
+朴素 LOCF 界标（LM1.0）既忽略测量误差，又在末次测量距界标较久时受\term{陈旧度}{staleness}（aging）影响，在单调恶化轨迹下产生滞后偏倚（Rizopoulos 等 2017；Putter 与 van Houwelingen 2022）。第一级改进是\textbf{两阶段界标法}（LM1.5 / BLUP 界标；Paige 等 2018；Bull 等 2020）：第一阶段用截至 $s$（或训练集）的纵向数据拟合线性混合效应模型（LMM），借用总体信息（类比第 21 章 21.1.3 节经验贝叶斯收缩；GLMLMM 讲义卷三 8.6--8.7 节 PDF 第 155--194 页），算出每例患者在 $s$ 处的最优线性无偏预测值（BLUP）$\hat{x}_i(s \mid s)$ 及斜率，再代入第二阶段界标 Cox。Paige 等（2018）在英格兰与威尔士 41\,373 名初级医疗 EHR 人群中用多元 LMM 两阶段界标预测 10 年心血管风险，交叉验证 $c$ 指数达 0.768（95\% CI: 0.759--0.777），Brier 分数 0.041（95\% CI: 0.039--0.042）。图 29.3 在模拟含噪稀疏数据中定量展示了 LMM-BLUP 将界标处真值估计 RMSE 降低 39.0\% 的效果。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.92]{N29-locf-vs-lmm.pdf}
+  \caption{测量越陈旧，LOCF 误差越大，LMM 经验贝叶斯预测（BLUP）可将总体 RMSE 降低近四成。模拟含噪声（$\sigma_\varepsilon = 0.48$）的不规则上升轨迹（训练集 600 例拟合 LMM，测试集 1\,200 例于 $s = 4$ 年评估）。左图（A）示末次测量在 $t = 2.4$ 年的典型患者：真值 $m_i(4) = 3.68$，LOCF 给出 2.39（低估 1.29），LMM-BLUP 借群体趋势外推给出 3.26（误差 $-0.42$）。右图（B）按陈旧度 $s - t_{\mathrm{last}}$ 分层：随间隔由 0--0.5 年增至 2.5--3.5 年，LOCF 的 RMSE 由 0.44 升至 1.27（总 RMSE 0.90），LMM-BLUP 仅由 0.34 升至 0.74（总 RMSE 0.55，降幅 39.0\%）。（本讲义绘制，模拟数据）}
+\end{figure}
+
+第二级改进是 Putter 与 van Houwelingen（2022）提出的 \textbf{Landmarking 2.0}。BLUP 界标虽改善了时刻 $s$ 处的估计，却仍在窗 $(s,\, s + w]$ 内固定该值。由联合模型的一阶近似出发，式（29.1）可近似写作（Putter 与 van Houwelingen 2022 式 2）：
+\begin{equation}
+  \pi_i(s + w \mid s) \approx \exp\!\left(-\int_s^{s+w} \tilde{h}_0(t) \exp\Bigl(\tilde{\beta}\,\E\bigl[X_i(t) \mid T_i^* \ge t,\, \bar{\boldsymbol{x}}_i(s)\bigr]\Bigr)\,\mathrm{d}t\right),
+  \tag{29.5}
+\end{equation}
+其中 $\tilde{h}_0(t)$ 与 $\tilde{\beta}$ 是工作界标模型的基线危险率与回归系数，一般不等于联合模型的相应参数；$\hat{x}_i(t \mid s) = \E[X_i(t) \mid T_i^* \ge t,\, \bar{\boldsymbol{x}}_i(s)]$（$s < t \le s + w$）完全由截至 $s$ 的历史 $\bar{\boldsymbol{x}}_i(s)$ 决定，构成\term{可预测时依协变量}{predictable time-dependent covariate}。实践中可用工作高斯过程（协方差含个体间 $\sigma_1^2$、指数衰减个体内相关 $\sigma_2^2 \exp(-\lambda|t_1 - t_2|)$ 与白噪声 $\sigma_3^2$）或从死亡时刻倒推的\term{逆时间回溯模型}{revival model}计算窗内各事件时刻的 $\hat{x}_i(t \mid s)$，再代入界标时依 Cox 模型，从而避开联合模型的高维随机效应积分。表 29.2 摘录了 Putter 与 van Houwelingen（2022）在哥本哈根 CSL-1 肝硬化试验（488 例，监测凝血酶原指数，$s = 3$ 年预测 $w = 2$ 年生存）的留一交叉验证结果：相比 LOCF（Brier 降幅 5.8\%），BLUP 与 Landmarking 2.0 将降幅提升至 8.0\%--8.7\%；而采用简化线性随机截距的联合模型因未捕捉到真实指标的随机波动与临终下降（纵向误设），Brier 降幅仅 2.1\%。
+
+\begin{table}[htbp]
+  \centering
+  \caption{哥本哈根 CSL-1 肝硬化队列（$n = 488$，$s = 3$ 年、$w = 2$ 年）各动态预测方法的留一交叉验证性能}
+  {\small\setlength{\tabcolsep}{4pt}%
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    预测方法 & Brier 误差（降幅） & KL 误差（降幅） & 校准斜率（SE） & 单变量 $\chi^2$ \\
+    \midrule
+    零模型（无协变量） & 0.1683（--） & 0.5206（--） & -- & -- \\
+    联合模型（线性随机截距） & 0.1649（2.1\%） & 0.5048（3.0\%） & 0.908（0.221） & 17.29 \\
+    朴素 LOCF 界标（LM1.0） & 0.1585（5.8\%） & 0.4932（5.3\%） & 0.858（0.238） & 12.99 \\
+    直接逆时间回溯（Revival） & 0.1565（7.0\%） & 0.4858（6.7\%） & 2.717（0.622） & 17.69 \\
+    BLUP 界标 $\hat{x}(s \mid s)$（LM1.5） & 0.1549（8.0\%） & 0.4797（7.9\%） & 0.886（0.198） & 19.30 \\
+    Landmarking 2.0 $\hat{x}(t \mid s)$ & 0.1549（8.0\%） & 0.4791（8.0\%） & 0.874（0.194） & 19.45 \\
+    Landmarking 2.0 + Revival & 0.1536（8.7\%） & 0.4751（8.7\%） & 1.168（0.256） & 20.30 \\
+    \bottomrule
+  \end{tabular}}
+  \par\smallskip
+  {\small\raggedright 注：照录自 Putter 与 van Houwelingen（2022）表 3 与表 4（CC BY-NC 4.0）。括号内为相对零模型的误差降幅；KL 为 Kullback--Leibler 误差；校准斜率由互补双对数变换后的预测概率在 5 年行政删失界标 Cox 中拟合所得。两个 Revival 模型的误差按再校准后的概率计算，校准斜率则为再校准前的结果。\par}
+\end{table}
+
+\subsection{联合模型（Joint Models）}
+
+\subsubsection{纵向子模型、生存子模型与共享随机效应}
+
+与界标法回避纵向过程建模不同，\term{联合模型}{joint model}（此处特指\term{共享随机效应联合模型}{shared random effects joint model}）同时为重复测量标志物与事件时间建立联合分布，借由个体潜随机效应 $\boldsymbol{b}_i$ 将纵向子模型与生存子模型耦合起来（Rizopoulos 2011, 2012；Rizopoulos 等 2017；Bull 等 2020）。
+
+对连续型标志物，\textbf{纵向子模型}通常采用线性混合效应模型（Rizopoulos 等 2017）：
+\begin{equation}
+  y_i(t) = m_i(t) + \varepsilon_i(t) = \boldsymbol{x}_i^\top(t)\boldsymbol{\beta} + \boldsymbol{z}_i^\top(t)\boldsymbol{b}_i + \varepsilon_i(t),
+  \qquad \boldsymbol{b}_i \sim N(\boldsymbol{0},\, \boldsymbol{D}),\quad \varepsilon_i(t) \sim N(0,\, \sigma^2).
+  \tag{29.6}
+\end{equation}
+式中 $m_i(t) = \boldsymbol{x}_i^\top(t)\boldsymbol{\beta} + \boldsymbol{z}_i^\top(t)\boldsymbol{b}_i$ 为剔除噪声 $\varepsilon_i(t)$ 后的潜在真实水平；$\boldsymbol{x}_i(t)$ 与 $\boldsymbol{z}_i(t)$ 为固定效应 $\boldsymbol{\beta}$ 与个体随机效应 $\boldsymbol{b}_i$ 的时间设计向量；$\boldsymbol{D}$ 为随机效应协方差矩阵；$\varepsilon_i(t)$ 独立于 $\boldsymbol{b}_i$ 且跨时刻独立。非线性轨迹可在 $\boldsymbol{x}_i(t)$、$\boldsymbol{z}_i(t)$ 中引入自然三次样条或 B 样条（第 9 章 9.3.3 节；ESL 讲义卷二 5.2 节与第 5 章附录，PDF 第 7、46 页）；二分类或计数标志物则改用广义线性混合效应模型（GLMM）。混合模型估计理论见 GLMLMM 讲义卷三（Fitzmaurice）第 8 章 8.1--8.4 节（PDF 第 155--194 页）、第 14 章 14.1--14.7 节（PDF 第 316--356 页）及卷二（Roback）第 9 章 9.4--9.6 节（PDF 第 102--149 页）。
+
+\textbf{生存子模型}通常采用相对危险率形式，与式（29.2）的根本区别在于进入危险率的是\emph{无误差潜轨迹} $m_i(t)$ 而非含噪观测 $y_i(t)$。标准“当前值”关联写作（Rizopoulos 等 2017）：
+\begin{equation}
+  h_i\bigl(t \mid \mathcal{M}_i(t),\, \boldsymbol{w}_i\bigr)
+  = h_0(t) \exp\bigl(\boldsymbol{\gamma}^\top \boldsymbol{w}_i + \alpha m_i(t)\bigr), \qquad t > 0,
+  \tag{29.7}
+\end{equation}
+式中 $\mathcal{M}_i(t) = \{m_i(u) : 0 \le u < t\}$ 为潜轨迹历史；$h_0(t)$ 为基线危险率（常以 B 样条或分段常数近似，以避免完全非参数基线低估标准误，Rizopoulos 2012；Rizopoulos 等 2017）；$\boldsymbol{w}_i$ 为基线协变量及系数 $\boldsymbol{\gamma}$；关联参数 $\alpha$ 为 $m_i(t)$ 每增 1 单位的对数危险率比（$\mathrm{HR} = \exp(\alpha)$）。
+
+举例说明式（29.6）--（29.7）的联动：设 $m_i(t) = (1.0 + b_{i0}) + (0.25 + b_{i1})t$、$\sigma = 0.5$、$\alpha = 0.80$。患者甲 $(b_{i0}, b_{i1}) = (0, 0)$ 与患者乙 $(0.2, 0.3)$ 在 $t = 3$ 年的潜水平分别为 1.75 与 2.85，乙对甲的瞬时危险率比为 $\exp(0.80 \times 1.10) = 2.41$；无论当次化验噪声如何波动，驱动风险的始终是无误差的 $m_i(3)$。
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{0.94\linewidth}{!}{%
+  \begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    >=Stealth,
+    lat/.style={ellipse, draw={rgb,255:red,0;green,114;blue,178}, fill={rgb,255:red,235;green,244;blue,251},
+                line width=0.9pt, minimum width=2.4cm, minimum height=0.95cm, align=center},
+    obs/.style={rectangle, rounded corners=2pt, draw=black!55, fill=white,
+                line width=0.75pt, minimum width=2.3cm, minimum height=0.82cm, align=center},
+    sub/.style={rectangle, rounded corners=3pt, dashed, line width=0.75pt, inner sep=7pt},
+    arr/.style={->, line width=0.85pt, draw=black!75, shorten >=1.5pt, shorten <=1.5pt},
+    hiarr/.style={->, line width=1.15pt, draw={rgb,255:red,213;green,94;blue,0}, shorten >=1.5pt, shorten <=1.5pt}
+  ]
+    \definecolor{okblue}{RGB}{0,114,178}
+    \definecolor{okver}{RGB}{213,94,0}
+    \definecolor{okgreen}{RGB}{0,158,115}
+    \definecolor{okgray}{RGB}{91,90,86}
+
+    % 顶层：基线协变量与共享随机效应
+    \node[obs, draw=okgray, fill=black!3] (W) at (-2.3, 3.70) {基线协变量 $\boldsymbol{w}_i$ \\[-1pt]{\scriptsize 固定效应 $\boldsymbol{\beta},\,\boldsymbol{\gamma}$}};
+    \node[lat, draw=okver, fill=okver!10, line width=1.1pt] (B) at (1.5, 2.55) {\textbf{共享随机效应} $\boldsymbol{b}_i$ \\[-1pt]{\scriptsize $\boldsymbol{b}_i \sim N(\boldsymbol{0},\,\boldsymbol{D})$}};
+
+    % 左侧：纵向子模型
+    \node[lat] (M) at (-2.3, 0.55) {无误差潜轨迹 $m_i(t)$ \\[-1pt]{\scriptsize $\boldsymbol{x}_i^\top(t)\boldsymbol{\beta} + \boldsymbol{z}_i^\top(t)\boldsymbol{b}_i$}};
+    \node[obs, draw=okblue] (Y) at (-2.3, -1.25) {重复测量观测 $y_{i1},\dots,y_{in_i}$ \\[-1pt]{\scriptsize $y_{il} = m_i(t_{il}) + \varepsilon_{il}$}};
+    \node[obs, draw=okgray!80, fill=black!2, minimum width=1.8cm] (E) at (-5.65, -1.25) {测量误差 $\varepsilon_{il}$ \\[-1pt]{\scriptsize $N(0,\,\sigma^2)$}};
+
+    % 右侧：生存子模型
+    \node[lat, draw=okgreen, fill=okgreen!10] (H) at (5.1, 0.55) {瞬时危险率 $h_i(t)$ \\[-1pt]{\scriptsize $h_0(t)\exp\{\boldsymbol{\gamma}^\top\boldsymbol{w}_i + f(\mathcal{M}_i(t),\boldsymbol{b}_i;\boldsymbol{\alpha})\}$}};
+    \node[obs, draw=okgreen] (T) at (5.1, -1.25) {事件时间与指示 $(T_i,\,\delta_i)$ \\[-1pt]{\scriptsize $T_i = \min(T_i^*,\,C_i)$}};
+
+    % 虚线框标识两子模型
+    \draw[sub, draw=okblue!70] (-6.85, -1.98) rectangle (0.15, 1.90);
+    \node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=okblue] at (-6.75, 1.82) {纵向子模型（LMM / GLMM）};
+
+    \draw[sub, draw=okgreen!75] (2.05, -1.98) rectangle (8.15, 1.90);
+    \node[anchor=north east, font=\sffamily\scriptsize\bfseries, text=okgreen] at (8.05, 1.82) {生存子模型（相对危险率）};
+
+    % 连线
+    \draw[arr] (W.south) -- (M.north);
+    \draw[arr] (W.east) .. controls (2.4, 4.35) and (5.4, 4.05) .. node[pos=0.45, above, font=\sffamily\scriptsize, text=okgray] {直接基线效应 $\boldsymbol{\gamma}$} (H.north);
+    \draw[hiarr] (B.south west) -- (M.north east);
+    \draw[hiarr] (B.south east) -- node[pos=0.28, right, xshift=3pt, yshift=3pt, font=\sffamily\scriptsize, align=left, text=okver] {经 $m_i(t)$\\或直接耦合} (H.north west);
+    \draw[arr] (M.south) -- (Y.north);
+    \draw[arr] (E.east) -- (Y.west);
+    \draw[hiarr] (M.east) -- node[above, yshift=1pt, font=\sffamily\scriptsize, align=center, text=okver] {$m_i(t)$、$m_i'(t)$\\或 $\int_0^t m_i(u)\mathrm{d}u$} (H.west);
+    \draw[arr] (H.south) -- (T.north);
+
+    % 底部条件独立注释
+    \node[anchor=center, font=\sffamily\scriptsize, text=okgray] at (0.65, -2.40)
+      {核心条件独立假定：给定随机效应 $\boldsymbol{b}_i$ 后，$(T_i,\delta_i)$ 与 $\boldsymbol{y}_i$ 条件独立，且同个体各次纵向观测 $y_{i1},\dots,y_{in_i}$ 彼此条件独立};
+  \end{tikzpicture}%
+  }
+  \caption{共享随机效应联合模型的结构与耦合机制。椭圆表示潜变量或潜过程，方框表示可观测变量；个体随机效应 $\boldsymbol{b}_i$ 同时进入纵向子模型与生存子模型，既剥离了观测噪声 $\varepsilon_{il}$，又支持通过当前潜值 $m_i(t)$、变化斜率 $m_i'(t)$、累积面积 $\int_0^t m_i(u)\,\mathrm{d}u$ 或直接共享随机效应 $\boldsymbol{\alpha}^\top \boldsymbol{b}_i$ 刻画纵向与生存过程的关联。（本讲义绘制）}
+\end{figure}
+
+式（29.7）可以按临床机理灵活拓展为多种关联函数形式（Rizopoulos 等 2017）：
+\begin{itemize}
+  \item \textbf{当前值加变化率}：$h_i(t) = h_0(t)\exp\bigl(\boldsymbol{\gamma}^\top \boldsymbol{w}_i + \alpha_1 m_i(t) + \alpha_2 m_i'(t)\bigr)$，其中 $m_i'(t) = \mathrm{d}m_i(t)/\mathrm{d}t$，区分处于相同水平但走势相反的患者；
+  \item \textbf{累积暴露（轨迹下面积）}：$h_i(t) = h_0(t)\exp\bigl(\boldsymbol{\gamma}^\top \boldsymbol{w}_i + \alpha \int_0^t m_i(u)\,\mathrm{d}u\bigr)$，或引入衰减权重 $\varrho(t - u)$ 赋予近期历史更高权重，使危险率依赖完整潜轨迹 $\mathcal{M}_i(t)$；
+  \item \textbf{直接共享随机效应}：$h_i(t) = h_0(t)\exp\bigl(\boldsymbol{\gamma}^\top \boldsymbol{w}_i + \boldsymbol{\alpha}^\top \boldsymbol{b}_i\bigr)$，不随时间显式变化，计算较简便。
+\end{itemize}
+图 29.5 对比了三位在 $s = 3$ 年潜值均为 2.0 但分别平稳、上升、回落的患者：LOCF 界标对三者预测完全相同的 3 年风险（27.8\%），而联合模型在“当前值”“当前值加斜率”“累积面积”三种关联下分别排序迥异，可见关联形式应据临床病理机理选定并辅以验证集比较。此外，联合模型家族还包含按潜亚群刻画异质轨迹的\term{联合潜类别模型}{joint latent class model, JLCM}（如 \code{lcmm}）以及面向复发与终末事件的\term{联合脆弱模型}{joint frailty model, JFM}（如 \code{frailtypack}，Bull 等 2020）。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.92]{N29-functional-forms.pdf}
+  \caption{同一当前标志物水平下，关联函数形式直接决定哪类轨迹患者的预测风险最高。左图（A）示三位在界标 $s = 3$ 年潜水平均为 2.0 的患者：患者 A 平稳（斜率 0，0--3 年面积 6.0）、患者 B 上升（$+0.50$/年，面积 3.75）、患者 C 回落（$-0.40$/年，面积 7.80）。右图（B）示 $s = 3$ 年处未来 3 年事件风险 $1 - \pi_i(6 \mid 3)$：LOCF 界标均预测 27.8\%；联合模型仅用当前值 $\alpha_1 m(t)$ 时因外推 3--6 年轨迹将三者区分为 27.8\%、42.8\% 与 20.1\%；加入斜率后患者 B 升至 69.3\%、患者 C 降至 11.6\%；采用累积面积时，前期负荷最重的患者 C 反以 33.9\% 高于患者 A（27.1\%）和患者 B（20.7\%）。（本讲义绘制，数值积分）}
+\end{figure}
+
+联合模型估计基于一条条件独立假定（图 29.4；Rizopoulos 等 2017）：\textbf{给定 $\boldsymbol{b}_i$ 后，纵向观测 $\boldsymbol{y}_i$ 与生存结局 $(T_i, \delta_i)$ 条件独立，且同个体各次纵向观测彼此条件独立}。记全部参数为 $\boldsymbol{\theta} = (\boldsymbol{\theta}_t^\top, \boldsymbol{\theta}_y^\top, \boldsymbol{\theta}_b^\top)^\top$，个体 $i$ 的边际似然为：
+\begin{equation}
+  p(\boldsymbol{y}_i,\, T_i,\, \delta_i \mid \boldsymbol{\theta})
+  = \int \left\{\prod_{l=1}^{n_i} p(y_{il} \mid \boldsymbol{b}_i,\, \boldsymbol{\theta}_y)\right\}
+         p(T_i,\, \delta_i \mid \boldsymbol{b}_i,\, \boldsymbol{\theta}_t)\,
+         p(\boldsymbol{b}_i \mid \boldsymbol{\theta}_b)\,\mathrm{d}\boldsymbol{b}_i,
+  \tag{29.8}
+\end{equation}
+式中生存条件似然 $p(T_i, \delta_i \mid \boldsymbol{b}_i, \boldsymbol{\theta}_t) = h_i(T_i \mid \mathcal{M}_i(T_i), \boldsymbol{w}_i)^{\delta_i} \exp\bigl(-\int_0^{T_i} h_i(u \mid \mathcal{M}_i(u), \boldsymbol{w}_i)\,\mathrm{d}u\bigr)$。式（29.8）的积分无闭式解：频率学派用 EM 算法配合自适应 Gauss--Hermite 求积或 Laplace 近似求极大似然估计（如 \code{JM}；EM 与 Gauss--Hermite 分别见 ESL 讲义卷二 8.5 节 PDF 第 105 页、GLMLMM 讲义卷三第 14 章 PDF 第 316--356 页）；贝叶斯方法赋予参数弱信息先验，用马尔可夫链蒙特卡罗（MCMC）自联合后验 $p(\boldsymbol{\theta}, \boldsymbol{b} \mid \mathcal{D}_n)$ 抽样（如 \code{JMbayes2}；MCMC 见 ESL 讲义卷二 8.6 节 PDF 第 112 页；Rizopoulos 2016；Rizopoulos 等 2017）。
+
+\subsubsection{联合模型的动态预测公式与蒙特卡罗估计}
+
+在开发队列 $\mathcal{D}_n$ 上拟合联合模型后，对存活至 $s$ 且拥有观测历史 $\mathcal{Y}_j(s)$ 的新患者 $j$（其随机效应 $\boldsymbol{b}_j$ 未知），Rizopoulos（2011）在贝叶斯后验预测框架下给出了动态条件生存概率（Rizopoulos 等 2017）：
+\begin{equation}
+  \pi_j(s + w \mid s)
+  = \int \int \frac{S_j\bigl(s + w \mid \mathcal{M}_j(s + w, \boldsymbol{b}_j),\, \boldsymbol{\theta}\bigr)}{S_j\bigl(s \mid \mathcal{M}_j(s, \boldsymbol{b}_j),\, \boldsymbol{\theta}\bigr)}\,
+    p\bigl(\boldsymbol{b}_j \mid T_j^* > s,\, \mathcal{Y}_j(s),\, \boldsymbol{\theta}\bigr)\,
+    p(\boldsymbol{\theta} \mid \mathcal{D}_n)\,\mathrm{d}\boldsymbol{b}_j\,\mathrm{d}\boldsymbol{\theta},
+  \tag{29.9}
+\end{equation}
+式中 $S_j\bigl(t \mid \mathcal{M}_j(t, \boldsymbol{b}_j), \boldsymbol{\theta}\bigr) = \exp\!\left(-\int_0^t h_0(u)\exp\bigl(\boldsymbol{\gamma}^\top \boldsymbol{w}_j + \alpha m_j(u, \boldsymbol{b}_j)\bigr)\,\mathrm{d}u\right)$ 为给定 $\boldsymbol{b}_j, \boldsymbol{\theta}$ 的个体生存函数；$p(\boldsymbol{\theta} \mid \mathcal{D}_n)$ 为参数后验（频率学派以 MLE 渐近正态分布近似）；$p(\boldsymbol{b}_j \mid T_j^* > s, \mathcal{Y}_j(s), \boldsymbol{\theta})$ 为新患者随机效应的后验分布。
+
+\begin{supderiv}[联合模型动态预测公式与随机效应后验分布的推导]
+简记新患者 $j$ 截至 $s$ 的已知条件为 $\mathcal{H}_j(s) = \{T_j^* > s,\, \mathcal{Y}_j(s)\}$。固定 $\boldsymbol{\theta}$，引入 $\boldsymbol{b}_j$ 作全概率展开：
+\begin{align*}
+  P\bigl(T_j^* > s + w \mid \mathcal{H}_j(s),\, \boldsymbol{\theta}\bigr)
+  &= \int P\bigl(T_j^* > s + w \mid \mathcal{H}_j(s),\, \boldsymbol{b}_j,\, \boldsymbol{\theta}\bigr)\,
+     p\bigl(\boldsymbol{b}_j \mid \mathcal{H}_j(s),\, \boldsymbol{\theta}\bigr)\,\mathrm{d}\boldsymbol{b}_j \tag*{\small （全概率公式）} \\
+  &= \int P\bigl(T_j^* > s + w \mid T_j^* > s,\, \boldsymbol{b}_j,\, \boldsymbol{\theta}\bigr)\,
+     p\bigl(\boldsymbol{b}_j \mid \mathcal{H}_j(s),\, \boldsymbol{\theta}\bigr)\,\mathrm{d}\boldsymbol{b}_j \tag*{\small （条件独立）} \\
+  &= \int \frac{S_j\bigl(s + w \mid \mathcal{M}_j(s + w, \boldsymbol{b}_j),\, \boldsymbol{\theta}\bigr)}{S_j\bigl(s \mid \mathcal{M}_j(s, \boldsymbol{b}_j),\, \boldsymbol{\theta}\bigr)}\,
+     p\bigl(\boldsymbol{b}_j \mid \mathcal{H}_j(s),\, \boldsymbol{\theta}\bigr)\,\mathrm{d}\boldsymbol{b}_j. \tag*{\small （条件概率定义）}
+\end{align*}
+再对随机效应后验应用贝叶斯定理与条件独立假定（式 29.8）：
+\begin{align*}
+  p\bigl(\boldsymbol{b}_j \mid \mathcal{H}_j(s),\, \boldsymbol{\theta}\bigr)
+  &\propto p\bigl(T_j^* > s,\, \mathcal{Y}_j(s) \mid \boldsymbol{b}_j,\, \boldsymbol{\theta}\bigr)\, p(\boldsymbol{b}_j \mid \boldsymbol{\theta}) \tag*{\small （贝叶斯定理）} \\
+  &= \left\{\prod_{l=1}^{n_j(s)} p(y_{jl} \mid \boldsymbol{b}_j,\, \boldsymbol{\theta})\right\}
+     S_j\bigl(s \mid \mathcal{M}_j(s, \boldsymbol{b}_j),\, \boldsymbol{\theta}\bigr)\,
+     p(\boldsymbol{b}_j \mid \boldsymbol{\theta}). \tag*{\small （纵--生与观测独立）}
+\end{align*}
+最后对 $p(\boldsymbol{\theta} \mid \mathcal{D}_n)$ 积分得式（29.9）。存活概率项 $S_j(s \mid \mathcal{M}_j(s, \boldsymbol{b}_j))$ 进入后验，表明“已存活至 $s$”本身会将 $\boldsymbol{b}_j$ 拉向更低危方向（Rizopoulos 2011；Rizopoulos 等 2017）。
+\end{supderiv}
+
+式（29.9）可通过三步蒙特卡罗抽样计算并同步给出 95\% 可信区间（Rizopoulos 2011；Rizopoulos 等 2017）：（1）自参数后验（或 MLE 渐近正态分布）抽取 $K$ 组 $\boldsymbol{\theta}^{(1)}, \dots, \boldsymbol{\theta}^{(K)}$（如 $K = 200$--$500$）；（2）对每组 $\boldsymbol{\theta}^{(k)}$ 用 Metropolis--Hastings 算法自 $p(\boldsymbol{b}_j \mid T_j^* > s, \mathcal{Y}_j(s), \boldsymbol{\theta}^{(k)})$ 抽取 $\boldsymbol{b}_j^{(k)}$；（3）计算 $\pi_j^{(k)}(s + w \mid s) = S_j\bigl(s + w \mid \mathcal{M}_j(s + w, \boldsymbol{b}_j^{(k)}), \boldsymbol{\theta}^{(k)}\bigr) / S_j\bigl(s \mid \mathcal{M}_j(s, \boldsymbol{b}_j^{(k)}), \boldsymbol{\theta}^{(k)}\bigr)$，取均值或中位数为点预测、2.5\% 与 97.5\% 分位数为 95\% 可信区间。
+
+以数值为例说明“纵向历史 + 存活事实”联合更新机制：设随机截距模型 $m_i(t) = 1.0 + b_i$（$b_i \sim N(0,\, 0.5^2)$，$\sigma = 0.5$），$h_0 = 0.05$/年，$\alpha = 1.0$。新患者在 $t = 0$ 仅测得 $y_{j1} = 2.0$，正态共轭更新得 $b_j \mid y_{j1} \sim N(+0.50,\, 0.125)$，代入均值粗算 2 年生存率为 $\exp(-0.10\,\mathrm{e}^{1.50}) = 63.9\%$，对 $b_j$ 精确积分得 62.9\%。若其存活至 $s = 2$ 且在 $t = 1, 2$ 年又两次测得 2.0，仅凭 3 次纵向观测得后验均值 $+0.75$，乘以存活因子 $\exp(-0.10\,\mathrm{e}^{1.0 + b_j})$ 后，高 $b_j$ 权重受压，精确联合后验均值回调至 $+0.71$，精确 2 年条件生存率为 57.0\%，同时后验方差明显缩小、可信带收窄。
+
+\subsection{界标法与联合模型的选择与权衡}
+
+综合 Rizopoulos 等（2017）、Putter 与 van Houwelingen（2022）、Bull 等（2020）和 Nicolaie 等（2013），两类方法的取舍集中在四个维度（表 29.3）。
+
+\textbf{一、效率与稳健性。}当纵向子模型与关联形式设定正确时，联合模型利用全部似然信息，效率最高。例如 Rizopoulos 等（2017）\footnote{本段数字取自该文 2013 年的预印本（arXiv:1306.6479），未与正式发表版逐项核对。}分析 285 例主动脉瓣移植队列（1\,262 次超声压差测量，再手术或死亡 125 例，43.9\%），在 $s = 7.5$ 年（207 例在风险中）、$w = 2$ 年上，联合模型均优于朴素 LOCF 界标。只用当前值时，按绝对误差损失计算的预测误差 $\widehat{\mathrm{PE}} = 0.1732$ 对 $0.1888$，$\widehat{\mathrm{AUC}} = 0.6106$ 对 $0.5587$；用当前值加斜率时，$\widehat{\mathrm{PE}} = 0.1647$ 对 $0.1877$，$\widehat{\mathrm{AUC}} = 0.5958$ 对 $0.5300$。在 $[0,\, 15]$ 年上汇总的动态一致性指数 $\hat{C}_{\mathrm{dyn}}^{\Delta t=2}$ 也更高（当前值加斜率：$0.6592$ 对 $0.6238$）。反之，若真实轨迹呈非平稳随机波动而联合模型误设为线性随机效应，则会反被界标法超越（Putter 与 van Houwelingen 2022 及表 29.2）。联合模型在所有时刻保持概率自洽（Jewell--Nielsen consistency），界标法跨时刻不严格自洽，但正如 Putter 与 van Houwelingen（2022）所言，“自洽性既是福也是祸”，即界标法以放弃全局自洽换取对未知复杂轨迹的局部稳健性。
+
+\textbf{二、计算与多标志物扩展。}界标法拟合常规 Cox，数万例 EHR 数据仅需数秒，可纳入十余个时依协变量（Rizopoulos 等 2017；Bull 等 2020）。联合模型需高维数值积分或 MCMC，超过 3--5 个非线性纵向指标时随机效应维数迅速突破 10 维，收敛与关联形式组合选择均成瓶颈（Rizopoulos 等 2017；Putter 与 van Houwelingen 2022）；此时两阶段混合模型界标（Paige 等 2018）或 Landmarking 2.0 是更务实的折中。
+
+\textbf{三、缺失、误差与访视假定。}朴素 LOCF 界标假定无测量误差、MCAR 缺失且访视与删失独立于标志物历史（Rizopoulos 等 2017）。联合模型依托完全似然，自动剥离误差、支持 MAR，并允许访视与删失依赖已观测历史 $\mathcal{Y}_i(t)$。两阶段界标可借 LMM 降噪，但第一阶段忽略生存信息性脱落且误差不传至第二阶段（Bull 等 2020）。
+
+\textbf{四、竞争风险扩展。}老年痴呆预测中的非痴呆死亡（Blanche 等 2015）、骨髓移植后复发预测中的非复发死亡（Nicolaie 等 2013）及主动脉瓣移植后再手术预测中的再手术前死亡（Rizopoulos 等 2017）均属竞争风险（第 4 章 4.6 节；《生存分析》讲义第 9 章 9.IV--VII 节，PDF 第 304--322 页）。两类方法均可预测动态累积发生率函数（CIF）：界标法可拟合界标特定原因 Cox 或界标 Fine--Gray 模型（Nicolaie 等 2013；Bull 等 2020）；联合模型则通过共享随机效应联立多个特定原因危险率子模型（Rizopoulos 2012；Blanche 等 2015；\code{JMbayes2::crisk\_setup()}）。
+
+\begin{table}[htbp]
+  \centering
+  \caption{朴素界标法、两阶段界标／Landmarking 2.0 与联合模型的系统对比}
+  {\small\setlength{\tabcolsep}{3.5pt}%
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    比较维度 & 朴素 LOCF 界标法（LM1.0） & 两阶段界标／Landmarking 2.0 & 共享随机效应联合模型（JM） \\
+    \midrule
+    建模假定与稳健性 & 假定最少，局部窗行政删失抗非比例风险，不依赖纵向轨迹设定 & 需设定工作纵向模型（LMM 或高斯过程），对生存模型仍具局部稳健性 & 需同时正确设定纵向轨迹、随机效应分布、关联形式与基线危险率；纵向误设较敏感 \\
+    测量误差与陈旧度 & 不校正测量误差，受末次测量陈旧度影响大 & LMM-BLUP 显著消噪与缓解陈旧；LM2.0 进一步外推窗内期望轨迹 & 在统一似然中内生剥离测量误差并动态外推无误差潜轨迹 \\
+    缺失与访视假定 & 需 MCAR 缺失，访视与删失须独立于标志物历史 & 第一阶段支持 MAR，但忽略生存信息性脱落与阶段间不确定性传递 & 完全似然支持 MAR，允许访视安排与删失依赖已观测历史 $\mathcal{Y}_i(s)$ \\
+    关联形式灵活性 & 仅用现值或粗糙经验斜率、阶梯面积 & 可纳入 BLUP 现值、斜率或可预测时依期望 $\hat{x}_i(t \mid s)$ & 原生支持潜现值、瞬时导数（斜率）、积分面积、加权历史与多变量交互 \\
+    多标志物与计算 & 极快（秒级），可轻松纳入数十个连续/分类时依变量 & 较快（秒至分钟级），易于扩展至多标志物与大规模 EHR（数万例） & 较慢（分钟至小时级），超过 3--5 个非线性纵向指标时高维积分或 MCMC 困难 \\
+    竞争风险支持 & 界标特定原因 Cox 或界标 Fine--Gray 模型 & 同左，直接替换第一阶段预测协变量 & 特定原因危险率共享随机效应联合模型 \\
+    临床部署门槛 & 极低，公式清晰透明，常规统计软件即可实现 & 中等，需保存第一阶段 LMM 参数以算新患者 BLUP & 较高，新患者实时预测需调用蒙特卡罗抽样程序 \\
+    \bottomrule
+  \end{tabularx}}
+  \par\smallskip
+  {\small\raggedright 注：综合整理自 Rizopoulos 等（2017）、Bull 等（2020）、Putter 与 van Houwelingen（2022）及 Nicolaie 等（2013）。\par}
+\end{table}
+
+\begin{supnote}[选型建议]
+实际研究中可按三条原则快速定型：（1）大规模 EHR（数万例、多指标）优先选\textbf{两阶段界标法或界标超级模型}（Paige 等 2018），中等样本聚焦 1--2 个核心定量标志物（如 PSA、eGFR、胆红素）优先考虑\textbf{联合模型}；（2）噪声大或复查稀疏不规则时，避免朴素 LOCF，至少升级为两阶段 LMM 界标（LM1.5）；（3）机理高度依赖斜率或累积负荷且轨迹平滑时联合模型最优，波动大、形状难以设定时 Landmarking 2.0 更稳健。最终应在独立或交叉验证集上以相同 IPCW 指标（29.8 节）实证比较后定夺。
+\end{supnote}
+
+\subsection{动态预测的性能评价}
+
+主线第 15 章（15.1.4、15.2.11、15.3.6 节）与第 23 章配套译读（McLernon 等 2023；van Geloven 等 2022）介绍了基线生存与竞争风险模型评价框架。动态预测沿用同一逻辑，但有两项升级（Rizopoulos 2011；Blanche 等 2015；Rizopoulos 等 2017）：一是所有指标变为界标 $s$ 与窗宽 $w$ 的\textbf{二元函数}，常固定 $w$ 绘出随 $s$ 变化的曲线；二是每个界标 $s$ 上的评价严格限于风险集 $\mathcal{R}(s) = \{i : T_i > s\}$，且预测风险 $\hat{r}_i(s, w) = 1 - \hat{\pi}_i(s + w \mid s)$ 只能动用 $t \le s$ 的历史。
+
+\subsubsection{各界标时点上的时间依赖 AUC 与动态一致性指数}
+
+在界标 $s$ 和窗 $(s,\, s + w]$ 上，窗内发生目标事件者为\textbf{病例}（无竞争风险为 $T_i^* \in (s,\, s + w]$；有竞争风险另加事件类型 $\epsilon_i = 1$），存活过 $s + w$ 者为\textbf{对照}（$T_j^* > s + w$）；有竞争风险评估 CIF 时，Blanche 等（2015）同时考察将窗内竞争事件（$\epsilon_j = 2$）纳入对照的口径（与第 23 章配套译读一致）。\textbf{动态时间依赖 AUC}定义为随机病例 $i$ 预测风险高于随机对照 $j$ 的概率（Rizopoulos 2011；Blanche 等 2015；Rizopoulos 等 2017）：
+\begin{equation}
+  \mathrm{AUC}(s, w)
+  = P\Bigl(\hat{r}_i(s, w) > \hat{r}_j(s, w) \;\Big|\; T_i^* \in (s,\, s + w],\; T_j^* > s + w\Bigr).
+  \tag{29.10}
+\end{equation}
+
+处理窗内右删失主要有两类加权策略：
+\begin{enumerate}
+  \item \textbf{非参数逆概率删失加权（IPCW）}（Blanche 等 2015；原理见《因果推断》讲义卷二 12.6 节，PDF 第 27 页）：用删失时间 Kaplan--Meier 估计条件未删失概率 $\hat{G}_s(u) = \hat{G}(u)/\hat{G}(s)$，给窗内明确病例赋权 $1/\hat{G}_s(T_i-)$、存活过 $s + w$ 对照赋权 $1/\hat{G}_s(s + w)$（竞争事件纳入对照时赋权 $1/\hat{G}_s(T_j-)$），窗内删失者权重为 0。Blanche 等（2015）证明了 IPCW 动态 AUC 与 Brier 估计的渐近正态性，导出同时置信带与双模型曲线比较检验，并以法国 Paquid 与 Three-City 队列痴呆预测（伴死亡竞争风险）作了实证。IPCW 不依赖待评模型，跨模型家族外部验证最为公平。
+  \item \textbf{基于模型的加权（model-based）}（Rizopoulos 2011；Rizopoulos 等 2017）：对窗内删失个体 $i$ 用待评联合模型计算其至 $s + w$ 的条件事件概率 $1 - \hat{\pi}_i(s + w \mid T_i)$ 与条件生存概率 $\hat{\pi}_i(s + w \mid T_i)$，分别作为该个体计入病例与对照的权重。模型正确时方差更小且允许删失依赖纵向历史，但模型误设会引入偏倚（\code{JMbayes2::tvROC()} 同时提供 \code{"model-based"} 与 \code{"IPCW"}）。
+\end{enumerate}
+
+若需将整个随访期 $[0,\, t_{\max}]$ 汇总为单指标，Rizopoulos（2011）提出固定窗宽 $\Delta t$ 的\term{动态一致性指数}{dynamic concordance index}（Rizopoulos 等 2017）：
+\begin{equation}
+  C_{\mathrm{dyn}}^{\Delta t}
+  = \frac{\int_0^{t_{\max}} \mathrm{AUC}(s, \Delta t)\, P\{E(s)\}\,\mathrm{d}s}{\int_0^{t_{\max}} P\{E(s)\}\,\mathrm{d}s},
+  \qquad P\{E(s)\} = \bigl\{S(s) - S(s + \Delta t)\bigr\} S(s + \Delta t),
+  \tag{29.11}
+\end{equation}
+式中 $P\{E(s)\}$ 为时刻 $s$ 任取一对个体恰为可比病例--对照对的概率，以 Kaplan--Meier 曲线估计，积分用 15 点 Gauss--Kronrod 求积计算（Rizopoulos 等 2017）。
+
+\subsubsection{动态时间依赖 Brier 分数与积分预测误差}
+
+综合衡量区分度与校准的恰当评分规则是\textbf{动态时间依赖 Brier 分数}（Blanche 等 2015；Rizopoulos 等 2017；第 15 章 15.1.2 与 15.1.4 节）：$\mathrm{BS}(s, w) = \E[\{I(T^* \le s + w) - \hat{r}(s, w)\}^2 \mid T^* > s]$。在风险集 $\mathcal{R}(s)$（人数 $n(s)$）上的非参数 IPCW 估计量为（Blanche 等 2015）：
+\begin{equation}
+  \widehat{\mathrm{BS}}(s, w)
+  = \frac{1}{n(s)} \sum_{i \in \mathcal{R}(s)} \hat{W}_i(s, w) \bigl\{\tilde{Y}_i(s, w) - \hat{r}_i(s, w)\bigr\}^2,
+  \tag{29.12}
+\end{equation}
+式中 $\tilde{Y}_i(s, w) = I(T_i \le s + w,\, \delta_i = 1)$（竞争风险下改为 $\epsilon_i = 1$），权重 $\hat{W}_i(s, w) = I(T_i \le s + w,\, \delta_i = 1)/\hat{G}_s(T_i-) + I(T_i > s + w)/\hat{G}_s(s + w)$；若存在竞争事件（$\epsilon_i = 2$），窗内竞争事件者 $\tilde{Y}_i = 0$ 且以 $1/\hat{G}_s(T_i-)$ 计入上式（Blanche 等 2015）。对照同界标零模型 $\widehat{\mathrm{BS}}_{\mathrm{null}}(s, w)$ 得\textbf{尺度化动态 Brier 分数} $R^2_{\mathrm{BS}}(s, w) = 1 - \widehat{\mathrm{BS}}(s, w) / \widehat{\mathrm{BS}}_{\mathrm{null}}(s, w)$（第 15 章 15.1.2 节）；在窗 $(s,\, s + w]$ 上对各时刻积分则得\textbf{积分 Brier 分数}（\code{JMbayes2::tvBrier(..., integrated = TRUE)}；Rizopoulos 等 2017）。
+
+以数值为例手算式（29.12）：设界标 $s = 2$ 年、窗宽 $w = 2$ 年风险集含 4 例患者：患者 1 于 2.5 年事件（$\hat{r}_1 = 0.70$），患者 2 于 3.0 年右删失（$\hat{r}_2 = 0.40$），患者 3、4 存活过 4 年（$\hat{r}_3 = 0.20$、$\hat{r}_4 = 0.10$）。仅在 3.0 年有 3 例在风险者中 1 例删失，故 $u < 3.0$ 时 $\hat{G}_2(u) = 1$，$u \ge 3.0$ 时 $\hat{G}_2(u) = 2/3$。四例 IPCW 权重依次为 $1.0, 0, 1.5, 1.5$（权重和 4.0，删失者权重均摊给两位留存者），加权平方误差贡献依次为 $0.090, 0, 0.060, 0.015$，得 $\widehat{\mathrm{BS}}(2, 2) = 0.165 / 4 = 0.0413$。
+
+\subsubsection{动态校准评价与验证中的信息泄漏防范}
+
+除区分度与 Brier 分数外，应在关键界标 $s$ 上分别评估均值校准（$O/E(s, w)$）、弱校准（界标校准斜率，表 29.2）与中等校准（动态校准曲线、$\mathrm{ICI}(s, w)$、$E_{50}$、$E_{90}$；第 15 章 15.3.6 节与第 23 章配套译读），并可延伸至动态决策曲线净获益（第 16 章；\code{JMbayes2::calibration\_plot()}、\code{calibration\_metrics()}、\code{tvNB()}）。交叉验证或自助法（bootstrap；第 17 章；ESL 讲义卷一 7.10--7.11 节，PDF 第 220、228 页）与外部验证中必须严防两类\textbf{信息泄漏}：（1）\textbf{跨折泄漏}，按\emph{患者个体}划折，第一阶段 LMM 与联合模型全部参数只在训练集拟合；（2）\textbf{时间前向泄漏}，对验证集个体在界标 $s$ 预测时严格截断，\emph{只输入 $t_{jl} \le s$ 的测量}来计算 LOCF、BLUP 或随机效应后验。
+
+图 29.6 在严格防泄漏的模拟外部验证（训练集 1\,200 例，验证集 2\,500 例）中对比了四类模型在 5 个界标时点（$w = 2$ 年）的动态性能。随访推进后，静态基线 Cox 区分度下滑而三类动态模型持续攀升；至 $s = 4.5$ 年，联合模型（AUC 0.837，Brier 0.1524，尺度化 Brier 34.4\%）与 LMM 两阶段界标（AUC 0.837，Brier 0.1538，33.8\%）明显优于朴素 LOCF 界标（AUC 0.816，Brier 0.1636，29.6\%）及静态基线（AUC 0.674，Brier 0.2178，6.3\%），且联合模型在 $s = 3.5$ 年的动态校准谱更宽、偏离更小（图 29.6C）。
+
+\begin{figure}[htbp]
+  \centering
+  \supgraphic[0.92]{N29-dynamic-eval.pdf}
+  \caption{随访越长，静态基线预测越易退化，动态模型则借重复测量持续提升区分度并压低 Brier 误差。模拟随机截距--斜率标志物与 Weibull 生存过程（训练集 $n = 1\,200$，独立验证集 $n = 2\,500$，事件率 62.1\%；验证集各界标仅用 $t \le s$ 历史预测 $w = 2$ 年风险，IPCW 评价）。左图（A）$\mathrm{AUC}(s, 2)$：自 $s = 0.5$ 至 4.5 年，静态 Cox 由 0.715 降至 0.674，LOCF 升至 0.816，LMM 界标与联合模型均升至 0.837。中图（B）Brier 分数：在 $s = 4.5$ 年，零模型 0.2324，静态基线 0.2178，LOCF 0.1636，LMM 界标与联合模型分别为 0.1538 与 0.1524。右图（C）$s = 3.5$ 年（$n = 1\,264$，事件 392 例）五分位动态校准：联合模型贴近 $45^\circ$ 线，预测风险的范围也宽（$O/E = 0.95$，平均绝对差 0.019）；LOCF 界标居中（$O/E = 0.98$，平均绝对差 0.023）；静态模型的预测风险范围较窄，波动更大（$O/E = 0.99$，平均绝对差 0.046）。（本讲义绘制，模拟数据）}
+\end{figure}
+
+\subsection{R 语言实现：界标法与联合模型}
+
+下面两段最小代码分别示范基于 \code{dynpred::cutLM()} 的比例基线界标超级模型与基于 \code{JMbayes2} 的贝叶斯联合模型（函数与参数均据官方文档）。需注意 van Houwelingen 与 Putter（2012）配套的 \code{dynpred} 已于 2026 年 4 月从 CRAN 主库归档，可自 CRAN Archive 安装，或直接用基础 R 配合 \code{survival} 完成同样的风险集筛选与行政删失。
+
+第一段代码从长格式数据构造堆叠界标集并拟合式（29.4）：\code{cutLM()} 保留原始时间尺度（截断至 \code{horizon}）并生成界标列 \code{LM}，故 \code{coxph()} 须用计数过程记号 \code{Surv(LM, survyrs, survstat)} 配合 \code{cluster = id} 输出三明治标准误；设 \code{right = FALSE} 以纳入恰在界标当天测得的值（默认 \code{right = TRUE} 仅取严格早于 \code{LM} 者）。
+
+\begin{RCode}[示例代码]
+library(survival); library(dynpred)   # dynpred 可自 CRAN Archive 获取
+lms <- seq(0, 4, by = 0.5); w <- 2    # 界标网格 s 与预测窗宽 w
+lm_list <- lapply(lms, function(s) {
+  cutLM(long_dat, outcome = list(time = "survyrs", status = "survstat"),
+        LM = s, horizon = s + w,
+        covs = list(fixed = c("age", "sex"), varying = "marker"),
+        format = "long", id = "id", rtime = "mtime", right = FALSE)
+})
+lm_stack <- do.call(rbind, lm_list)
+lm_stack$s_norm <- lm_stack$LM / max(lms)
+# 比例基线界标超级模型（ipl*），cluster = id 输出稳健三明治标准误
+fit_lm <- coxph(Surv(LM, survyrs, survstat) ~ age + sex + marker +
+                  marker:s_norm + s_norm + I(s_norm^2),
+                data = lm_stack, cluster = id)
+\end{RCode}
+
+第二段代码用 \code{JMbayes2} 在内置肝硬化数据 \code{pbc2}（纵向）与 \code{pbc2.id}（生存）上拟合样条纵向子模型、Cox 子模型与含现值加斜率关联的联合模型（\code{jm()}）。预测新患者时须先截断至界标 \code{t0} 并将 \code{years} 设为 \code{t0}、\code{status2} 设为 0 以表存活至 \code{t0}；性能评价调用 \code{tvAUC()}、\code{tvBrier()} 与 \code{calibration\_metrics()}。
+
+\begin{RCode}[示例代码]
+library(JMbayes2); library(splines)
+pbc2.id$status2 <- as.numeric(pbc2.id$status != "alive")
+pbc2$status2    <- as.numeric(pbc2$status != "alive")
+lmeFit <- lme(log(serBilir) ~ ns(year, 2) * sex, data = pbc2,
+              random = ~ ns(year, 2) | id)
+coxFit <- coxph(Surv(years, status2) ~ drug + age, data = pbc2.id)
+ff <- list("log(serBilir)" =
+             ~ value(log(serBilir)) + slope(log(serBilir)))
+jmFit <- jm(coxFit, lmeFit, time_var = "year", functional_forms = ff)
+nd <- subset(pbc2, id == 2 & year < 3); nd$years <- 3; nd$status2 <- 0
+pred <- predict(jmFit, newdata = nd, process = "event",
+                times = seq(3, 6, by = 0.5), return_newdata = TRUE)
+# 以下直接用训练集，只演示语法；正式评价须用独立数据或 create_folds() 的折外预测
+tvAUC(jmFit, pbc2, Tstart = 3, Dt = 3, type_weights = "IPCW")
+tvBrier(jmFit, pbc2, Tstart = 3, Dt = 3, type_weights = "IPCW")
+calibration_metrics(jmFit, pbc2, Tstart = 3, Dt = 3)
+\end{RCode}
+
+\subsection{小结}
+
+\begin{itemize}
+  \item 动态预测在随访界标 $s$ 结合“存活至 $s$”与截至 $s$ 的重复测量历史更新窗 $(s,\, s + w]$ 条件生存概率 $\pi_i(s + w \mid s)$，区别于第 20 章针对日历时间校准漂移的参数更新。
+  \item 重复测量提供当前水平、变化率、个体内变异度与累积暴露四类特征，同时伴随测量误差、不规则采样与信息性访视等统计干扰。
+  \item Bull 等（2020）将纵向预测归纳为三大目标（A1--A3）与七类框架，界标法、两阶段建模与联合模型是右删失生存动态预测的核心支柱。
+  \item 临床随访标志物多属内部时依协变量，未来路径未知且存在性以存活为前提，扩展 Cox 不能直接积分预测，冻结末次值会造成低估偏倚。
+  \item 界标法经筛风险集、固定截至 $s$ 协变量、终点行政删失三步建模；多界标堆叠可拟合比例基线超级模型（须用聚类三明治方差），以 LMM-BLUP 或 Landmarking 2.0 替代 LOCF 可大幅降噪减陈旧。
+  \item 联合模型借共享随机效应联立纵向混合模型与生存模型，在统一似然下同步校正误差、支持 MAR 并灵活表达斜率与累积负荷关联，经蒙特卡罗抽样给出动态点预测与可信区间。
+  \item 选型须权衡效率、稳健性与计算：单/双标志物且轨迹平滑优先联合模型，大规模多变量 EHR 或复杂波动轨迹优先两阶段界标与 Landmarking 2.0。
+  \item 动态性能为 $(s, w)$ 二元函数，应在多个界标用 IPCW 评价时间依赖 AUC、Brier 分数与校准曲线，并严防跨个体与跨时间信息泄漏。
+\end{itemize}
+
+\begin{selftest}
+\begin{enumerate}
+  \item 某慢性肾脏病队列随访估算肾小球滤过率（eGFR），研究者用全随访数据拟合了含时依协变量 $\mathrm{eGFR}_i(t)$ 的扩展 Cox 模型，然后在 $s = 2$ 年时把新患者末次测得的 eGFR 代入该模型积分预测 2--5 年肾衰竭风险。指出该做法的两处根本统计错误，并说明改用界标法或联合模型如何分别解决。
+  \item 在某肿瘤术后队列界标 $s = 3$ 年、预测窗 $w = 2$ 年（终点 5 年）的验证集中，共有 5 例患者处于风险中：患者 1 在 3.4 年复发（预测 2 年风险 0.80），患者 2 在 4.0 年右删失（0.50），患者 3 在 4.2 年复发（0.60），患者 4 与患者 5 均无复发存活过 5 年（预测风险分别为 0.30 与 0.10）。按式（29.12）手工计算条件删失分布 $\hat{G}_3(u)$、各患者 IPCW 权重以及动态时间依赖 Brier 分数 $\widehat{\mathrm{BS}}(3, 2)$。
+  \item 某医院拟基于 50\,000 例门诊 EHR 数据开发 5 年心血管病动态预测工具，计划同时利用反复记录的收缩压、低密度脂蛋白、空腹血糖、eGFR、体质指数和降压用药史共 6 项不规则测量指标；另一研究团队则拟在 400 例肝移植受者队列中利用定期检测的血清胆红素预测 2 年移植物失功。为这两个项目分别推荐动态预测建模方案并说明理由。
+\end{enumerate}
+\end{selftest}
+
+\subsection*{参考文献}
+
+\begin{comprefs}
+  \item Blanche P, Proust-Lima C, Loub\`{e}re L, Berr C, Dartigues JF, Jacqmin-Gadda H (2015). Quantifying and comparing dynamic predictive accuracy of joint models for longitudinal marker and time-to-event in presence of censoring and competing risks. \emph{Biometrics}, 71(1):102--113. DOI: \nolinkurl{10.1111/biom.12232}
+  \item Bull LM, Lunt M, Martin GP, Hyrich K, Sergeant JC (2020). Harnessing repeated measurements of predictor variables for clinical risk prediction: a review of existing methods. \emph{Diagnostic and Prognostic Research}, 4(1):9. DOI: \nolinkurl{10.1186/s41512-020-00078-z}
+  \item Kalbfleisch JD, Prentice RL (2002). \emph{The Statistical Analysis of Failure Time Data} (2nd ed.). John Wiley \& Sons, Hoboken. DOI: \nolinkurl{10.1002/9781118032985}
+  \item Nicolaie MA, van Houwelingen JC, de Witte TM, Putter H (2013). Dynamic prediction by landmarking in competing risks. \emph{Statistics in Medicine}, 32(12):2031--2047. DOI: \nolinkurl{10.1002/sim.5665}
+  \item Paige E, Barrett J, Stevens D, Keogh RH, Sweeting MJ, Nazareth I, Petersen I, Wood AM (2018). Landmark models for optimizing the use of repeated measurements of risk factors in electronic health records to predict future disease risk. \emph{American Journal of Epidemiology}, 187(7):1530--1538. DOI: \nolinkurl{10.1093/aje/kwy018}
+  \item Putter H, van Houwelingen HC (2022). Landmarking 2.0: Bridging the gap between joint models and landmarking. \emph{Statistics in Medicine}, 41(11):1901--1917. DOI: \nolinkurl{10.1002/sim.9336}
+  \item Rizopoulos D (2011). Dynamic predictions and prospective accuracy in joint models for longitudinal and time-to-event data. \emph{Biometrics}, 67(3):819--829. DOI: \nolinkurl{10.1111/j.1541-0420.2010.01546.x}
+  \item Rizopoulos D (2012). \emph{Joint Models for Longitudinal and Time-to-Event Data: With Applications in R}. Chapman \& Hall/CRC, Boca Raton. DOI: \nolinkurl{10.1201/b12208}
+  \item Rizopoulos D (2016). The R package JMbayes for fitting joint models for longitudinal and time-to-event data using MCMC. \emph{Journal of Statistical Software}, 72(7):1--46. DOI: \nolinkurl{10.18637/jss.v072.i07}
+  \item Rizopoulos D, Molenberghs G, Lesaffre EMEH (2017). Dynamic predictions with time-dependent covariates in survival analysis using joint modeling and landmarking. \emph{Biometrical Journal}, 59(6):1261--1276. DOI: \nolinkurl{10.1002/bimj.201600238}
+  \item van Houwelingen HC (2007). Dynamic prediction by landmarking in event history analysis. \emph{Scandinavian Journal of Statistics}, 34(1):70--85. DOI: \nolinkurl{10.1111/j.1467-9469.2006.00529.x}
+  \item van Houwelingen HC, Putter H (2008). Dynamic predicting by landmarking as an alternative for multi-state modeling: an application to acute lymphoid leukemia data. \emph{Lifetime Data Analysis}, 14(4):447--463. DOI: \nolinkurl{10.1007/s10985-008-9099-8}
+  \item van Houwelingen HC, Putter H (2012). \emph{Dynamic Prediction in Clinical Survival Analysis}. Chapman \& Hall/CRC, Boca Raton. DOI: \nolinkurl{10.1201/b11311}
+\end{comprefs}

@@ -1,0 +1,440 @@
+\section{模型稳定性与个体预测的不确定性}
+
+\begin{supnote}[导读]
+临床预测模型的常规评价长期聚焦于 $c$ 统计量、校准斜率与净获益等群体汇总指标，却忽略了一个与个体诊疗直接相关的问题：若换用来自同一目标总体的另一份等规模开发样本，按相同步骤建出的模型对同一名患者给出的估计风险会波动多大。本章补足 Steyerberg（2019）原书未系统展开的主题，衔接主线第 1 章（1.2.2 节）、第 5 章、第 11 章、第 13 章、第 15--17 章与第 25 章，系统介绍模型稳定性的四个层次、自助法稳定性诊断、影响因素、个体预测区间及共形预测方法。正文取材并整合自 Riley 与 Collins（2023）、Riley 等（2021，2023，2025，2026）、Pate 等（2019，2020）、Angelopoulos 与 Bates（2023）、Vazquez 与 Facelli（2022）及 Olsson 等（2022）。记号方面，本章以 $N$ 表示开发样本量、$B$ 表示自助重抽样次数、$\hat{p}_i$ 与 $\hat{p}_{bi}$ 分别表示原模型与第 $b$ 个自助模型对第 $i$ 名患者的估计风险；在共形预测一节中，沿用文献惯例用 $n$ 表示独立校准集样本量，以 $\alpha$ 表示预设错误率，与主线第 15 章的校准截距 $a$ 区分。
+\end{supnote}
+
+\subsection{问题：区分度良好为何不保证个体预测稳定}
+
+在临床预测模型开发中，研究者拟合模型后通常报告表观性能与乐观度校正性能（第 5 章、第 17 章）。当乐观度校正后的 $c$ 统计量达到 0.80 左右、整体校准接近理想值时，模型往往会被视作性能优良并投入应用。然而，良好的群体区分度并不能保证模型对具体个体的风险估计可靠。
+
+任何临床预测模型都是特定开发样本、候选预测因子与建模流程共同作用的产物。正如 Harrell（2015）所强调的，手头样本建出的方程或算法只是一个\term{示例模型}{example model}（Riley 与 Collins，2023）。若从同一目标总体中另行抽取等规模样本并重复完全相同的建模流程，所得模型在入选预测因子、回归权重、函数形式、惩罚参数或树结构上都可能显著不同。这些潜在替代模型共同构成了\term{模型多重宇宙}{multiverse of prediction models}（Riley 等，2023）。当同一名患者的估计风险在该多重宇宙中大幅摆动时，模型便存在严重的\term{预测不稳定性}{prediction instability}（Riley 与 Collins，2023）。
+
+急性心肌梗死 GUSTO-I 队列的实例显示了群体指标与个体稳定性之间的脱节（Riley 等，2023）。从总队列（$N = 40\,830$，30 天死亡 2851 例，事件率约 7\%）随机抽取 500 例小样本（35 例死亡），纳入 8 个预测因子拟合 lasso logistic 回归。该模型表观 $c$ 统计量达 0.82，500 个自助模型作用于原样本时，95\% 的 $c$ 统计量集中落在 0.77--0.82。但在个体层面，一名原估计 30 天死亡风险为 0.20 的患者，在 500 个自助模型中的估计风险跨越约 0 至 0.80。$c$ 统计量衡量全体“事件--非事件”配对的排序一致性（第 15 章 15.2 节），只要高低危个体的相对次序大体不变，即便绝对概率估值大幅漂移，$c$ 统计量仍显得稳健。
+
+大规模初级医疗队列证实了相同现象。Pate 等（2020）基于英格兰临床实践研究数据链（CPRD）模拟不同开发样本量下 1000 个心血管疾病（CVD）10 年风险 Cox 模型：以 $N = 10\,000$ 的女性队列为例，即便仅保留 $c$ 统计量排名前 1/3 或整体校准最优前 1/3 的模型，个体风险 5\%--95\% 跨度的中位数也仅分别缩减 18\%--19\% 与 8\%--9\%，个体层面的大幅波动依然存在。按第 1 章（1.2.2 节）的分类，这种源于有限开发样本抽样变异的跨模型波动属于\term{认知不确定性}{epistemic uncertainty}，可通过扩大样本量或融入可靠外部信息来缩减；若论文只报告单一风险点估计与群体 $c$ 统计量，这一缺陷便会被掩盖（Riley 等，2025）。
+
+\subsection{模型稳定性的四个层次}
+
+Riley 与 Collins（2023）提出从总体下沉至个体的四个\term{模型稳定性}{model stability}层次，与 Van Calster 等（2016，2019）的四级校准层级（第 15 章 15.3 节）一一呼应。层次由 1 递进至 4，维持稳定所需的开发样本量依次增大。
+
+Riley 与 Collins（2023）以一项模拟研究阐明四个层次的递进关系：设目标总体真实平均风险为 0.50，仅有 1 个真实预测因子 $X \sim N(0, 4)$，满足 $\mathrm{logit}(p_i) = X_i$（总体 $c \approx 0.86$），另混入 10 个独立噪声变量 $Z_1, \dots, Z_{10} \sim N(0, 1)$。在不同样本量 $N \in \{50, 100, 200, 385, 500, 1000, 5000\}$ 下，各重复抽取 1000 份开发样本，用 10 折交叉验证 lasso logistic 回归拟合 1000 个示例模型，并在同一份 100\,000 例目标总体测试集上评估。
+
+\subsubsection{层次 1：总体平均估计风险的稳定性}
+
+最基本的要求是模型的总体平均估计风险稳定。在上述模拟中（真实均值 0.50），当 $N = 50$ 时，1000 个示例模型的总体平均估计风险有 95\% 落在 0.36--0.64；$N = 100$ 时收窄为 0.42--0.58；$N = 5000$ 时缩至 0.49--0.51（Riley 与 Collins，2023）。层次 1 失稳在新人群中直接表现为整体校准不良（均值校准失灵，第 15 章 15.3.2 节）。按 Riley 等（2019，2020）开发样本量准则（第 25 章），将总体风险误差限控制在 $\pm 0.05$ 内所需的最低样本量为 $N = 385$。
+
+\subsubsection{层次 2：估计风险整体分布的稳定性}
+
+第二层次要求估计风险的完整分布稳定。小样本下，不同示例模型的预测风险分布形状差异显著，在外部人群中表现为平滑校准曲线大幅偏离 45° 恒等线（中等校准失灵），并伴随总体平均绝对预测误差（MAPE）与 $c$ 统计量的大幅波动。上述模拟中，$N = 100$ 与 $200$ 时 1000 条总体校准曲线明显发散；达到最低开发样本量 $N = 385$ 后，校准曲线束与总体 MAPE 才开始趋稳（Riley 与 Collins，2023）。
+
+\subsubsection{层次 3：亚组估计风险的稳定性}
+
+第三层次考察按特定协变量（如性别、年龄段、种族、社会经济剥夺程度或某项临床标志物）划定的亚组内预测是否稳定，无论该协变量是否入选模型。在上述模拟 $N = 100$ 情境下，低危亚组（$X < -1$）的 1000 个模型平均估计风险主要在 0.10--0.30 间波动（Riley 与 Collins，2023）。少数群体与罕见临床亚型在开发数据中的样本量天然偏小，层次 3 失稳直接关系到算法公平性（第 31 章；Riley 等，2023，2025）。
+
+\subsubsection{层次 4：个体估计风险的稳定性}
+
+第四层次面向由多项预测因子取值共同界定的具体个体，对个体化诊疗最为关键。在 $N = 100$ 的模拟中，一名真实风险约 0.50 的随机个体，其 1000 个示例模型估值横跨 0.14--0.85；在 $N = 50$ 与 $100$ 时，多数真风险介于 0.10--0.90 的个体估值几乎布满 $[0, 1]$ 区间（Riley 与 Collins，2023）。即便开发样本量达到满足层次 1--2 要求的 $N = 385$，个体风险波动依然显著；直至 $N = 5000$，波动才大幅收窄，此时真风险 0.50 的个体估值仍在真值上下约 0.10 内浮动（Riley 与 Collins，2023）。表 26.1 汇总了四个层次的对照关系。
+
+\begin{table}[htbp]
+\centering
+\caption{临床预测模型稳定性的四个层次、对应校准层级与样本量需求阶梯}
+{\small
+\begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.8cm}}
+\toprule
+稳定层次 & 关注对象 & 对应校准层级 & 失稳的主要后果 & 所需开发样本量 \\
+\midrule
+层次 1 & 总体平均估计风险 & 均值校准（整体校准） & 新人群中系统性高估或低估总体事件率 & 最低（按误差限控制总体风险精度） \\
+层次 2 & 预测风险整体分布形态 & 弱校准与中等校准 & 平滑校准曲线偏离 45° 线，总体 MAPE 波动大 & 较低至中等（常对应 Riley 最低样本量 $N_{\min}$） \\
+层次 3 & 特定亚组预测（性别、种族、分型等） & 亚组校准 & 少数或罕见亚组失准，引发算法公平性隐患 & 较大（受限于最小关注亚组的事件数） \\
+层次 4 & 多变量组合界定的具体个体 & 强校准（理想极限） & 同一患者跨样本估值差别很大，临床决策翻转 & 极大（常远超控制平均过拟合的 $N_{\min}$） \\
+\bottomrule
+\end{tabularx}}
+\par\smallskip
+{\small\raggedright 注：综合整理自 Riley 与 Collins（2023）、Van Calster 等（2016，2019）与 Pate 等（2020）。\par}
+\end{table}
+
+\subsection{用自助法考察模型不稳定性}
+
+在真实临床研究中，研究者只有一份样本量为 $N$ 的开发数据，无法知晓个体真实风险 $p_i$。非参数\term{自助法}{bootstrap}通过有放回重抽样模拟从同一目标总体反复抽样，得以在开发阶段直接量化模型多重宇宙中的预测波动（Altman 与 Andersen，1989；Pate 等，2020；Riley 与 Collins，2023；Riley 等，2023）。自助法抽样原理参见《ESL》卷一 7.11 节（PDF 第 228 页）、卷二 8.2 节（PDF 第 96 页）及配套译读 CASI 第 10 章（PDF 第 126 页）。
+
+\subsubsection{稳定性评估的自助法七步流程}
+
+设研究者已在样本量为 $N$ 的原始开发集上按既定策略建成原模型。据 Riley 与 Collins（2023，框 1）与 Riley 等（2023，表 1），稳定性评估按以下七步执行：
+
+\begin{enumerate}
+  \item \textbf{计算原模型预测值}：用原模型计算开发集中每名研究对象（$i = 1, \dots, N$）的估计风险 $\hat{p}_i$。
+  \item \textbf{抽取等规模自助样本}：从开发集有放回抽取样本量仍为 $N$ 的自助样本 $\mathrm{Sample}^*_b$。样本量须保持等于 $N$，因为不稳定性直接取决于开发样本规模。
+  \item \textbf{完整重复全部建模步骤}：在 $\mathrm{Sample}^*_b$ 中尽可能完全一致地重复原建模流程，得到自助模型 $\mathrm{Model}^*_b$，必须涵盖缺失值插补、编码与非线性函数选择、变量选择、惩罚或超参数调优及再校准拆分。
+  \item \textbf{将自助模型作用于原始样本}：用 $\mathrm{Model}^*_b$ 预测原始开发集中每名个体 $i$ 的风险，记作 $\hat{p}_{bi}$。
+  \item \textbf{多次重复}：将步骤 2--4 重复 $B - 1$ 次，共得 $B$ 个自助模型。建议 $B \ge 200$，条件允许时取 500--1000 以稳健估计 2.5\% 与 97.5\% 分位数。
+  \item \textbf{汇总个体预测矩阵}：将所有结果整理为 $N \times (B + 1)$ 矩阵，每行包含个体 $i$ 的原预测 $\hat{p}_i$ 及 $B$ 个自助预测 $(\hat{p}_{1i}, \dots, \hat{p}_{Bi})$。
+  \item \textbf{图形与数值汇总}：基于该矩阵与原始观测结局 $Y_i$，绘制不稳定图并计算 MAPE 与分类不稳定指数等指标（26.4 节）。
+\end{enumerate}
+
+\subsubsection{与第 5 章自助法内部验证的对照及局限}
+
+本流程与第 5 章（5.3.4 节）和第 17 章（17.2.4 节）的自助法内部验证同源，核心共同点是\textbf{完整重复全部建模步骤}（第 24 章）。若跳过变量选择、样条设定或调参，仅对最终固定方程重估系数，就会严重低估真实不稳定性与乐观度（Riley 与 Collins，2023）。
+
+两者的关键差异在于对 $\mathrm{Model}^*_b$ 预测结果的使用。第 5 章计算 $\mathrm{Model}^*_b$ 在自助样本上的“自助性能”与原始样本上的“测试性能”之差，跨 $B$ 次平均以估计全局乐观度，进而校正 $c$ 统计量或校准斜率等群体标量；本章则完整保留 $N \times B$ 个体预测矩阵 $\{\hat{p}_{bi}\}$，直接检视同一患者的风险散布、曲线束发散与阈值翻转。实际使用 R 包 \code{pminternal}（26.9 节）时，同一轮自助循环可同步输出乐观度校正指标与全套稳定性诊断。
+
+自助法稳定性评估有三项边界（Riley 与 Collins，2023；Riley 等，2023）：第一，结果受限于原始开发样本对目标总体的代表性，极小样本中的强影响离群值在有放回抽样中可能被反复抽中而放大扰动，而病例构成偏窄的样本又可能低估总体真实波动；第二，深度学习或含复杂多重插补与人工非线性判定的流程难以在数百次循环中完全自动化，简化处须如实披露；第三，自助法仅检验开发总体内部的可重复性，不能替代面向新人群的外部验证（第 17、19 章）。
+
+\subsection{不稳定性的诊断图与量化指标}
+
+基于上述 $N \times (B + 1)$ 预测矩阵，Riley 与 Collins（2023）及 Riley 等（2023）提出五类互补的图形与量化工具。
+
+\subsubsection{预测不稳定图与稳定区间}
+
+\term{预测不稳定图}{prediction instability plot}以原估计风险 $\hat{p}_i$ 为横轴、$B$ 个自助估计风险 $\hat{p}_{bi}$ 为纵轴绘制散点，并叠加 45° 完全一致线（恒等线）。散点沿纵轴发散越宽，个体预测越不稳定。对每位患者取其 $B$ 个自助预测的第 2.5 与第 97.5 百分位数，再用 loess 平滑器（带宽通常 0.2--0.8）沿横轴拟合上下包络曲线，即得 95\% \term{稳定区间}{stability interval}（Altman 与 Andersen，1989；Riley 与 Collins，2023）。Riley 与 Collins（2023）特意称其为“稳定区间”而非“置信区间”：置信区间暗含覆盖客观真实参数的语义，而临床模型皆为近似、并无唯一“真实模型”，稳定区间如实刻画的是同一建模流程下不同样本示例模型预测值的散布范围。
+
+图 26.1 在 8 个轻度相关预测因子的模拟数据（事件率约 12\%，总体 $c \approx 0.80$）上对照了小样本（$N = 300$，35 例事件，\term{每参数事件数}{events per predictor parameter, EPP} $= 4.4$）与大样本（$N = 5000$，681 例事件，EPP $= 85.1$）的预测不稳定图。两者校正后 $c$ 统计量几乎相同（0.79 对 0.80），但小样本中一名原风险为 0.30 的个体，未平滑的 95\% 稳定区间宽达 0.10--0.58，而大样本收窄至 0.25--0.35。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.92]{N26-pred-instab.pdf}
+\caption{小样本与大样本开发模型的预测不稳定图对照：两者校正后 $c$ 统计量接近，但小样本个体估计风险明显发散。基于 8 预测因子 logistic 回归模拟（各 $B = 200$ 次自助重抽样），横轴为原模型估计风险，纵轴为自助模型作用于原样本的估计风险，虚线为 45° 完全一致线，橙色实线为 loess 平滑的 95\% 稳定区间。A（$N = 300$，35 例事件，EPP $= 4.4$）：校正 $c = 0.79$（表观 0.83），平均 MAPE $= 0.0397$，最大 MAPE $= 0.169$，原风险 0.30 的一名个体未平滑的 95\% 稳定区间为 0.10--0.58；B（$N = 5000$，681 例事件，EPP $= 85.1$）：校正 $c = 0.80$（表观 0.81），平均 MAPE $= 0.0103$，最大 MAPE $= 0.048$，原风险 0.30 个体的 95\% 稳定区间收窄为 0.25--0.35（本讲义绘制，模拟数据）。}
+\end{figure}
+
+图 26.2 进一步追踪真实风险固定为 0.10、0.25 与 0.50 的三名代表性患者在 200 个自助模型中的风险分布。当临床治疗阈值为 $p_t = 0.20$ 时，真风险 0.25 的患者乙在大样本下全部 200 个模型均高于 0.20（95\% 范围 0.227--0.269），但在 $N = 300$ 下有 46.0\% 的自助模型落入 0.20 以下，导致近半数替代模型翻转治疗决策。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.92]{N26-indiv-dist.pdf}
+\caption{同一名患者在 200 个自助模型下的估计风险分布：小样本下处于临床阈值附近的患者易发生治疗决策翻转。沿用图 26.1 的两个开发模型（$N = 300$ 与 $N = 5000$），应用于真实风险精确为 0.10、0.25 与 0.50 的三名代表性个体。A：散点为 200 个自助模型预测值，粗横线为 95\% 稳定区间，空心菱形为原模型预测，短点线为真实风险，竖虚线为治疗阈值 $p_t = 0.20$；真实风险 0.50 的患者丙在小样本下 95\% 区间宽达 0.311--0.680（大样本 0.456--0.549）。B：聚焦患者乙（真实风险 0.25），小样本（原预测 0.220）的自助直方图跨越 $p_t = 0.20$，有 46.0\% 落入阈值以下；大样本（原预测 0.248）全部位于阈值以上，翻转比例为 0.0\%（本讲义绘制，模拟数据）。}
+\end{figure}
+
+\subsubsection{个体 MAPE、平均 MAPE 与 MAPE 不稳定图}
+
+个体 $i$ 的\term{平均绝对预测误差}{mean absolute prediction error, MAPE}定义为自助预测与原预测绝对差的平均（Riley 与 Collins，2023）：
+\begin{equation}
+  \mathrm{MAPE}_i = \frac{1}{B}\sum_{b=1}^{B} \bigl|\hat{p}_{bi} - \hat{p}_i\bigr|, \tag{26.1}
+\end{equation}
+其中 $\hat{p}_i$ 与 $\hat{p}_{bi}$ 分别为原模型与第 $b$ 个自助模型对患者 $i$ 的估计风险，$B$ 为自助次数。虽未知真实风险，此处以“误差”指代若以自助模型为替代现实时原预测与之的平均绝对偏离。例如，设某患者 $\hat{p}_i = 0.25$，$B = 5$ 个自助预测依次为 $0.12$、$0.20$、$0.28$、$0.35$、$0.40$，绝对差为 $0.13$、$0.05$、$0.03$、$0.10$、$0.15$，则 $\mathrm{MAPE}_i = (0.13 + 0.05 + 0.03 + 0.10 + 0.15)/5 = 0.092$。
+
+对全部 $N$ 名患者取平均，得全样本的\textbf{平均 MAPE}：
+\begin{equation}
+  \overline{\mathrm{MAPE}} = \frac{1}{N}\sum_{i=1}^{N} \mathrm{MAPE}_i = \frac{1}{BN}\sum_{b=1}^{B}\sum_{i=1}^{N} \bigl|\hat{p}_{bi} - \hat{p}_i\bigr|, \tag{26.2}
+\end{equation}
+其中 $N$ 为开发样本量。低事件率临床队列中大量低危患者的风险贴近 0，其 $\mathrm{MAPE}_i$ 极小，容易把 $\overline{\mathrm{MAPE}}$ 拉低而掩盖中高危个体的失稳。例如，10 名患者中若 8 名低危者 $\mathrm{MAPE}_i = 0.005$、2 名高危者 $\mathrm{MAPE}_i = 0.120$，全队列 $\overline{\mathrm{MAPE}} = 0.028$ 看似不大，却掩盖了高危个体 12 个百分点的平均偏离。因此，平均 MAPE 应始终配合 \textbf{MAPE 不稳定图}（以 $\hat{p}_i$ 为横轴、$\mathrm{MAPE}_i$ 为纵轴）一并判读（Riley 与 Collins，2023）。
+
+\subsubsection{校准不稳定图}
+
+原模型在原始开发数据上的表观校准曲线因过拟合往往紧贴 45° 恒等线。\term{校准不稳定图}{calibration instability plot}将 $B$ 个自助模型分别应用于原始开发数据，以 $\hat{p}_{bi}$ 对原始观测结局 $Y_i$ 拟合平滑校准曲线，将 $B$ 条（或随机抽取的 100--200 条）曲线与原模型表观校准曲线叠加绘制（Riley 与 Collins，2023）。曲线束发散越宽，模型在新人群中发生校准不良的隐患越大。图 26.3 面板 A 显示，小样本（$N = 300$）表观校准曲线在预测风险 0.30 处为 0.278，但 200 条自助校准曲线的 95\% 垂直跨度宽达 0.200--0.370（宽度 0.170）；大样本面板 B 则收窄为 0.273--0.311（宽度 0.039）。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.92]{N26-calib-instab.pdf}
+\caption{小样本与大样本的校准不稳定图对照：表观校准曲线可能掩盖严重的跨样本校准发散。沿用图 26.1 的 200 个自助模型，分别在原开发数据观测结局上拟合平滑校准曲线（灰细线），蓝色粗实线为原模型表观校准曲线，橙色虚线为 200 条自助曲线的逐点 95\% 包络，点线为 45° 理想校准线。A（$N = 300$）：预测风险 0.30 处表观值为 0.278，但自助校准曲线 95\% 范围宽达 0.200--0.370（宽度 0.170），提示新人群中易发校准不良；B（$N = 5000$）：预测风险 0.30 处 95\% 范围收窄至 0.273--0.311（宽度 0.039），曲线束紧贴 45° 线（本讲义绘制，模拟数据）。}
+\end{figure}
+
+\subsubsection{分类不稳定图与决策曲线不稳定图}
+
+配合临床决策阈值 $p_t$（第 16 章 16.1 节）作治疗分类时，个体 $i$ 的\term{分类不稳定指数}{classification instability index, CII}定义为自助模型给出相反分类的比例（Riley 与 Collins，2023）：
+\begin{equation}
+  \mathrm{CII}_i(p_t) = \frac{1}{B}\sum_{b=1}^{B} \mathbb{I}\Bigl(\mathbb{I}(\hat{p}_{bi} > p_t) \ne \mathbb{I}(\hat{p}_i > p_t)\Bigr), \tag{26.3}
+\end{equation}
+其中 $\mathbb{I}(\cdot)$ 为示性函数（括号内条件成立取 1，否则取 0；R 包 \code{pminternal} 采用 $p > p_t$ 判为阳性类，实际应用中也可依指南将等号归入高危组）。例如，患者原预测 $\hat{p}_i = 0.22$、决策阈值 $p_t = 0.20$，若 200 个自助模型中有 92 个给出 $\le 0.20$，则 $\mathrm{CII}_i(0.20) = 92/200 = 0.46$（对应图 26.2 面板 B）。以 $\hat{p}_i$ 为横轴、$\mathrm{CII}_i(p_t)$ 为纵轴的散点图称为\term{分类不稳定图}{classification instability plot}。理想情形仅在 $p_t$ 紧邻处呈窄尖峰，远离阈值迅速回落至 0；若双肩宽阔，则分类不可靠。在 Riley 等（2023）的 GUSTO-I $N = 500$ 案例（$p_t = 0.10$）中，即便原估计风险已达 0.20，部分个体的分类不稳定指数仍有 15\%--20\%。
+
+\term{决策曲线不稳定图}{decision curve instability plot}将原模型与 $B$ 个自助模型在原样本上的决策曲线（净获益 NB，第 16 章 16.1.4 节）叠加展示，并与“全部不治疗”（NB $= 0$）及“全部治疗”基准对照；为避免“全部治疗”曲线簇遮挡视线，也可改绘 $\min\bigl(\mathrm{NB}_{\text{模型}},\,\mathrm{NB}_{\text{模型}} - \mathrm{NB}_{\text{全部治疗}}\bigr)$（Riley 与 Collins，2023）。判读须紧扣\textbf{临床相关阈值范围}：在 GUSTO-I 小样本（$N = 300$）中，0--0.20 区间所有自助曲线均高于 0，而 0.30--0.50 区间曲线上下跨越 0 线，说明该区段净获益并不稳健（Riley 与 Collins，2023）。在静脉血栓复发等低阈值场景（抗凝阈值 0.03--0.20），高危区（0.50--1.00）的轻度不稳定对决策影响相对有限。此外，同一自助矩阵还可绘出自助 $c$ 统计量直方图（如 Riley 与 Collins 2023 中 $N = 752$ lasso 模型的自助 $c$ 介于 0.74--0.79）；Riley 与 Collins（2023）亦警示，若黑箱模型自身预测不稳定，针对单次拟合所作的个体级 LIME 或 SHAP 解释（SHAP 见《ESL》卷二末专题 Molnar 8.5--8.6 节，PDF 第 307 页）同样高度易变且具误导性。
+
+\subsection{影响模型稳定性的因素与实证案例}
+
+预测不稳定性由有效样本信息量与建模复杂度共同决定。结合 Riley 与 Collins（2023）在 GUSTO-I 队列（$N = 40\,830$，30 天死亡 2851 例，7 个基线预测因子：性别、年龄、高血压、低血压、心动过速、心肌梗死病史、ST 段抬高导联数；全集无惩罚 logistic 回归 $c = 0.80$、Nagelkerke $R^2 = 0.20$）上的系列实证（表 26.2）以及 Riley 等（2021，2023）的模拟，五类核心影响因素如下。
+
+\subsubsection{样本量、候选参数数与变量选择}
+
+\textbf{样本量与 EPP} 是首要决定因素。GUSTO-I 7 预测因子无惩罚模型在全集（EPP $= 407$）下平均 MAPE 仅 0.0027（最大 0.02）；缩至 $N = 300$（21 例死亡，EPP $= 3$）后，平均 MAPE 升至 0.03（最大 0.17），原风险 $\ge 0.05$ 者个体 MAPE 普遍超过 0.05，原风险 0.50 者的自助估值跨 0.10--0.80（Riley 与 Collins，2023）。在 Riley 等（2023）的 8 预测因子 lasso 对照中，全集（EPP $= 356$）平均 MAPE 为 0.0028（最大 0.027），缩至 $N = 500$（35 例死亡，EPP $= 4.4$）后升至 0.023（最大 0.14）。
+
+\textbf{候选参数过多与噪声变量}会明显放大波动。在 $N = 752$（53 例死亡）中，除 7 个真实预测因子外再混入 20 个 $N(0, 1)$ 噪声变量（共 27 参数，EPP $\approx 2$），无惩罚全模型平均 MAPE 达 0.038，原风险 0.30 者 95\% 稳定区间为 0.05--0.70；改用 10 折交叉验证 lasso 仅将平均 MAPE 降至 0.029，原风险 0.30 者跨度仍有 0.10--0.60（Riley 与 Collins，2023）。\textbf{变量选择}（逐步选择与 lasso，第 11 章；《ESL》卷一 3.3--3.4 节，PDF 第 67、72 页）在低 EPP 下会引发严重的入选变量波动（Altman 与 Andersen，1989；Heinze 等，2018）。需要辨析的是，高度共线变量间轮换入选虽造成变量入选频次不稳定，个体线性组合预测未必同等波动；但在噪声变量占优时，结构失稳与预测失稳通常并发（Riley 与 Collins，2023）。
+
+\subsubsection{惩罚与收缩方法的估计不确定性}
+
+第 13 章介绍的均匀收缩、岭回归、lasso 与弹性网通过引入少量偏倚来降低方差（偏倚--方差权衡见《ESL》卷一 7.2--7.3 节，PDF 第 196--204 页）。然而，Van Calster 等（2020）与 Riley 等（2021）证实，惩罚参数 $\lambda$ 与均匀收缩因子 $S$ 须从开发样本估计，在有效样本量小、Cox--Snell $R^2$ 低（二分类与生存模型的常态）时，其估计方差极大，在最需要收缩时反而最不可靠。
+
+Riley 等（2021）的实证显示：在 1 年收缩压预测模型（$N = 262$，7 参数，$R^2_{\text{app}} = 0.23$）中，1000 次自助法估计的均匀收缩因子 $S = 0.94$，95\% 置信区间已达 0.77--1.18；样本缩至 $N = 50$ 时，$S = 0.78$（95\% 区间 0.43--1.21），上下限所致预测血压差 $> 10\text{ mmHg}$ 的比例由 2.7\% 增至 25\%。二分类小样本（EPP $= 2.5$）模拟中，各惩罚回归的外部验证校准斜率均明显发散（部分跨 0--5）。当样本量达到最低开发标准时（GUSTO-I 7 预测因子，假定 Cox--Snell $R^2 = 0.08$、目标 $S = 0.90$ 得 $N = 752$、53 例死亡、EPP $= 7.5$），lasso 与启发式均匀收缩表现接近（$c \approx 0.79$，平均 MAPE 分别为 0.019 与 0.018），但原风险 0.40 者的 95\% 稳定区间仍有 0.20--0.60（Riley 与 Collins，2023）。采用重复或自助 $K$ 折交叉验证选取 $\lambda$ 可略降调参方差，但无法替代足够样本量（Riley 等，2021）。
+
+\subsubsection{机器学习、超参数调优与再校准拆分}
+
+随机森林虽通过 bagging（《ESL》卷二 8.7 节，PDF 第 115 页；第 15 章，PDF 第 206 页）在开发集内部平均多棵树，仍高度依赖开发样本量与超参数设定（Riley 与 Collins，2023；Riley 等，2023）。在 GUSTO-I $N = 752$（7 变量）数据上（表 26.2）：默认不限树深（100 棵树、最小叶结点 1）的随机森林平均 MAPE 高达 0.047，个体 MAPE 常超 0.10 甚至 $> 0.30$，原风险 $\ge 0.60$ 者自助估值跨 0--1；预先将树深限制为 3 后，$c$ 统计量达 0.86，平均 MAPE 降至 0.019，稳定性与 lasso 相当；若改用数据驱动自动调参，额外调参方差会推高不稳定性；若将 752 例拆成 452 例训练树深 3 随机森林、300 例留出作 Platt 缩放再校准，在自助法中完整重复这一拆分后，平均 MAPE 从 0.019 升至 0.045，因为拆分同时削弱了建模与再校准的精度（Riley 与 Collins，2023）。
+
+\begin{table}[htbp]
+\centering
+\caption{GUSTO-I 急性心肌梗死 30 天死亡率案例中不同样本量、变量数与建模策略的不稳定性汇总}
+{\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{2.9cm} c c c >{\raggedright\arraybackslash}X}
+\toprule
+数据场景（$N$ / 死亡数） & 候选参数与建模方法 & EPP & 平均 MAPE & 最大 MAPE & 典型个体 95\% 稳定区间或波动范围 \\
+\midrule
+全样本（40\,830 / 2851） & 7 变量，无惩罚 logistic & 407 & 0.0027 & 0.02 & 波动极小，校准曲线束极窄 \\
+小样本（300 / 21） & 7 变量，无惩罚 logistic & 3 & 0.03 & 0.17 & 原风险 0.50 者自助跨度约 0.10--0.80 \\
+全样本（40\,830 / 2851） & 8 变量，lasso logistic & 356 & 0.0028 & 0.027 & 原风险 0.20 者自助跨度约 0.15--0.25 \\
+小样本（500 / 35） & 8 变量，lasso logistic & 4.4 & 0.023 & 0.14 & 原风险 0.20 者跨度约 0--0.80；$c$ 范围 0.77--0.82 \\
+含噪声小样本（752 / 53） & 7 真 $+$ 20 噪声，全模型 & 2.0 & 0.038 & -- & 原风险 0.30 者 95\% 区间约 0.05--0.70 \\
+含噪声小样本（752 / 53） & 7 真 $+$ 20 噪声，lasso & 2.0 & 0.029 & -- & 原风险 0.30 者 95\% 区间约 0.10--0.60 \\
+最低样本量（752 / 53） & 7 变量，lasso logistic & 7.5 & 0.019 & -- & 原风险 0.40 者 95\% 区间约 0.20--0.60 \\
+最低样本量（752 / 53） & 7 变量，均匀收缩 logistic & 7.5 & 0.018 & -- & 与同期 lasso 表现高度相近 \\
+最低样本量（752 / 53） & 7 变量，随机森林（默认） & 7.5 & 0.047 & $>0.30$ & 原风险 0.10 跨 0--0.50；$\ge 0.60$ 跨 0--1.00 \\
+最低样本量（752 / 53） & 7 变量，随机森林（树深 3） & 7.5 & 0.019 & -- & $c = 0.86$，稳定性与同期 lasso 相当 \\
+拆分再校准（452 $+$ 300） & 7 变量，随机森林（深 3）$+$ Platt 缩放 & -- & 0.045 & -- & 拆分导致训练与再校准样本均不足，曲线明显发散 \\
+\bottomrule
+\end{tabularx}}
+\par\smallskip
+{\small\raggedright 注：8 变量 lasso 两行取自 Riley 等（2023），其余取自 Riley 与 Collins（2023）；“--”表示原文献未列出该项精确数值。\par}
+\end{table}
+
+图 26.4 在 15 个候选变量（5 真 $+$ 10 噪声，事件率 16.0\%，理论 $c = 0.813$，Cox--Snell $R^2 = 0.158$，目标 $S = 0.90$ 对应 Riley 最低开发样本量 $N_{\min} = 776$）的模拟中对比了四种策略随样本量的演变。这里的 MAPE 以模拟的真实风险为参照，同时反映偏倚与方差，与式（26.1）只反映抽样波动的 MAPE 不同。扩大样本量使参数回归的平均 MAPE 与个体 95\% 宽度稳步下降；小样本含噪声下 lasso 优于无惩罚全模型（$N = 200$ 时中危个体 95\% 宽度由 0.678 降至 0.448）；限制随机森林复杂度（树深 $\le 5$、最小叶结点 $\ge 15$）可明显缩小个体波动（$N = 750$ 时宽度由 0.306 降至 0.179），但浅树难以逼近线性 logit，偏倚使总体 MAPE 在大样本下仍停在 0.070 左右；即使达到 $N_{\min} = 776$，lasso 中危个体的平均 95\% 宽度仍有约 0.26，印证了层次 4 稳定性对样本量的较高要求。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.92]{N26-mape-ss.pdf}
+\caption{总体平均 MAPE 与中危个体 95\% 波动宽度随开发样本量及建模策略的变化：扩大样本量与约束复杂度均可改善稳定性，但最低开发样本量不足以消除个体波动。模拟设定 15 个候选变量（5 个真实预测因子 $+$ 10 个噪声变量，事件率 16.0\%，理论 $c = 0.813$，Cox--Snell $R^2 = 0.158$，竖点线示 Riley 最低开发样本量 $N_{\min} = 776$），各样本量重复 100 次，在 5000 例独立目标总体上计算估计风险与真实风险之差的绝对值。随机森林均为 200 棵树。A：无惩罚全模型平均 MAPE 由 $N = 200$ 的 0.0804 降至 $N = 5000$ 的 0.0148，lasso 由 0.0662 降至 0.0136；两类随机森林的 MAPE 始终较高，不限树深者由 0.097 降至 0.059，限树深者因逼近偏倚停在 0.070。B：真实风险 0.25--0.35 的 30 名中危个体平均 95\% 估计风险宽度在 $N = 750$（接近 $N_{\min}$）时全模型仍达 0.329、lasso 仍达 0.264，须至 $N = 5000$ 才缩至 0.130 与 0.113；不限树深的随机森林在 $N = 5000$ 时宽度仍为 0.250，限树深 $= 5$ 且叶结点 $\ge 15$ 后降至 0.116（本讲义绘制，模拟数据）。}
+\end{figure}
+
+\subsection{模型多样性、临床决策与前后章框架的衔接}
+
+\subsubsection{模型多样性与同等性能下的决策分歧}
+
+除固定流程下的抽样波动外，不同研究者在协变量选择、时间趋势建模、地区效应与缺失插补上的合理决策差异还会催生更广义的\term{模型多样性}{model multiplicity}：多个群体性能相近的模型，对同一患者给出差别很大的个体风险与治疗决策（Pate 等，2019；Riley 等，2023）。
+
+Pate 等（2019）基于英格兰 CPRD 队列（$N = 3\,855\,660$）\footnote{译注：原文摘要写作 3\,792\,474，此处按正文结果与表 1（女性 1\,965\,078 例、男性 1\,890\,582 例）。}系统比较了 6 个心血管风险 Cox 模型：模型 A（QRISK2 变量）、模型 B（QRISK3 变量）、模型 C（加额外文献危险因素）、模型 D（纳入日历时间趋势）、模型 E（加地区随机截距）及模型 F（在模型 E 基础上，测试集用一份随机插补数据取代均值插补，以模拟真实测量值）。6 个模型在男女各 200\,000 例测试集上的 Harrell $c$ 统计量几乎一致（女性 0.86--0.87，男性 0.84--0.85），但对模型 A 预测 10 年风险 9\%--10\%（紧邻英国 10\% 他汀启动阈值）的患者，模型 F 给出的 95\% 分位范围宽达 4.4\%--16.3\%（女性）与 4.6\%--15.8\%（男性）；对模型 A 预测 19\%--20\% 的女性，模型 F 跨度达 9.6\%--34.6\%。最大变异源是 CVD 发病率随日历年的长期下降（每年危险率比 HR 约 0.95--0.96；《生存分析》讲义将 hazard ratio 译作“风险比”）。外推至 2016 年全英格兰，模型 A 判为高危（$\ge 10\%$）的约 665 万人中，改用模型 F 后约 379 万人（57\%）将下调至阈值以下而改变用药资格（Pate 等，2019）。
+
+在临床决策中需区分群体获益与个体诊疗：群体层面只要平均校准良好、目标阈值处净获益为正，模型仍可能减少总事件；但在个体诊室里，同等性能的模型给出相反治疗建议，说明临床决策必须辅以医生判断与模型外证据（Pate 等，2019；Riley 等，2023）。此外，Riley 等（2025）通过前列腺癌活检示例（阈值 0.05）揭示，计入参数不确定性甚至会直接翻转个体点估计与最优决策：忽略参数不确定性时固定方程点估计为 0.051（建议活检），但对自助不确定性分布求期望得均值 0.047（中位数 0.043），均低于 0.05，期望效用差为 $-0.11$，转为建议暂不活检。
+
+\begin{supnote}[计入参数不确定性为何改变期望风险：logit 逆变换的非线性效应]
+logistic 回归中风险由线性预测子经非线性变换 $g(\eta) = (1 + \mathrm{e}^{-\eta})^{-1}$ 得出。由于 $g(\eta)$ 非线性（在 $\eta < 0$ 处为凸函数），加之小样本自助分布本身可能偏态，直接代入估计方程的插件点估计 $g(\hat{\eta})$ 与对不确定性分布求期望 $\E[g(\eta)]$ 并不相等。
+
+以三点分布为例：设 $\eta$ 等概率取 $\{-3.5, -2.5, -1.5\}$（均值 $-2.5$），插件估计 $g(-2.5) = 0.0759$，而期望风险 $\bigl(g(-3.5) + g(-2.5) + g(-1.5)\bigr)/3 = (0.0293 + 0.0759 + 0.1824)/3 = 0.0959$，高出 2 个百分点。这个对称的例子只说明凸变换使均值上移；实际建模中，自助分布本身还可能偏态，或相对插件估计整体偏移，因此 $\E[g(\eta)]$ 可能高于也可能低于 $g(\hat{\eta})$。在 Riley 等（2025）的前列腺癌示例中，自助分布整体偏低（中位数 0.043，均值 0.047，均低于插件估计 0.051），紧邻 0.05 阈值的决策因此逆转。
+\end{supnote}
+
+\subsubsection{与第 5 章模型不确定性、第 25 章样本量框架的衔接}
+
+本章将第 5 章的过拟合理论与第 25 章的样本量设计延伸至个体层面：
+
+\begin{itemize}
+  \item \textbf{与第 5 章的关系}：第 5 章（5.2.1、5.2.3 节）将过拟合归因于参数不确定性与模型不确定性，并以乐观度刻画平均性能虚高；本章进一步表明，即便平均乐观度可控，两类不确定性在个体层面仍可导致大幅风险波动。
+  \item \textbf{与第 25 章的关系}：第 25 章的 Riley 等（2019，2020）最低样本量解析准则主要保障\textbf{层次 1 与层次 2 稳定}，不自动确保层次 3--4 稳定。Pate 等（2020）在 CPRD 中发现，在 Riley 解析最低样本量 $N_{\min}$（女性 1434 例、男性 1405 例）下，以女性队列为例，总体风险 9\%--10\% 组患者的个体 5\%--95\% 跨度中位数仍达 14.41\%（19\%--20\% 组达 29.21\%），14\%--15\% 组有 26.91\% 的概率被错划至 10\% 阈值以下；直至 $N = 100\,000$，9\%--10\% 组跨度中位数才降至 1.60\%。
+  \item \textbf{面向稳定性的通用样本量框架}：Riley 等（2026）突破标准无惩罚回归解析公式的限制，提出基于模拟的通用样本量框架（作者提供 R 与 Stata 示例代码，其中参照模型参数的标定已在 \code{pmstabilityss} 包中实现）：在预设参照模型与协变量联合分布下反复模拟建模，直接量化特定样本量与任意算法（回归、随机森林、神经网络等）的\term{模型退化}{model degradation}（开发模型相对参照模型的性能损失）、个体 95\% 不确定性区间平均宽度与\term{模型保障度}{model assurance}（单次开发满足目标校准斜率或个体误差的概率，如 $\ge 90\%$），从而把第 25 章的样本量设计与本章的稳定性评估联系起来。
+\end{itemize}
+
+\subsection{个体预测的区间估计：参数不确定性与结局随机性}
+
+\subsubsection{连续结局与二分类结局的本质差异}
+
+理解个体预测区间必须区分两类不确定性（第 1 章 1.2.2 节；Kompa 等，2021；Riley 等，2025）。对\textbf{连续结局}线性回归 $Y = x^\top \beta + \varepsilon$（$\varepsilon \sim N(0, \sigma^2)$，《GLMLMM》卷一第 6 章，PDF 第 91--139 页；《线性代数》卷一核心篇 Ding 5.1--5.2 节，PDF 第 57 页），条件均值 $\E(Y \mid x)$ 的\textbf{置信区间} $\hat{y} \pm t\sqrt{x^\top \widehat{\Sigma}_{\hat{\beta}} x}$ 仅包含参数估计的认知不确定性，随 $N \to \infty$ 缩为一点；而新观测 $Y_{\text{new}}$ 的\textbf{预测区间} $\hat{y} \pm t\sqrt{\hat{\sigma}^2 + x^\top \widehat{\Sigma}_{\hat{\beta}} x}$ 同时计入不可约的个体残差方差 $\hat{\sigma}^2$（偶然不确定性），即便样本无穷大仍保持有限宽度。
+
+对\textbf{二分类结局} $Y \in \{0, 1\}$，单名患者的实际观测结局只能取 0 或 1，其潜在条件风险 $p(x) = P(Y = 1 \mid X = x)$ 没有可直接观测的真值。即使确切得知某患者 5 年死亡风险 $p(x) = 0.30$，其本人究竟存活还是死亡仍服从 $\mathrm{Bernoulli}(0.30)$，具有不可约方差 $0.30 \times 0.70 = 0.21$（Riley 等，2025）。因此，二分类风险模型所给区间刻画的是潜在概率 $p(x)$ 的认知不确定性，而非 $\{0, 1\}$ 结局值的区间。
+
+\begin{supnote}[二分类结局的风险为何没有可观测的真值]
+预测术后血清肌酐等连续结局时，化验结果出炉即可直接计算观测值与预测值之差。但在 30 天死亡等二分类结局中，无论患者最终存活（$Y = 0$）或死亡（$Y = 1$），都无法反推其真实概率究竟是 0.25 还是 0.35，如同抛一次硬币得到正面无法验证其真实概率是 0.50 还是 0.70。
+
+流行病学语境中，条件风险 $p(x)$ 对应于“共享相同协变量 $x$ 的大量同类患者构成的参照队列的事件比例”，这直接呼应第 1 章（1.1.1 节）的\textbf{参照类问题}：协变量定义越细，参照类越窄，同一患者在不同参照类下对应的条件概率本身也会改变（Pate 等，2019，2020）。
+\end{supnote}
+
+\subsubsection{线性预测子的参数置信区间及逆变换}
+
+对于预设且未经变量选择的标准无惩罚 logistic 回归模型（如创伤性脑损伤工具 CRASH），可借助极大似然估计的渐近正态性与方差--协方差矩阵 $\widehat{\Sigma}_{\hat{\beta}}$（《GLMLMM》卷一 5.3--5.5 节，PDF 第 73--90 页），先在 logit 尺度构造线性预测子 $\widehat{\eta}(x) = x^\top \hat{\beta}$ 的对称置信区间，再通过 $\mathrm{expit}(u) = (1 + \mathrm{e}^{-u})^{-1}$ 映射回概率尺度（Riley 等，2025）：
+\begin{equation}
+  \mathrm{CI}_{1-\alpha}\bigl(p(x)\bigr) = \Biggl[\mathrm{expit}\!\left(\widehat{\eta}(x) - z_{1-\alpha/2}\sqrt{x^\top \widehat{\Sigma}_{\hat{\beta}} x}\right),\; \mathrm{expit}\!\left(\widehat{\eta}(x) + z_{1-\alpha/2}\sqrt{x^\top \widehat{\Sigma}_{\hat{\beta}} x}\right)\Biggr], \tag{26.4}
+\end{equation}
+其中 $x$ 为含截距项 1 的个体预测因子列向量，$\hat{\beta}$ 为回归系数极大似然估计，$\widehat{\Sigma}_{\hat{\beta}}$ 为其估计方差--协方差矩阵，$\widehat{\mathrm{SE}}\bigl(\widehat{\eta}(x)\bigr) = \sqrt{x^\top \widehat{\Sigma}_{\hat{\beta}} x}$，$z_{1-\alpha/2}$ 为标准正态双侧分位数（95\% 取 1.96）。经 logit 逆变换构造可天然保证区间严格位于 $(0, 1)$ 内并体现边界处的非对称性。
+
+数值示例：设某患者 $\widehat{\eta}(x) = -1.386$（对应 $\hat{p}(x) = 0.200$），$\widehat{\mathrm{SE}}\bigl(\widehat{\eta}(x)\bigr) = 0.450$。logit 尺度 95\% 区间为 $-1.386 \pm 1.96 \times 0.450 = [-2.268,\,-0.504]$，经 $\mathrm{expit}$ 变换得下限 $0.094$、上限 $0.377$，呈明显右偏（下宽 0.106，上宽 0.177）。在临床应用实例中，CRASH 网页计算器对一名 54 岁假设脑损伤患者给出 6 个月不良结局风险 0.59，附带 95\% 置信区间 0.477--0.693（Riley 等，2025）。但须注意，式（26.4）仅反映固定模型下的参数方差，若开发过程经历过变量筛选或调参，直接套用最终模型协方差矩阵会严重低估真实不确定性（Altman 与 Andersen，1989；第 11 章 11.4.4 节）。
+
+\subsubsection{自助区间、贝叶斯可信区间、外部校准置信带与临床沟通}
+
+除式（26.4）外，Riley 等（2025）总结了三类更通用的个体不确定性量化方式：（1）\textbf{自助法不确定性分布与稳定区间}（26.3 节），兼容任意算法与筛选调参步骤，如 GUSTO-I 8 变量 lasso 模型在 $N = 500$ 下使点估计 0.24 者的 95\% 区间宽达 0.08--0.58；（2）\textbf{贝叶斯后验预测分布与可信区间}（第 14 章、第 20 章 20.4.3 节；《ESL》卷二 8.3 节，PDF 第 100 页），直接提供后验均值、95\% 可信区间及跨阈值概率（如化疗后急诊风险模型据此识别区间跨越 0.20 阈值者并检出黑人亚组不确定性更高）；（3）\textbf{外部验证校准曲线置信带}，当外部评估者仅握有原模型公式而无开发数据或协方差矩阵时，平滑校准曲线在横轴 $\hat{p}$ 处的垂直 95\% 置信带代表“共享该估计风险的人群”实际风险区间（如乳腺癌 5 年复发外部验证中，$\hat{p} = 0.80$ 对应 0.78--1.00；$\hat{p} = 0.20$ 对应 0.25--0.45，未覆盖 0.20 提示校准不良），但其局限在于仅条件于标量 $\hat{p}$ 而非完整特征向量 $x$。
+
+关于医患沟通，Riley 等（2025）结合患者与公众参与（PPIE）访谈强调：对开发者、评审与临床指南机构（用于 PROBAST+AI［第 33 章］评价与 GRADE 分级），量化并报告不确定性十分必要；但门诊中\textbf{不应默认向所有患者展示二阶风险区间}，因部分患者可能由此产生焦虑或困惑，且同一区间宽度（如 0.1\%--10\%）对高龄多合并症者与年轻患者的决策含义截然不同，临床沟通应因人制宜。
+
+\subsection{共形预测：无分布假定的有限样本预测集}
+
+参数置信区间依赖模型设定正确与渐近正态，自助稳定区间衡量估计风险的抽样散布，均不对新患者\textbf{可观测结局 $Y_{\text{test}}$}提供有限样本覆盖保证。\term{共形预测}{conformal prediction}（Vovk 等，2022；Angelopoulos 与 Bates，2023；临床综述见 Vazquez 与 Facelli，2022）可套在任意已训练模型 $\hat{f}$ 之外，借助独立校准集输出满足严格有限样本、无分布覆盖保证的\textbf{预测集或预测区间} $C(X_{\text{test}})$。
+
+\subsubsection{分裂共形预测的步骤}
+
+实用中最常用的是仅需训练一次底层模型的\term{分裂共形预测}{split conformal prediction}（又称\term{归纳共形预测}{inductive conformal prediction, ICP}，Papadopoulos 等，2002；Lei 等，2018；Angelopoulos 与 Bates，2023），分四步执行（图 26.5）：
+
+\begin{enumerate}
+  \item \textbf{划分纯训练集与独立校准集}：将数据随机拆分为纯训练集（拟合 $\hat{f}$）与独立校准集 $\mathcal{D}_{\text{cal}} = \{(X_1, Y_1), \dots, (X_n, Y_n)\}$（训练期严禁接触，建议 $n \approx 500\text{--}1000$）。
+  \item \textbf{定义非符合度分数}：构造\term{非符合度分数}{nonconformity score} $s(x, y) \in \mathbb{R}$，数值越大表示 $(x, y)$ 与模型预测越不相符。分类结局常用 $s(x, y) = 1 - \hat{f}_y(x)$（或按预测概率由高到低累加至真实类 $y$ 的自适应预测集 APS 分数）；连续结局可用绝对残差 $|y - \hat{f}(x)|$、标度化残差 $|y - \hat{f}(x)|/\hat{u}(x)$，或\term{共形分位数回归}{conformalized quantile regression, CQR}，由分位数回归得 $\hat{t}_{\alpha/2}(x)$ 与 $\hat{t}_{1-\alpha/2}(x)$ 并令 $s(x, y) = \max\{\hat{t}_{\alpha/2}(x) - y,\; y - \hat{t}_{1-\alpha/2}(x)\}$，生成自适应宽窄的非对称区间 $\bigl[\hat{t}_{\alpha/2}(x) - \hat{q},\; \hat{t}_{1-\alpha/2}(x) + \hat{q}\bigr]$（Angelopoulos 与 Bates，2023）。
+  \item \textbf{计算有限样本校准分位数 $\hat{q}$}：计算校准集分数 $s_i = s(X_i, Y_i)$（$i = 1, \dots, n$），给定预设错误率 $\alpha \in (0, 1)$，求：
+  \begin{equation}
+    \hat{q} = \mathrm{Quantile}\!\left(s_1, \dots, s_n;\; \frac{\lceil (n + 1)(1 - \alpha) \rceil}{n}\right), \tag{26.5}
+  \end{equation}
+  其中 $\lceil \cdot \rceil$ 为向上取整。分数互异并升序记为 $s_{(1)} < \dots < s_{(n)}$ 时，$\hat{q} = s_{(k)}$，$k = \lceil (n + 1)(1 - \alpha) \rceil$（若 $k > n$ 则 $\hat{q} = +\infty$）。例如 $n = 19$、$\alpha = 0.10$ 时，$k = \lceil 20 \times 0.90 \rceil = 18$，直接取第 18 小分数 $s_{(18)}$（对应分位水平 $18/19 \approx 0.947$，正是该微小向上校正确保了有限样本覆盖）。
+  \item \textbf{输出新患者预测集}：对新患者 $X_{\text{test}}$，收集所有满足分数不超过 $\hat{q}$ 的候选结局：
+  \begin{equation}
+    C(X_{\text{test}}) = \bigl\{y \in \mathcal{Y} : s(X_{\text{test}}, y) \le \hat{q}\bigr\}. \tag{26.6}
+  \end{equation}
+  在 $s(x, y) = 1 - \hat{f}_y(x)$ 分类情形下等价于 $\{y : \hat{f}_y(X_{\text{test}}) \ge 1 - \hat{q}\}$；绝对残差连续回归下即 $\bigl[\hat{f}(X_{\text{test}}) - \hat{q},\; \hat{f}(X_{\text{test}}) + \hat{q}\bigr]$。
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  >=Stealth,
+  node distance=5.5mm and 6.5mm,
+  box/.style={draw=black!65, rounded corners=2.5pt, fill=white, align=center,
+              inner sep=4.5pt, minimum height=9.5mm, line width=0.7pt},
+  bluebox/.style={box, draw={rgb,255:red,0;green,114;blue,178}, fill={rgb,255:red,240;green,247;blue,252}},
+  orgbox/.style={box, draw={rgb,255:red,213;green,94;blue,0}, fill={rgb,255:red,254;green,246;blue,240}},
+  grnbox/.style={box, draw={rgb,255:red,0;green,158;blue,115}, fill={rgb,255:red,240;green,250;blue,246}},
+  arr/.style={->, semithick, draw=black!70}
+]
+  \node[box, minimum width=2.0cm] (data) {\textbf{开发数据}\\随机拆分};
+  \node[bluebox, right=7mm of data, yshift=10.5mm, minimum width=2.4cm] (train) {\textbf{纯训练集}\\拟合任意模型 $\hat{f}$};
+  \node[orgbox, right=7mm of data, yshift=-10.5mm, minimum width=2.4cm] (cal) {\textbf{独立校准集}\\$\{(X_i,Y_i)\}_{i=1}^{n}$};
+  \node[orgbox, right=6.5mm of cal, minimum width=3.0cm] (score) {\textbf{计算非符合度分数}\\$s_i = s(X_i, Y_i)$};
+  \node[orgbox, right=6.5mm of score, minimum width=3.1cm] (qhat) {\textbf{有限样本分位数}\\$\hat{q} = s_{(\lceil (n+1)(1-\alpha)\rceil)}$};
+  \node[bluebox, at=(score |- train), minimum width=3.0cm] (xtest) {\textbf{新患者特征 $X_{\text{test}}$}\\计算候选 $s(X_{\text{test}}, y)$};
+  \node[grnbox, at=(qhat |- train), minimum width=3.1cm] (cset) {\textbf{输出预测集 $C(X_{\text{test}})$}\\$\{y : s(X_{\text{test}},y) \le \hat{q}\}$};
+
+  \draw[arr] (data.east) -- ++(3mm,0) |- (train.west);
+  \draw[arr] (data.east) -- ++(3mm,0) |- (cal.west);
+  \draw[arr] (train.east) -- (xtest.west);
+  \draw[arr] (train.south) -- ++(0,-3.2mm) -| (score.north);
+  \draw[arr] (cal.east) -- (score.west);
+  \draw[arr] (score.east) -- (qhat.west);
+  \draw[arr] (xtest.east) -- (cset.west);
+  \draw[arr] (qhat.north) -- (cset.south);
+
+  \node[below=3.8mm of score, font=\footnotesize, text=black!75, align=center]
+    {可交换性前提下严格保证有限样本边际覆盖：$P\bigl(Y_{\text{test}} \in C(X_{\text{test}})\bigr) \ge 1 - \alpha$};
+\end{tikzpicture}
+\caption{分裂共形预测四步流程示意图：仅需单次训练底层模型 $\hat{f}$，借助独立校准集上的非符合度分数分位数 $\hat{q}$，即可将任意模型的启发式输出转化为具有有限样本边际覆盖保证的预测集 $C(X_{\text{test}})$。上路完成模型拟合与新患者评分，下路在模型未见过的独立校准集上确定阈值 $\hat{q}$，两路在右侧汇合并保留满足 $s(X_{\text{test}}, y) \le \hat{q}$ 的全部候选结局（本讲义绘制，改编自 Angelopoulos 与 Bates，2023）。}
+\end{figure}
+
+\subsubsection{边际覆盖保证、条件覆盖局限与分组（Mondrian）共形}
+
+只要校准样本 $(X_1, Y_1), \dots, (X_n, Y_n)$ 与测试样本 $(X_{\text{test}}, Y_{\text{test}})$ 满足\textbf{可交换性}（独立同分布为其特例），分裂共形预测集满足有限样本\term{边际覆盖}{marginal coverage}保证（Vovk 等，2022；Angelopoulos 与 Bates，2023）：
+\begin{equation}
+  1 - \alpha \le P\bigl(Y_{\text{test}} \in C(X_{\text{test}})\bigr) \le 1 - \alpha + \frac{1}{n + 1}, \tag{26.7}
+\end{equation}
+右侧上界在分数连续（无结）时成立。例如设 $\alpha = 0.10$，$n = 99$ 时边际覆盖严格落在 $[0.90, 0.91]$；$n = 19$ 时虽仍保证 $\ge 0.90$，但上界放宽至 $0.95$。给定某份具体校准集后，未来无限测试样本上的条件覆盖率服从 $\mathrm{Beta}(n + 1 - l,\; l)$（$l = \lfloor (n + 1)\alpha \rfloor$）；$\alpha = 0.10$ 且 $n = 1000$ 时覆盖率集中在约 0.88--0.92，这是推荐校准集取 500--1000 例的原因（Angelopoulos 与 Bates，2023）。
+
+\begin{supderiv}[分裂共形预测边际覆盖下界的证明]
+记校准分数 $s_i = s(X_i, Y_i)$（$i = 1, \dots, n$）与测试分数 $s_{\text{test}} = s(X_{\text{test}}, Y_{\text{test}})$；设分数以概率 1 互异，升序记作 $s_{(1)} < \dots < s_{(n)}$，令 $k = \lceil (n + 1)(1 - \alpha) \rceil$（仅考虑 $\alpha \ge 1/(n+1)$，否则 $\hat{q} = +\infty$ 平凡成立）。
+\begin{align*}
+  \{Y_{\text{test}} \in C(X_{\text{test}})\}
+    &= \{s(X_{\text{test}}, Y_{\text{test}}) \le \hat{q}\} \tag*{\small （预测集定义，式（26.6））} \\
+    &= \{s_{\text{test}} \le s_{(k)}\} \tag*{\small （$\hat{q}$ 取校准分数第 $k$ 顺序统计量，式（26.5））} \\
+  P\bigl(s_{\text{test}} \le s_{(k)}\bigr)
+    &= \frac{k}{n + 1} \tag*{\small （可交换性：$s_{\text{test}}$ 在 $n+1$ 个分数中的秩均匀分布）} \\
+    &= \frac{\lceil (n + 1)(1 - \alpha) \rceil}{n + 1} \tag*{\small （代入 $k$ 的定义）} \\
+    &\ge \frac{(n + 1)(1 - \alpha)}{n + 1} = 1 - \alpha. \tag*{\small （向上取整性质 $\lceil u \rceil \ge u$）}
+\end{align*}
+该概率对校准集与新测试点的联合随机性取平均，故为边际覆盖保证（据 Angelopoulos 与 Bates，2023 附录 D 改写）。
+\end{supderiv}
+
+式（26.7）的边际覆盖\textbf{不等于}对每个特定个体的\term{条件覆盖}{conditional coverage}：$P(Y_{\text{test}} \in C(X_{\text{test}}) \mid X_{\text{test}} = x) \ge 1 - \alpha$。对任意连续特征空间，无分布有限样本的精确条件覆盖已被证明不可能非平凡地实现（Lei 与 Wasserman，2014；Angelopoulos 与 Bates，2023）。临床中若 85\% 为低变异常规患者、15\% 为高变异复杂患者，全局单一阈值 $\hat{q}$ 可能使常规组过覆盖至 96\% 而复杂组降至 57\%，总体加权恰好 90\% 却牺牲了高危少数亚组。
+
+为保障预先指定的有限个临床重要亚组，可采用\term{Mondrian 共形预测}{Mondrian conformal prediction}（又称\term{分组平衡共形预测}{group-balanced conformal prediction}，Vovk 等，2022；Angelopoulos 与 Bates，2023）：将校准集按观测亚组 $g \in \{1, \dots, G\}$ 拆分，在各组 $n^{(g)}$ 例校准样本内独立计算 $\hat{q}^{(g)}$，对新患者按所属组调用 $\hat{q}^{(g)}$，从而严格保证每组覆盖率均 $\ge 1 - \alpha$。在癌症筛查等类别不平衡分类任务中，按真实标签 $k \in \{1, \dots, K\}$ 分别在校准集内算得 $\hat{q}^{(k)}$ 并令 $C(x) = \{y : s(x, y) \le \hat{q}^{(y)}\}$，即得\textbf{类别条件 Mondrian 共形预测}，同时控制罕见阳性类与常见阴性类的错误率（Vazquez 与 Facelli，2022；Olsson 等，2022）。代价是分组后每组 $n^{(g)}$ 变小，阈值波动增大且高变异亚组区间按需加宽。
+
+\subsubsection{分布漂移时的失效与病理临床实证}
+
+一旦跨医院、换设备或跨时期部署引发\term{分布漂移}{distribution shift}，可交换性被破坏，式（26.7）随即失效（图 26.6）。
+
+\begin{figure}[htbp]
+\centering
+\supgraphic[0.92]{N26-conformal-cov.pdf}
+\caption{分裂共形预测的边际覆盖与亚组覆盖对照及分布漂移下的覆盖失效：标准分裂共形在总体达标时可能掩盖少数复杂亚组的严重欠覆盖，分组 Mondrian 共形可恢复各亚组覆盖，但分布漂移会破坏覆盖保证。模拟连续结局预测（$n_{\text{cal}} = 1000$，目标覆盖 90.0\%，200 次重复），人群含常规亚组 A（占 85\%，残差 $\mathrm{SD} = 1.0$）与高合并症亚组 B（占 15\%，残差 $\mathrm{SD} = 2.6$）。A：无漂移时，标准分裂共形总体覆盖 90.0\%（区间半宽 2.05），但亚组 A 过覆盖至 95.8\%、亚组 B 降至 56.9\%；分组 Mondrian 共形按组校准（半宽分别调整为 1.65 与 4.44），使总体、亚组 A、亚组 B 覆盖率均达标（90.3\%、90.1\%、91.0\%）。B：外部场景中复杂亚组占比随 $\delta$ 由 15\% 升至 30\%，残差均值偏移 $\delta$，标准差同步放大至 $1 + 0.15\delta$ 倍时，标准分裂共形总体覆盖率由 $\delta = 0$ 的 90.1\% 跌至 $\delta = 1.0$ 的 74.2\% 与 $\delta = 2.0$ 的 47.7\%（亚组 B 跌至 48.6\% 与 39.0\%）（本讲义绘制，模拟数据）。}
+\end{figure}
+
+Olsson 等（2022）在瑞典 STHLM3 前列腺穿刺活检 AI 病理研究（纯训练 6951 份、校准 837 份、6 个测试集共 3059 份切片）中展示了类别条件 Mondrian 归纳共形的实际效果：在同实验室同扫描仪基线测试集（$n = 794$）上，设 99.9\% 置信水平时，癌症检出错误由单纯 AI 的 14 例（2\%）降至 1 例（0.1\%），同时将 175 例（22\%）标为多标签 $\{\text{良性}, \text{癌}\}$ 交病理医师复核（单标签正确效率 78\%）；在 179 份罕见非典型病理形态切片上，错误由 44 例（25\%）降至 3 例（2\%），80\%（143 例）被准确预警转人工；在 23 名专家评审的 Imagebase 队列（$n = 87$）的 ISUP 分级任务上，67\% 与 80\% 置信水平预测集分别覆盖了 65\% 与 83\% 的专家个体投票。更为关键的是，当切片来自外部扫描仪或外部病理科时，共形有效性曲线立即偏离对角线（Kolmogorov--Smirnov 检验均 $P < 0.05$），反向利用这一失效仅需 49 份（外部扫描仪）、10 份（外部实验室与扫描仪）及 12 份（独立外部医院）切片即可早期预警分布漂移（Olsson 等，2022）。方法学上，已知特征密度比的\term{协变量漂移}{covariate shift}可用似然比加权共形修正（Angelopoulos 与 Bates，2023），随时间缓慢演变的\term{分布渐变}{distribution drift}可用近期加权（如滑动窗或指数衰减权重），此时覆盖下界退化为 $1 - \alpha - 2\sum_{i=1}^{n} \tilde{w}_i \epsilon_i$，其中 $\tilde{w}_i = w_i/(1 + \sum_{j=1}^{n} w_j)$ 为第 $i$ 个校准样本的归一化权重（$w_i \in [0, 1]$），$\epsilon_i$ 为该样本与测试样本分布之间的总变差距离（Barber 等，2023；Angelopoulos 与 Bates，2023）。
+
+\subsubsection{临床数值示例与概率校准的关系}
+
+考虑急诊胸痛三分类分诊模型（急性冠脉综合征 ACS、肺栓塞 PE、非心源性胸痛 NC），独立校准集 $n = 19$ 例，分数 $s(x, y) = 1 - \hat{f}_y(x)$，设 $\alpha = 0.10$。按式（26.5）得 $k = \lceil 20 \times 0.90 \rceil = 18$；设排序后尾部 4 个校准分数为 $s_{(16)} = 0.54$、$s_{(17)} = 0.65$、$s_{(18)} = 0.72$、$s_{(19)} = 0.85$，则 $\hat{q} = 0.72$，入选预测集的概率下限为 $1 - \hat{q} = 0.28$。面对三名新患者：（1）预测概率 $(0.82, 0.11, 0.07)$，输出单标签 $\{\text{ACS}\}$，可直接进入急救流程；（2）预测概率 $(0.46, 0.39, 0.15)$，输出双标签 $\{\text{ACS}, \text{PE}\}$，提示需同步排查心梗与肺栓塞；（3）预测概率 $(0.35, 0.34, 0.31)$，输出全集 $\{\text{ACS}, \text{PE}, \text{NC}\}$，发出明确不确定警报交高年资医师全面评估。在常规二分类结局（$\mathcal{Y} = \{0, 1\}$）中，预测集仅含 $\{0\}$、$\{1\}$、$\{0, 1\}$（不确定，转人工复核）或 $\emptyset$（极端离群，APS 分数可避免空集）四种情形。
+
+共形预测与第 15 章的\textbf{概率校准}目标不同而相互补充。概率校准（《ESL》卷一末专题 Steyerberg 15.3 节，PDF 第 250 页）要求估计概率满足 $P(Y = 1 \mid \hat{p}(X) = p) = p$，是净获益决策分析的前提；分裂共形预测不修正原始 $\hat{p}(x)$，只保证预测集 $C(X)$ 以 $\ge 1 - \alpha$ 边际概率覆盖观测结局 $Y$。底层模型校准越准确，非符合度分数对样本难易排序越精准，共形预测集也越紧凑且越接近条件覆盖（Angelopoulos 与 Bates，2023）。若需带有限样本校准保证的概率区间，可将共形思想与保序回归结合为\term{Venn--Abers 预测器}{Venn--Abers predictor}，为个体输出一对概率上下界 $(p_0, p_1)$（Vovk 等，2022；Vazquez 与 Facelli，2022）。总体而言，Vazquez 与 Facelli（2022）系统综述仅检索到 14 篇临床相关共形预测研究，指出多数工作缺乏临床医师参与、跨方法基准比较与工作流整合评估（呼应第 30 章）；此外，分裂共形需划出独立校准集，在稀缺小样本中会进一步压缩训练集规模，此时可考虑交叉共形或 Jackknife+ 变体（Angelopoulos 与 Bates，2023）。
+
+\subsection{论文中的稳定性报告规范与 R 实现}
+
+\subsubsection{论文报告建议清单}
+
+新版 TRIPOD+AI 报告规范（Collins 等，2024；第 33 章）已建议在预测模型开发中报告稳定性评估。综合 Riley 与 Collins（2023）、Riley 等（2023，2025）及共形预测评价要点，论文报告应包含七项核心内容：
+
+\begin{enumerate}
+  \item \textbf{样本信息量与最低标准对照}：报告开发样本量 $N$、结局事件数、筛选前全部候选参数总数（含哑变量、样条项与交互项）与 EPP，对照第 25 章最小样本量准则说明是否达标。
+  \item \textbf{自助法流程与重复范围}：写明自助次数 $B$（建议 $\ge 200$，常规 500--1000），如实说明是否完整重复缺失插补、变量选择、非线性设定、惩罚/超参数调优与再校准拆分；无法自动化的步骤须披露。
+  \item \textbf{个体与总体稳定性图表}：除乐观度校正 $c$ 统计量、校准截距/斜率与净获益外，附上预测不稳定图（含 95\% 稳定区间）、平均与最大 MAPE（配 MAPE 不稳定图）及校准不稳定图。
+  \item \textbf{临床阈值处的分类与效用稳定性}：若涉及阈值决策，补充相应阈值处的分类不稳定图（$\mathrm{CII}$）与决策曲线不稳定图，并紧扣临床相关阈值范围解读。
+  \item \textbf{亚组稳定性与公平性}：按性别、年龄段、种族或关键临床亚型报告 MAPE 与稳定区间，排查样本稀疏亚组的过高不确定性（第 31 章）。
+  \item \textbf{支持下游不确定性传递}：依 TRIPOD+AI 要求公开完整模型方程、参数方差--协方差矩阵或完整建模代码与自助模型集，便于外部工具继续传递个体不确定性（Riley 等，2025）。
+  \item \textbf{共形预测专项要素}：若采用共形预测，须说明校准集独立性与样本量 $n$、非符合度分数定义、预设 $\alpha$、总体与亚组实测覆盖率、单标签效率与多标签/空集占比，以及外部漂移检验结果。
+\end{enumerate}
+
+\subsubsection{R 包 \code{pminternal} 的最小代码}
+
+R 包 \code{pminternal} 在同一自助验证框架内整合了乐观度校正与 Riley 与 Collins（2023）的全套稳定性图表。以下代码展示二分类预设全模型的最小用法；若建模包含变量选择、惩罚调参或插补，不应直接将最终筛选模型传给 \code{fit}，而应省略 \code{fit}，把完整建模流程封装为 \code{model\_fun} 与 \code{pred\_fun}，连同 \code{data} 和 \code{outcome} 一并传入 \code{validate()}。
+
+\begin{RCode}[示例代码]
+library(pminternal)
+
+# 1. 在开发数据 dat（二分类结局 y）上拟合预设全模型
+fit <- glm(y ~ age + sbp + sex + diabetes, data = dat, family = binomial)
+
+# 2. 执行 B = 200 次自助法内部验证（同步保存个体预测稳定性矩阵）
+iv <- validate(fit = fit, method = "boot_optimism", B = 200)
+summary(iv)
+
+# 3. 绘制预测、MAPE、校准、分类（阈值 0.20）与决策曲线不稳定图
+prediction_stability(iv, bounds = 0.95, smooth_bounds = TRUE)
+mape_stability(iv)
+calibration_stability(iv)
+classification_stability(iv, threshold = 0.20)
+dcurve_stability(iv, thresholds = seq(0.05, 0.50, by = 0.01))
+\end{RCode}
+
+\subsection{小结}
+
+\begin{itemize}
+  \item \textbf{高区分度不保证个体稳定}：$c$ 统计量是全人群排序汇总指标，即使校正 $c$ 统计量良好，小样本模型对同一患者在不同抽样样本下给出的风险估值仍可能大幅摆动。
+  \item \textbf{稳定性四层次逐级推高样本量要求}：从总体均值（层次 1）、风险分布（层次 2）、亚组（层次 3）到具体个体（层次 4），所需样本量依次增大；常规最低开发样本量 $N_{\min}$ 主要保障层次 1--2，不自动保证层次 3--4 稳定。
+  \item \textbf{自助法稳定性评估须完整重复全部建模步骤}：保持自助样本规模等于原样本 $N$，至少重抽样 $B = 200$ 次并完整重复筛选、调参、插补与拆分，保留 $N \times B$ 个体预测矩阵。
+  \item \textbf{五类工具互补诊断}：预测不稳定图与 95\% 稳定区间看个体发散，个体与平均 MAPE 量化平均绝对波动，校准不稳定图预警外部校准不良，分类不稳定指数（CII）量化决策翻转，决策曲线不稳定图结合临床相关阈值范围评估净获益稳健性。
+  \item \textbf{惩罚回归与机器学习无法替代足够样本量}：低 EPP 下惩罚参数 $\lambda$ 与收缩因子 $S$ 自身方差极大；随机森林稳定性高度依赖超参数限制，拆分再校准会进一步削减有效样本量。
+  \item \textbf{区分参数不确定性与结局随机性}：二分类结局的个体真实风险不可直接观测；参数置信区间仅反映固定模型方差，自助稳定区间与贝叶斯可信区间覆盖更完整的建模不确定性，且计入不确定性后可能改变阈值附近的期望风险与最优决策。
+  \item \textbf{共形预测提供有限样本边际覆盖，须注意亚组失衡与分布漂移}：分裂共形在可交换性下保证边际覆盖率 $\ge 1 - \alpha$，但不自动保证亚组或个体条件覆盖；Mondrian 分组共形可保障重要亚组或罕见类别覆盖，分布漂移会破坏覆盖保证但亦可用于早期漂移预警。
+\end{itemize}
+
+\begin{selftest}
+\begin{enumerate}
+  \item 某研究基于 400 例队列（48 例事件）用 12 个候选预测因子经向后逐步选择建出一个 4 变量 logistic 回归模型，乐观度校正 $c$ 统计量为 0.81，平均 $\overline{\mathrm{MAPE}} = 0.022$。审稿人指出两点疑问：（a）作者把最终 4 变量模型直接传入 \code{pminternal::validate(fit = final\_mod, ...)} 计算稳定性；（b）作者仅报告了平均 $\overline{\mathrm{MAPE}} = 0.022$，未提供预测不稳定图与分类不稳定图。请分别说明这两处做法为何可能误导临床读者，并给出正确改法。
+  \item 某 logistic 回归模型对一名患者给出的线性预测子估计为 $\widehat{\eta}(x) = -2.197$（对应 $\hat{p} = 0.100$），标准误 $\widehat{\mathrm{SE}}(\widehat{\eta}) = 0.500$。请计算该患者风险的 95\% 参数置信区间（保留三位小数），说明为何不宜在概率尺度直接加减 $\pm 1.96\,\widehat{\mathrm{SE}}(\hat{p})$，并解释为何该区间仍不能消除“该患者是否会发生结局”的偶然不确定性。
+  \item 一项二分类肿瘤早筛 AI 系统拟采用分裂共形预测控制漏诊风险，校准集共 $n = 499$ 例（癌症 50 例、良性 449 例），设错误容忍水平 $\alpha = 0.05$。（a）若采用标准分裂共形预测，按式（26.5）应取排序后第几个校准分数作为 $\hat{q}$？为何标准做法仍可能导致癌症患者的漏诊率远高于 5\%？（b）应改用何种共形变体保障癌症组与良性组各自达到 95\% 覆盖？若部署至使用新型扫描仪的外部医院，式（26.7）的覆盖保证是否仍然成立？
+\end{enumerate}
+\end{selftest}
+
+\subsection*{参考文献}
+
+\begin{comprefs}
+  \item Altman, D. G., \& Andersen, P. K. (1989). Bootstrap investigation of the stability of a Cox regression model. \emph{Statistics in Medicine}, 8(7), 771--783. \url{https://doi.org/10.1002/sim.4780080702}
+  \item Angelopoulos, A. N., \& Bates, S. (2023). Conformal prediction: A gentle introduction. \emph{Foundations and Trends in Machine Learning}, 16(4), 494--591. \url{https://doi.org/10.1561/2200000101} (arXiv:2107.07511)
+  \item Barber, R. F., Candès, E. J., Ramdas, A., \& Tibshirani, R. J. (2023). Conformal prediction beyond exchangeability. \emph{The Annals of Statistics}, 51(2), 816--845. \url{https://doi.org/10.1214/23-AOS2276}
+  \item Collins, G. S., Moons, K. G. M., Dhiman, P., Riley, R. D., Beam, A. L., Van Calster, B., et al. (2024). TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods. \emph{BMJ}, 385, e078378. \url{https://doi.org/10.1136/bmj-2023-078378}
+  \item Harrell, F. E., Jr. (2015). \emph{Regression Modeling Strategies: With Applications to Linear Models, Logistic and Ordinal Regression, and Survival Analysis} (2nd ed.). Springer. \url{https://doi.org/10.1007/978-3-319-19425-7}
+  \item Heinze, G., Wallisch, C., \& Dunkler, D. (2018). Variable selection -- A review and recommendations for the practicing statistician. \emph{Biometrical Journal}, 60(3), 431--449. \url{https://doi.org/10.1002/bimj.201700067}
+  \item Kompa, B., Snoek, J., \& Beam, A. L. (2021). Second opinion needed: communicating uncertainty in medical machine learning. \emph{npj Digital Medicine}, 4(1), 4. \url{https://doi.org/10.1038/s41746-020-00367-3}
+  \item Lei, J., G'Sell, M., Rinaldo, A., Tibshirani, R. J., \& Wasserman, L. (2018). Distribution-free predictive inference for regression. \emph{Journal of the American Statistical Association}, 113(523), 1094--1111. \url{https://doi.org/10.1080/01621459.2017.1307116}
+  \item Lei, J., \& Wasserman, L. (2014). Distribution-free prediction bands for non-parametric regression. \emph{Journal of the Royal Statistical Society: Series B (Statistical Methodology)}, 76(1), 71--96. \url{https://doi.org/10.1111/rssb.12021}
+  \item Olsson, H., Kartasalo, K., Mulliqi, N., Capuccini, M., Ruusuvuori, P., Samaratunga, H., et al. (2022). Estimating diagnostic uncertainty in artificial intelligence assisted pathology using conformal prediction. \emph{Nature Communications}, 13(1), 7761. \url{https://doi.org/10.1038/s41467-022-34945-8}
+  \item Papadopoulos, H., Proedrou, K., Vovk, V., \& Gammerman, A. (2002). Inductive confidence machines for regression. In \emph{Machine Learning: ECML 2002}, Lecture Notes in Computer Science (Vol. 2430, pp. 345--356). Springer. \url{https://doi.org/10.1007/3-540-36755-1_29}
+  \item Pate, A., Emsley, R., Ashcroft, D. M., Brown, B., \& van Staa, T. (2019). The uncertainty with using risk prediction models for individual decision making: an exemplar cohort study examining the prediction of cardiovascular disease in English primary care. \emph{BMC Medicine}, 17(1), 134. \url{https://doi.org/10.1186/s12916-019-1368-8}
+  \item Pate, A., Emsley, R., Sperrin, M., Martin, G. P., \& van Staa, T. (2020). Impact of sample size on the stability of risk scores from clinical prediction models: a case study in cardiovascular disease. \emph{Diagnostic and Prognostic Research}, 4(1), 14. \url{https://doi.org/10.1186/s41512-020-00082-3}
+  \item Riley, R. D., \& Collins, G. S. (2023). Stability of clinical prediction models developed using statistical or machine learning methods. \emph{Biometrical Journal}, 65(8), 2200302. \url{https://doi.org/10.1002/bimj.202200302}
+  \item Riley, R. D., Collins, G. S., Kirton, L., Snell, K. I. E., Ensor, J., Whittle, R., et al. (2025). Uncertainty of risk estimates from clinical prediction models: rationale, challenges, and approaches. \emph{BMJ}, 388, e080749. \url{https://doi.org/10.1136/bmj-2024-080749}
+  \item Riley, R. D., Ensor, J., Snell, K. I. E., Harrell, F. E., Martin, G. P., Reitsma, J. B., et al. (2020). Calculating the sample size required for developing a clinical prediction model. \emph{BMJ}, 368, m441. \url{https://doi.org/10.1136/bmj.m441}
+  \item Riley, R. D., Pate, A., Dhiman, P., Archer, L., Martin, G. P., \& Collins, G. S. (2023). Clinical prediction models and the multiverse of madness. \emph{BMC Medicine}, 21(1), 502. \url{https://doi.org/10.1186/s12916-023-03212-y}
+  \item Riley, R. D., Snell, K. I. E., Ensor, J., Burke, D. L., Harrell, F. E., Jr., Moons, K. G. M., \& Collins, G. S. (2019). Minimum sample size for developing a multivariable prediction model: PART II -- binary and time-to-event outcomes. \emph{Statistics in Medicine}, 38(7), 1276--1296. \url{https://doi.org/10.1002/sim.7992}
+  \item Riley, R. D., Snell, K. I. E., Martin, G. P., Whittle, R., Archer, L., Sperrin, M., \& Collins, G. S. (2021). Penalization and shrinkage methods produced unreliable clinical prediction models especially when sample size was small. \emph{Journal of Clinical Epidemiology}, 132, 88--96. \url{https://doi.org/10.1016/j.jclinepi.2020.12.005}
+  \item Riley, R. D., Whittle, R., Sadatsafavi, M., Martin, G. P., Pate, A., Collins, G. S., \& Ensor, J. (2026). A general sample size framework for developing or updating a predictive algorithm: with application to clinical prediction models. \emph{BMC Medical Research Methodology}, 26(1), 121. \url{https://doi.org/10.1186/s12874-026-02856-7}
+  \item Steyerberg, E. W. (2019). \emph{Clinical Prediction Models: A Practical Approach to Development, Validation, and Updating} (2nd ed.). Springer. \url{https://doi.org/10.1007/978-3-030-16399-0}
+  \item Van Calster, B., McLernon, D. J., van Smeden, M., Wynants, L., \& Steyerberg, E. W. (2019). Calibration: the Achilles heel of predictive analytics. \emph{BMC Medicine}, 17(1), 230. \url{https://doi.org/10.1186/s12916-019-1466-7}
+  \item Van Calster, B., Nieboer, D., Vergouwe, Y., De Cock, B., Pencina, M. J., \& Steyerberg, E. W. (2016). A calibration hierarchy for risk models was defined: from utopia to empirical data. \emph{Journal of Clinical Epidemiology}, 74, 167--176. \url{https://doi.org/10.1016/j.jclinepi.2015.12.005}
+  \item Van Calster, B., van Smeden, M., De Cock, B., \& Steyerberg, E. W. (2020). Regression shrinkage methods for clinical prediction models do not guarantee improved performance: Simulation study. \emph{Statistical Methods in Medical Research}, 29(11), 3166--3178. \url{https://doi.org/10.1177/0962280220921415}
+  \item Vazquez, J., \& Facelli, J. C. (2022). Conformal prediction in clinical medical sciences. \emph{Journal of Healthcare Informatics Research}, 6(3), 241--252. \url{https://doi.org/10.1007/s41666-021-00113-8}
+  \item Vovk, V., Gammerman, A., \& Shafer, G. (2022). \emph{Algorithmic Learning in a Random World} (2nd ed.). Springer. \url{https://doi.org/10.1007/978-3-031-06649-8}
+\end{comprefs}

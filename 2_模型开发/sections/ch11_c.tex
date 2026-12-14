@@ -1,0 +1,141 @@
+\subsection{现代选择方法}
+
+近几十年来，出现了多种更为现代的选择方法。有些方法借助自助法等重抽样方法来识别重要变量。另一些学者提出了贝叶斯分析原则，例如贝叶斯模型平均 [252]。还有一些方法通过将回归系数收缩为零来实现选择。最后，计算机科学家与统计学家仍在探讨许多未来可能颇具价值的方法，此处不作讨论 [231]。
+
+\subsubsection{自助法变量选择\hardmark}
+
+多位学者曾提出依据自助样本中的选择结果来定义预测模型 [28, 95, 487]。例如，可对从原始样本抽取的自助样本应用向后逐步选择，再按各候选预测因子在自助样本中的入选频率排序。随后设定阈值，以筛选原始样本拟合模型应纳入的预测因子，例如纳入在 $> 50\%$ 的自助样本中入选的全部预测因子。有关该方法优势的证据仍缺乏说服力。只要停止规则相近（在 $> 50\%$ 的自助样本中入选），按此流程构建的模型通常与原始样本中的逐步模型非常相似。原始样本中 $P$ 值较小的预测因子，在自助样本中往往也以较高频率入选。
+
+\subsubsection{bagging 与 boosting\hardmark}
+
+bagging（即“自助聚合”，bootstrap aggregating）是一种生成线性预测子多个版本、并借此获得聚合线性预测子的方法 [78]。具体做法是对样本作自助重抽样以生成多份副本，并用作新的模型开发集，从而形成多个版本。聚合过程通过对多个版本的预测子取平均来作出预测。如果扰动开发集会导致所建预测子发生明显变化，bagging 便能提高准确性 [78]。
+
+bagging 与“boosting”有一定关联，后者是一种用于改善任意学习算法性能的通用方法 [490]。bagging 的原理是从训练集中抽取自助样本。boosting 则通过改变训练集权重来发挥作用：赋予难以分类的观测更大权重，赋予易于分类的观测更小权重。
+
+\subsubsection{贝叶斯模型平均（BMA）\hardmark}
+
+研究者通常会忽视逐步选择等建模过程所伴随的不确定性。贝叶斯模型平均（BMA）试图恰当考虑这一不确定性 [252]。该方法从所有可能模型（不考虑交互作用时多达 $K = 2^p$ 个，其中 $p$ 为预测因子个数）中选出一个子集，并利用模型的后验概率作假设检验与预测。针对最优模型选择问题，已有相应公式 [252]。此处以 $M = \{M_1, M_2, \ldots, M_K\}$ 表示待考察的全部可能模型集合，以 $\Delta$ 表示关注的量。例如，$\Delta$ 可表示 logistic 回归模型中的回归系数。那么，给定数据 $D$ 时，$\Delta$ 的后验分布为
+\[
+  \Pr(\Delta \mid D) = \sum_{k=1}^{K} \Pr(\Delta \mid M_k, D)\Pr(M_k \mid D)
+\]
+
+这是各模型 $M_k$ 下后验分布（$\Pr(\Delta \mid M_k, D)$）的加权平均，权重为给定数据时对应的后验模型概率（$\Pr(M_k \mid D)$，$k = 1, 2, \ldots, K$）。为此，需要估计在给定特定模型时各系数的可能性，以及各个模型自身的可能性。这一估计需要两个先验概率：一个针对系数取值，另一个针对各模型 $M_k$ 的可能性。对于回归系数，有建议采用多元正态先验，均值为极大似然估计值，协方差矩阵等于单个观测期望信息矩阵的逆\footnote{译注：原书作“方差等于单个观测的期望信息矩阵”，漏了“逆”；这就是单位信息先验（unit information prior）。}。这可视为一种所含信息量与单个典型观测相同的先验分布。本质上，该先验分布是无信息的。当对所考察模型的相对合理性缺乏了解时，许多人认为假定各模型先验等可能是合理的选择。
+
+当分析涉及 $p$ 个潜在预测因子时，模型总数 $K$ 可能极为庞大。为绕开这一问题，可以剔除概率远低于最优模型的备选模型。这一策略也称为“奥卡姆窗口”方法 [448]。例如，可舍弃基于数据后验概率不及最可能模型 $1/20$ 的模型。这种做法使 BMA 过程在计算上更可行。
+
+可计算后验模型概率、参数估计值及相应标准误的软件日益增多。这使得假设检验成为可能，例如检验某一预测因子的效应是否为零。此外，还可以估计回归系数（取后验均值）及其标准误（基于后验标准差）。本质上，每个潜在模型估计得到的回归系数，都按该模型为最终模型的后验概率加权\footnote{译注：原书此处和下段作 posterior likelihood，指的就是后验模型概率 $\Pr(M_k \mid D)$。}：
+\[
+  \E(\beta_j \mid D) = \sum_{M_k \in A} \hat{\beta}_{j,k} \Pr(M_k \mid D)\footnotemark
+\]
+\footnotetext{译注：原书式中条件竖线误作斜杠，系数估计值缺模型下标（$\hat{\beta}_{j,k}$ 为模型 $M_k$ 中 $\beta_j$ 的估计值），集合 $A$ 也未定义。$A$ 应指保留下来的模型集合（如奥卡姆窗口内的模型），不含 $x_j$ 的模型取 $\hat{\beta}_{j,k} = 0$。}
+
+类似地，我们可以用所有后验概率大于零的模型为未来患者作出预测，再按各模型为最终模型的后验概率对每个预测值加权。
+
+\begin{supnote}[贝叶斯模型平均与奥卡姆窗口的数值直觉]
+在单位信息先验与等先验模型概率下，各候选模型的后验概率可近似按 BIC 差值算得：$\Pr(M_k \mid D) \propto \exp\bigl(-\tfrac{1}{2}\Delta\mathrm{BIC}_k\bigr)$，其中 $\Delta\mathrm{BIC}_k = \mathrm{BIC}_k - \mathrm{BIC}_{\min}$。由此可见，原书所称“剔除后验概率不足最优模型 $1/20$ 的模型”（奥卡姆窗口），对应的门槛恰好是 $\Delta\mathrm{BIC} > 2\ln 20 \approx 6.0$。
+
+设三个候选模型相对最优模型 $M_1$ 的 $\Delta\mathrm{BIC}$ 分别为 $0$、$1.4$ 与 $7.0$，其未归一化权重依次为 $1.000$、$\mathrm{e}^{-0.7} \approx 0.497$ 与 $\mathrm{e}^{-3.5} \approx 0.030$。$M_3$ 因权重不足 $M_1$ 的 $1/20$ 被奥卡姆窗口剔除；剩余两模型归一化后的后验权重为 $66.8\%$ 与 $33.2\%$。若某预测因子在 $M_1$ 中系数为 $0.60$、在 $M_2$ 中未纳入（系数为 $0$），则 BMA 给出后验均值 $0.668 \times 0.60 + 0.332 \times 0 = 0.40$。与逐步选择在 $0.60$ 和 $0$ 之间二选一不同，BMA 自动对去留不确定的因子施加了软收缩。关于 bagging 与模型平均的展开讨论，见 ESL 讲义卷二 8.7--8.8 节（PDF 第 115、120 页）。
+\end{supnote}
+
+\subsubsection{将回归系数收缩为零}
+
+收缩是指缩小回归系数以提高预测质量的原则。第 13 章将讨论收缩的多种变体。有些收缩方法的变体会将部分回归系数设为零；系数为零的变量可以直接剔除，从而实现模型缩减。这类方法的例子包括“绞杀回归”[77]、弹性网 [689] 以及“最小绝对收缩和选择算子”（lasso）[581]。lasso 在对参数绝对值之和施加限制的条件下使对数似然最大化\footnote{译注：原书作“minimizes the log likelihood”，应为最大化对数似然（即最小化负对数似然）。}。这一限制会将部分系数收缩为零。在模拟研究及 GUSTO-I 子样本 30 天死亡率预测中，lasso 均取得了有前景的结果（见第 13、22--24 章）。
+
+\begin{supfig}{逐步选择与三类现代变量选择方法的机制对比}
+\begin{center}
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  >=Stealth,
+  hdr/.style={font=\footnotesize\sffamily\bfseries, text=black!60, anchor=base},
+  cand/.style={draw=black!55, fill=black!4, rounded corners=2pt, semithick,
+    text width=2.0cm, align=center, inner sep=4pt, font=\footnotesize\sffamily},
+  mnode/.style={rounded corners=2pt, semithick, text width=4.05cm, minimum height=1.06cm,
+    align=left, inner sep=4.5pt, font=\footnotesize\sffamily},
+  rnode/.style={rounded corners=2pt, thin, text width=5.65cm, minimum height=1.06cm,
+    align=left, inner sep=4.5pt, font=\footnotesize\sffamily},
+  arr/.style={->, semithick, draw=black!55},
+]
+  % Okabe-Ito 配色（局部定义，不依赖外部宏包）
+  \definecolor{oiOrange}{RGB}{213,94,0}
+  \definecolor{oiBlue}{RGB}{0,114,178}
+  \definecolor{oiGreen}{RGB}{0,158,115}
+  \definecolor{oiPurple}{RGB}{204,121,167}
+
+  % 列标题
+  \node[hdr] at (0, 3.15) {候选输入};
+  \node[hdr] at (4.05, 3.15) {建模与选择机制};
+  \node[hdr] at (9.80, 3.15) {最终预测形式与主要性质};
+
+  % 左侧候选全集
+  \node[cand] (C) at (0, 0) {\textbf{候选预测因子}\\全集\\[2pt]$X_1, \dots, X_p$};
+
+  % 中列：四种方法（Okabe-Ito 配色）
+  \node[mnode, draw=oiOrange, fill=oiOrange!7]
+    (M1) at (4.05, 2.22) {\textbf{逐步选择}\\[-1pt]{\scriptsize 含单变量初筛、自助频率硬截断}};
+  \node[mnode, draw=oiBlue, fill=oiBlue!7]
+    (M2) at (4.05, 0.74) {\textbf{bagging（自助聚合）}\\[-1pt]{\scriptsize 多份自助样本中重复拟合或选择}};
+  \node[mnode, draw=oiGreen, fill=oiGreen!7]
+    (M3) at (4.05, -0.74) {\textbf{贝叶斯模型平均（BMA）}\\[-1pt]{\scriptsize 在奥卡姆窗口内评估候选模型集}};
+  \node[mnode, draw=oiPurple, fill=oiPurple!8]
+    (M4) at (4.05, -2.22) {\textbf{lasso 与弹性网}\\[-1pt]{\scriptsize 似然加 $L_1$ 或 $L_1\!+\!L_2$ 惩罚项}};
+
+  % 右列：预测形式与性质
+  \node[rnode, draw=oiOrange!75, fill=white]
+    (R1) at (9.80, 2.22) {\textbf{0/1 硬截断} $\to$ 单一缩减模型\\[-1pt]{\scriptsize 全额保留或归零；不稳定且有检验估计偏倚}};
+  \node[rnode, draw=oiBlue!75, fill=white]
+    (R2) at (9.80, 0.74) {\textbf{等权平均} $\to$ 聚合线性预测子\\[-1pt]{\scriptsize 平滑 0/1 跳变，降低选择引起的预测方差}};
+  \node[rnode, draw=oiGreen!75, fill=white]
+    (R3) at (9.80, -0.74) {\textbf{后验加权} $\to$ 按 $\Pr(M_k\mid D)$ 平均\\[-1pt]{\scriptsize 显式纳入模型不确定性，对弱因子自然收缩}};
+  \node[rnode, draw=oiPurple!75, fill=white]
+    (R4) at (9.80, -2.22) {\textbf{连续收缩} $\to$ 稀疏惩罚模型\\[-1pt]{\scriptsize 将弱系数连续压至零，同步实现选择与收缩}};
+
+  % 连线：C 到总线再到 M1-M4
+  \coordinate (bus) at (1.50, 0);
+  \draw[semithick, draw=black!55] (C.east) -- (bus);
+  \draw[semithick, draw=black!55] (1.50, 2.22) -- (1.50, -2.22);
+  \foreach \m in {M1,M2,M3,M4} {
+    \draw[arr] (1.50,0 |- \m.west) -- (\m.west);
+  }
+  \foreach \i in {1,2,3,4} {
+    \draw[arr] (M\i.east) -- (R\i.west);
+  }
+\end{tikzpicture}
+\end{center}
+逐步选择（含以 50\% 自助入选频率作截断的做法）本质上是对回归系数作 0/1 硬阈值筛选：落选因子归零，入选因子保留未经收缩的极大似然估计，因而易产生选择不稳定性与检验估计偏倚。现代改进沿着两条路径缓解这一缺陷：其一是通过 bagging 或贝叶斯模型平均对多个候选模型加权平均，平滑单模型选择的跳变；其二是通过 lasso 与弹性网等惩罚估计将弱系数连续收缩至零，同时完成模型缩减与收缩估计（第 13 章详述）。子集选择与收缩方法的系统比较见 ESL 讲义卷一 3.3--3.4 节（PDF 第 67、72 页）。
+\end{supfig}
+
+\subsection{结语}
+
+过拟合问题始于在一个数据集中考察过多的候选预测因子。这一问题很难借助当今医学研究中仍默认广泛使用的标准统计技术（如逐步选择）来解决 [563]。Faraway 将此处讨论的问题称为“数据分析的代价”[157]。我们可以估计多步建模过程的“有效自由度”[685]。
+
+模型选择的改进可从多个方向着手。第一是借助领域专业知识来减少变量选择的必要，在相对较小的数据集中尤为如此。另一种策略是采用更优的算法来发现数据中的模式，包括更好的拟合算法（如“lasso”）、自助法，或采用贝叶斯估计方法 [206, 252]。模型选择的不确定性是过拟合的重要来源，应尽可能加以防范，例如分析更大的数据集，以及限制逐步选择或相关方法的使用。当预测与简约性同为预测建模的目标时，lasso 及其变体是很有前景的技术。
+
+\bookquestions
+\begin{enumerate}[label={},leftmargin=2.6em]
+  \item[11.1] \textbf{逐步选择方法}\recmark\quad 逐步方法在医学文献中十分常见，既用于解答关于预测因子效应的流行病学问题，也用于推导预测模型。
+  \begin{enumerate}[label=(\alph*)]
+    \item 使用逐步选择方法时，需要作出哪些决策？
+    \item 逐步选择的主要优点和缺点是什么？
+  \end{enumerate}
+
+  \item[11.2] \textbf{全子集回归所考察的模型}\recmark\quad 假设考察 10 个候选预测因子，并采用一种在模型选择中考察所有预测因子组合的逐步选择变体（“全子集回归”，11.2.1 节）。
+  \begin{enumerate}[label=(\alph*)]
+    \item 一共需要考察多少个模型？
+    \item 如果预先规定必须纳入 4 个预测因子，又需考察多少个模型？
+  \end{enumerate}
+
+  \item[11.3] \textbf{逐步方法导致的偏倚（图 11.2\footnote{译注：原书作图 11.1；不同真实效应下 $\mathrm{SE} = 0.5$ 时的偏倚见图 11.2。}）}\recmark\quad 若所研究的预测因子标准误 $\mathrm{SE} = 0.5$，采用 $P < 0.05$ 的逐步选择时，预期会产生多大的偏倚：
+  \begin{enumerate}[label=(\alph*)]
+    \item 当真实回归系数为 0.5（比值比为 1.6）时？
+    \item 当真实回归系数为 2（比值比为 7.4）时？
+  \end{enumerate}
+
+  \item[11.4] \textbf{逐步方法的应用}\quad 参考 Sanada 等发表于 2007 年的论文 [482]。
+  \begin{enumerate}[label=(\alph*)]
+    \item 共纳入了多少名研究对象？
+    \item 共考察了多少个候选预测因子？
+    \item 通过逐步选择选出了多少个预测因子？
+    \item 在模型设定方面还可以采用哪些替代方法？
+    \item 参考 Malek 等致编辑的信，他们对逐步选择持严厉批评态度 [362]，并提出了一种称为“层级分析”的替代选择策略。你对这一策略有何看法？
+  \end{enumerate}
+\end{enumerate}

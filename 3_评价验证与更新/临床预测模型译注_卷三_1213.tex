@@ -1,0 +1,34 @@
+% !TeX program = xelatex
+% 临床预测模型（中文译注版）卷三：评价、验证与更新
+% 编译只用 python3 common/scripts/board.py build 3（见 ../AGENTS.md）；正文顺序由 board.py 按任务表生成 sections/_body.tex，不用改本文件。
+\AddToHook{package/projlib-language/before}{\RequirePackage{fvextra}}
+\documentclass[11pt,a4paper,plain,CN,colored-proof=false,
+  load-custom-latin-font-file=pku-font-latin.tex,
+  load-custom-math-font-file=pku-font-math.tex,
+  load-custom-cjk-font-file=pku-font-cjk.tex]{einfart}
+\input{settings}
+\renewcommand{\PKUDocumentType}{notes}
+\renewcommand{\PKUShortTitle}{临床预测模型（中文译注版）卷三}
+\renewcommand{\PKUSubtitle}{译自 E.~W.~Steyerberg, \emph{Clinical Prediction Models: A Practical Approach to Development, Validation, and Updating}（第 2 版，Springer 2019）}
+\usepackage{pku-notes}
+\input{../common/preamble}
+
+\title{临床预测模型（中文译注版）\\[0.3em]\large 卷三：评价、验证与更新}
+\author{}
+\date{\number\year 年 \number\month 月}
+
+\begin{document}
+\MakeNotesTitle
+\input{sections/guide}
+\clearpage
+\tableofcontents
+\clearpage
+\input{sections/_body}
+\clearpage
+\input{sections/glossary}
+\clearpage
+\input{sections/errata}
+\IfFileExists{sections/rcore.tex}{\ifshowsup\clearpage\input{sections/rcore}\fi}{}
+\IfFileExists{sections/bib.tex}{\clearpage\input{sections/bib}}{}
+\ifshowsup\clearpage\input{sections/_hints}\fi
+\end{document}

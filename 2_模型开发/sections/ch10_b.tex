@@ -1,0 +1,226 @@
+\subsection{案例研究：以家族史预测基因突变\hardmark}
+
+我们考察在疑似 Lynch 综合征（又称“遗传性非息肉病性结直肠癌”，HNPCC）患者中诊断基因突变的案例研究 [40]。基因突变可通过基因检测确诊，但检测费用高昂，因此需要事先筛选接受检测的患者。传统上，人们借助简单规则依据家族史来筛选患者。这类规则通常将较早确诊结直肠癌（CRC）的年龄视作重要预测因子，例如“2 名家族成员患结直肠癌（$< 50$ 岁）”。此外，一级亲属和二级亲属的数量也很重要：涉及的家族成员越多，癌症由突变导致的可能性就越大。
+
+\subsubsection{临床背景与患者数据}
+
+Lynch 综合征是西方国家最常见的遗传性结直肠癌（CRC）综合征，占全部结直肠癌的 2\%--5\% [356]。该综合征与错配修复系统的潜在突变相关，最常见于 \emph{MLH1} 和 \emph{MSH2} 基因。研究者已基于经验数据开发了多种预测模型，用于估计患者个体或家系携带突变的可能性；与简单规则相比，这类模型能更精细地筛选研究对象。部分模型采用 logistic 回归 [40, 42, 345, 672]，另一些则采用贝叶斯方法 [96]。这些模型纳入了家族史的多方面信息，涵盖先证者（家系中最先接受检测的指示个体）本人及其亲属是否患癌以及确诊癌症的年龄。对家族史建模相当复杂，因为与 \emph{MLH1} 和 \emph{MSH2} 突变相关的癌症谱多种多样。突变携带者主要面临罹患结直肠癌和子宫内膜癌的风险 [356]。确诊年龄较轻提示携带突变的可能性较大，同时还须考虑与先证者亲缘关系远近不同的家族成员。
+
+本案例采用一个包含 898 名接受突变检测患者的开发样本（其中 130 人检出突变）。这些患者通常有一种或多种癌症诊断，包括结直肠癌（CRC，$n = 536$）、女性子宫内膜癌（$n = 91$）以及其他 HNPCC 相关癌症（$n = 100$）。在这 898 名患者中，118 人罹患多种癌症。关于预测因子和结局的定义以及建模细节，已有文献详述 [40, 534]。
+
+\subsubsection{效应的相似性}
+
+年轻时确诊结直肠癌（CRC）是公认的基因突变预测因子。尤其是同一患者发生多发结直肠癌时，更高度提示存在潜在的遗传病因。此外，家族史中存在结直肠癌也指向 HNPCC。下面说明如何对结直肠癌效应建模以预测是否存在基因突变：
+
+\begin{enumerate}[label=(\arabic*)]
+  \item 50 岁前确诊结直肠癌的效应是什么？
+  \item 如何将结直肠癌的确诊年龄作为连续预测因子来估计效应？
+  \item 对于单发或多发结直肠癌患者，如何将结直肠癌确诊年龄作为连续预测因子来估计单一效应\footnote{译注：原书此处作“CRC diagnosis”，按上下文应为确诊年龄（age of CRC diagnosis）。}？
+  \item 年龄效应是否需要作非线性变换？
+\end{enumerate}
+
+(1) 首先考察 50 岁前确诊结直肠癌的效应。
+
+我们构造 2 个哑变量：一个表示 50 岁前确诊 1 次结直肠癌（\code{CRC1 < 50}），另一个表示确诊 2 次结直肠癌且首次确诊在 50 岁之前（\code{CRC2 < 50}）。模型写作
+\[
+  \text{Mutation} \sim \text{CRC1} < 50 + \text{CRC2} < 50,
+\]
+其中 \code{Mutation} 表示是否存在突变（0/1），“$\sim$”表示 logistic 回归连接。
+
+我们也可以分别为两者各设 2 个项，以反映 50 岁以下和 50 岁以上的突变概率：\code{Mutation} $\sim$ \code{CRC1 < 50 + CRC1 >= 50 + CRC2 < 50 + CRC2 >= 50}。
+
+在第一个公式中，仅对 50 岁前确诊结直肠癌的患者（“\code{CRC < 50}”）估计 2 个系数，其余所有患者构成参照类别；估计系数分别为 0.58 和 1.86。在第二个公式中，对所有结直肠癌患者估计 4 个系数，以未患结直肠癌的患者为参照（图 10.1）。\code{CRC1} 的系数为 0.54 和 $-0.50$，\code{CRC2} 的系数为 2.09 和 1.82（分别对应确诊年龄 $< 50$ 岁和 $\ge 50$ 岁）\footnote{译注：图 10.1 右图中，50 岁以前确诊的两条线与参照线之差（约 0.54 和 2.09）与这里一致；50 岁及以后确诊的两条线与参照线之差约为 $-0.3$ 和 $+1.3$，与这里的 $-0.50$ 和 1.82 不符。没有原始数据，无法判断是图还是文字有误。}。因此，50 岁以后确诊 1 次结直肠癌的患者，估计突变概率低于未患结直肠癌的患者。
+
+% book: Figure 10.1
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig10-1.png}
+  \caption{突变携带率与先证者 50 岁前（左图）或 50 岁前后（右图）确诊单发或多发结直肠癌的关系}
+\end{figure}
+
+(2) 下面转向将结直肠癌确诊年龄作为连续预测因子的情形。
+
+我们需要为未患结直肠癌的患者填入一个年龄。一种简单的策略是为未患结直肠癌者插补“0”。此时再用一个指示变量表示“CRC”，该指示变量即代表 0 岁时患与未患结直肠癌者在突变概率上的差异。为使结直肠癌指示变量的效应更易解释，我们将无结直肠癌者的年龄设为 45 岁，因为 45 岁接近结直肠癌患者的平均确诊年龄。此外，我们将年龄按每 10 岁缩放（\code{CRCage10 = CRCage/10}）\footnote{译注：下文公式和表格中的 \code{CRCage}、\code{AdenomaAge} 等年龄变量都已按每 10 岁缩放，即这里的 \code{CRCage10}；图中横轴“age in decades”亦同。}。这样，指示变量 \code{CRC1} 和 \code{CRC2} 就可解释为：45 岁时患 1 次或 2 次结直肠癌相对于未患结直肠癌的效应。在计算线性预测子和绘图展示时（图 10.2），具体采用何种编码并不影响结果。我们可以为 \code{CRC1} 和 \code{CRC2} 患者分别估计系数，以分析结直肠癌确诊年龄的效应：
+
+% book: Figure 10.2
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig10-2.png}
+  \caption{突变携带率与确诊单发或多发结直肠癌的关系，确诊年龄作为线性项纳入（左图假定年龄效应各自独立；右图假定年龄效应相同）}
+\end{figure}
+
+\[
+  \text{Mutation} \sim \text{CRC1} + \text{CRC2} + \text{CRC1age} + \text{CRC2age},
+\]
+其中 \code{CRC1age}\footnote{译注：原书此处误作 \code{CR1age}。} 和 \code{CRC2age} 表示结直肠癌的确诊年龄；对未患结直肠癌者，该年龄任选为一个接近平均确诊年龄的数值（45 岁）。主效应 \code{CRC1} 和 \code{CRC2} 可解释为 45 岁时确诊结直肠癌（单发或多发）的效应。
+
+(3) 我们也可以假定 \code{CRC1} 和 \code{CRC2} 患者共用单一的 \code{CRCage} 效应。
+
+考虑更简单的模型：\code{Mutation} $\sim$ \code{CRC1 + CRC2 + CRCage}，其中 \code{CRCage} 是同时适用于单发与多发结直肠癌患者的单一变量。检验较复杂模型是否优于较简单模型，可采用似然比检验（比较 $\chi^2$ 统计量，1 个 $\mathit{df}$）。两组中的年龄效应非常接近（\code{CRC1age} 为 $-0.40$，\code{CRC2age} 为 $-0.32$），效应差异远不显著（$P = 0.80$）。因此，对患 1 次或 2 次结直肠癌的患者假定单一的年龄效应是合理的，模型性能保持一致（表 10.3）。
+
+\begin{table}[htbp]
+  \centering
+  \caption{在接受 HNPCC 基因突变检测的患者（898 名患者，130 例突变）中，对结直肠癌及其确诊年龄效应采用不同备选方式建模的性能。首选第三种编码（3 个 $\mathit{df}$），其中年龄以单一线性项（“\code{CRCage}”）纳入} % book: Table 10.3
+  {\small
+  \begin{tabular}{llll}
+    \toprule
+    模型 & \emph{df} & \emph{R}\textsuperscript{2}（\%） & \emph{c} 统计量 \\
+    \midrule
+    \code{CRC1 < 50 + CRC2 < 50} & 2 & 4.6 & 0.602 \\
+    \code{CRC1 < 50 + CRC2 < 50 + CRC1 >= 50 + CRC2 >= 50} & 4 & 6.9 & 0.634 \\
+    \code{CRC1 + CRC2 + CRCage} & 3 & 7.6 & 0.651 \\
+    \code{CRC1 + CRC2 + CRC1age + CRC2age} & 4 & 7.6 & 0.649 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+(4) 随后可以检验年龄效应是否存在非线性。
+
+检验非线性有多种方法，包括加入平方项，或采用限制性立方样条编码（第 9 章）。结果表明，线性编码是合理的：加入平方项（$P = 0.50$）或采用限制性立方样条（3 个结点，非线性检验 $P = 0.76$；4 个结点，非线性检验 $P = 0.94$）均未改善模型拟合。
+
+\subsubsection{先证者的结直肠癌与腺瘤}
+
+腺瘤性息肉可视为结直肠癌的前驱病变，因此平均发生年龄早于结直肠癌的确诊年龄。但从先验角度预计，腺瘤确诊年龄提前（例如提前 10 岁）所带来的预测效应，与结直肠癌的年龄-结局关系相近。下面先考察结直肠癌和腺瘤的效应及其年龄效应：
+\[
+  \text{Mutation} \sim \text{CRC1} + \text{CRC2} + \text{CRCage} + \text{Adenoma} + \text{AdenomaAge}
+\]
+
+年龄效应的系数在结直肠癌中为 $-0.38$，在腺瘤中为 $-0.36$。人们很容易想到为这两种效应只估计 1 个系数。然而，在总共 141 名腺瘤患者中，只有 100 名患者\emph{仅}诊断为腺瘤；因此，结直肠癌与腺瘤并非互斥。怎样才能强制 \code{CRCage} 和 \code{AdenomaAge} 的效应相同？也就是说，我们希望在如下回归方程中只估计一个 $\beta_{\text{CRCAdenoma}}$，而非分别估计 $\beta_{\text{CRC}}$ 和 $\beta_{\text{Adenoma}}$：
+\[
+  \text{Mutation} \sim \beta_{\text{CRC}} * \text{CRCage} + \beta_{\text{Adenoma}} * \text{AdenomaAge} + \ldots.
+\]
+
+这一要求即 $\beta_{\text{CRC}} = \beta_{\text{Adenoma}}$，实现起来十分简便：
+\[
+  \text{Mutation} \sim \beta_{\text{CRCAdenoma}} * (\text{CRCage} + \text{AdenomaAge}) + \ldots.
+\]
+
+同样，我们在该模型中纳入指示变量 \code{CRC1}、\code{CRC2} 和 \code{adenoma}。对无相应诊断的患者，将 \code{CRCage} 和 \code{AdenomaAge} 均设为 45 岁，并按每 10 岁记录以增强效应的可解释性。最终估计得到 $\beta_{\text{CRCAdenoma}} = -0.37$，介于两个独立系数 $\beta_{\text{CRC}}$ 与 $\beta_{\text{Adenoma}}$ 的效应之间（图 10.3）。
+
+% book: Figure 10.3
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig10-3.png}
+  \caption{突变携带率与结直肠癌确诊年龄及腺瘤确诊年龄（作为线性项）的关系（左图假定年龄效应各自独立；右图假定年龄效应相同）（译注：图中“Adenoma proband: -36”和“-37”漏印小数点，应为 $-0.36$ 和 $-0.37$）}
+\end{figure}
+
+\begin{supnote}[非互斥诊断年龄相加为何强制斜率相等]
+同一名先证者可能既患结直肠癌（CRC）又患腺瘤，两项诊断并非互斥。设基准年龄为 45 岁、按每 10 岁计，令未患该病者的偏离量 $d = 0$，患病者的偏离量分别为 $d_1 = (\text{CRCage} - 45) / 10$ 与 $d_2 = (\text{AdenomaAge} - 45) / 10$。线性预测子中两项年龄贡献原为 $\beta_{\text{CRC}} d_1 + \beta_{\text{Adenoma}} d_2$；施加等斜率约束 $\beta_{\text{CRC}} = \beta_{\text{Adenoma}} = \beta$ 后，由乘法分配律即得 $\beta (d_1 + d_2)$。
+
+用小数值例子看更清楚：若先证者 40 岁诊出腺瘤（$d_2 = -0.5$）、50 岁诊出 CRC（$d_1 = +0.5$），两项偏离之和为 0，早发腺瘤与晚发 CRC 的年龄修正相互抵消；若两项均在 35 岁诊出（$d_1 = d_2 = -1.0$），偏离之和为 $-2.0$，两次早发叠加两倍年龄效应。原书直接把未去中心化的两列年龄相加（缺失诊断处填 45），与 $d_1 + d_2$ 仅差常数 $90/10$，该常数由回归截距吸收，估计的共同斜率 $\beta$ 与个体预测概率完全不变。
+\end{supnote}
+
+\subsubsection{家族史中的结直肠癌确诊年龄}
+
+进一步的扩展是考虑一级和二级亲属结直肠癌确诊年龄的效应（图 10.4）。亲属在年轻时确诊结直肠癌比高龄确诊更提示 HNPCC。我们同样可以假定这些年龄效应相近，并加入表示存在一级或二级亲属的指示变量。用以下公式拟合四个独立的年龄效应：
+
+% book: Figure 10.4
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig10-4.png}
+  \caption{突变携带率与先证者、一级或二级亲属结直肠癌确诊年龄，以及腺瘤确诊年龄的关系。模型 5a（左图）为四个年龄效应分别估计了独立的 logistic 回归系数。右图通过计算四个年龄之和来估计单一的年龄效应，并将家族史汇总为单一加权得分，以替代 4 个独立的家族史效应（1 或 2 名患结直肠癌的一级亲属、1 或 2 名患结直肠癌的二级亲属，模型 5c）。模型 5c 仅使用 5 个而非 11 个自由度，却取得了与模型 5a 相近的预测性能（表 10.4）。（译注：模型 5a、5c 即表 10.4 第 3、4 行的模型。右图纵轴刻度为正（2--5），与左图量级不符，似未计入模型截距；读图时只宜比较各线的相对位置和斜率。）}
+\end{figure}
+
+\[
+\begin{aligned}
+  \text{Mutation} &\sim \text{CRC1} + \text{CRC2} + \text{CRCage} + \text{Adenoma} + \text{AdenomaAge} \\
+  &\quad + \text{CRC1st} + \text{CRCage1st} + \text{CRC2nd} + \text{CRCage2nd},
+\end{aligned}
+\]
+其中 \code{CRCage} 和 \code{AdenomaAge} 分别表示先证者结直肠癌和腺瘤的确诊年龄，\code{CRCage1st} 和 \code{CRCage2nd} 分别表示一级和二级亲属结直肠癌的确诊年龄；\code{CRC1} 和 \code{CRC2} 指先证者患 1 次或 2 次结直肠癌，\code{Adenoma} 指先证者患腺瘤，\code{CRC1st} 和 \code{CRC2nd} 指患结直肠癌的一级和二级亲属人数。
+
+通过计算全部四个年龄之和，可以为这 4 个年龄变量估计单一效应，从而强制 4 个年龄系数相等\footnote{译注：下式左边的变量名有前缀“sum”，后文公式、表 10.4 表注和习题 10.3 均写作 \code{CRC.Adenoma.CRC1st.CRC2nd.age}，二者为同一变量；表 10.4 第 3 行的 \code{CRC1stAge}、\code{CRC2ndAge} 即正文的 \code{CRCage1st}、\code{CRCage2nd}。}：
+\[
+\begin{aligned}
+  &\text{sumCRC.Adenoma.CRC1st.CRC2nd.age} = \\
+  &\quad \text{CRCage} + \text{AdenomaAge} + \text{CRCage1st} + \text{CRCage2nd}
+\end{aligned}
+\]
+
+这样，我们就把包含 4 个年龄效应的模型缩减为结直肠癌与腺瘤共用的单一年龄效应模型。
+
+此外，我们还可以将一级和二级亲属的家族史合并为 \code{CRCfam = CRC1st + 0.5 * CRC2nd}，而不再用指示变量分别表示有 1 名或 2 名患结直肠癌的一级亲属、以及有 1 名或 2 名患结直肠癌的二级亲属。由此，我们将原本占 4 个 $\mathit{df}$ 的概念缩减至 1 个 $\mathit{df}$。
+
+因此，最终选定的结直肠癌和腺瘤效应编码方式为
+\[
+  \text{Mutation} \sim \text{CRC1} + \text{CRC2} + \text{adenoma} + \text{CRCfam} + \text{CRC.Adenoma.CRC1st.CRC2nd.age}
+\]
+
+总体而言，我们将原本占 11 个 $\mathit{df}$ 的模型缩减至 5 个 $\mathit{df}$。结果表明，两种模型变体的性能相近（表 10.4）。更重要的是，简化后的模型预期更稳定，对其他患者也具有更好的可推广性。
+
+\begin{table}[htbp]
+  \centering
+  \caption{对先证者结直肠癌和腺瘤确诊年龄以及一级、二级亲属结直肠癌确诊年龄的预测效应，采用不同备选方式建模的性能。模型基于接受 HNPCC 基因突变检测患者的数据构建（898 名患者，130 例突变）。首选第四种编码，以单一线性项表示连续的年龄效应} % book: Table 10.4
+  {\small
+  \begin{tabular}{llll}
+    \toprule
+    模型 & \emph{df} & \emph{R}\textsuperscript{2}（\%） & \emph{c} 统计量 \\
+    \midrule
+    \code{CRCage + AdenomaAge}; \code{adenoma}; \code{CRC1 + CRC2}; & 5 & 8.4 & 0.662 \\
+    \code{CRCAdenomaAge}; \code{adenoma}; \code{CRC1 + CRC2} & 4 & 8.4 & 0.662 \\
+    \makecell[l]{\code{CRCage + AdenomaAge + CRC1stAge + CRC2ndAge +}\\\code{adenoma}; \code{CRC1 + CRC2}; \code{CRC1st} (0, 1, 2), \code{CRC2nd} (0, 1, 2)} & 11 & 19.4 & 0.767 \\
+    1 个年龄效应\textsuperscript{a}; \code{adenoma}; \code{CRC1 + CRC2}; \code{CRCfam} & 5 & 18.3 & 0.757 \\
+    \bottomrule
+  \end{tabular}}
+  \par\smallskip
+  {\small\raggedright 注：\textsuperscript{a}该年龄效应标记为 \code{CRC.Adenoma.CRC1st.CRC2nd.age}，以 1 个汇总变量反映 4 个年龄效应。\par}
+\end{table}
+
+\subsubsection{基因突变的完整预测模型}
+
+我们以类似方式处理其他诊断，从而构建了最终的预测模型。针对子宫内膜癌，构造一个指示变量（“\code{endo}”），以未患子宫内膜癌的女性和所有男性作为参照类别。将先证者的确诊年龄与一级、二级亲属的确诊年龄合并，家族史的编码方式与结直肠癌相同：受累一级亲属人数 $+ 0.5 \times$ 受累二级亲属人数。
+
+针对其他 HNPCC 相关癌症，分别为先证者（“\code{other}”）和亲属（“\code{rother}”\footnote{译注：即下式中的 \code{OtherFam}；同样，\code{endo}、\code{other} 在下式中写作 \code{Endo}、\code{Other}。}，计分方式同结直肠癌和 \code{endo}）构造指示变量。未识别出年龄效应。因此，最终模型为
+\[
+\begin{aligned}
+  \text{Mutation} &\sim \text{CRC1} + \text{CRC2} + \text{Adenoma} + \text{CRCfam} + \text{CRC.Adenoma.CRC1st.CRC2nd.age} + {} \\
+  &\quad \text{Endo} + \text{EndoFam} + \text{EndoAge} + \text{Other} + \text{OtherFam}
+\end{aligned}
+\]
+
+该模型仅用 10 个 $\mathit{df}$，就整合了来自先证者以及一级和二级亲属的结直肠癌、腺瘤、子宫内膜癌及其他癌症诊断信息。模型的 $R^2$ 为 24.9\%，$c$ 统计量为 0.81。在来自同一场景的 1016 名新患者中开展外部验证 [40]，所得 $R^2$ 为 24.0\%，$c$ 统计量为 0.80。
+
+本案例研究说明，将与同一潜在现象相关的预测因子合并，有助于实现简约而稳健的建模。在相对较小的数据集中，设定复杂模型并不合理，且会导致回归系数估计不稳定，因此这一策略在此类情形下尤为有用。更多统计学细节见其他文献 [534]。后续研究还开发了模型更新版本 [291]，并有一项大规模验证研究比较了多种 Lynch 综合征预测模型 [290]。
+
+\subsection{结语}
+
+模型设定是预测建模中最困难的步骤。本章讨论了若干步骤，通过减少建模过程中涉及的有效自由度，来开发更稳健的预测模型。
+
+\begin{enumerate}
+  \item 第一步显然是使候选预测因子的数量与可用的有效样本量相匹配；对于二分类结局，有效样本量主要由事件数决定。与大样本情形相比，建模样本量较小时，必须更严格地限制候选预测因子集合。领域专业知识（如文献综述和咨询领域专家）有助于限定备选范围。
+  \item 其次，可以考察预测因子的分布。我们可以依据缺失值数量和分布偏态来排除候选预测因子，例如阳性比例低于 5\% 的二分类预测因子。
+  \item 相关的预测因子有时可以合并为汇总得分，例如合并症的示例。
+  \item 最后，为提高稳定性，我们可以跨组平均预测因子的效应、利用生物学关系，并对预测因子的组合估计单一效应。如 Lynch 综合征突变携带率案例研究所示，这种做法可得到简约、稳健的模型，同时仍能捕捉绝大部分预测信息\footnote{译注：原书作 prognostic information；本例是诊断问题，这里泛指预测信息。}。
+\end{enumerate}
+
+施加这类限制的风险在于，我们可能会排除某些预测因子，从而使模型遗漏特定的预测因子效应；究竟采取何种策略才能在外部信息与当前研究数据集所含信息之间取得最合理的平衡，应当视具体情形而定。
+
+\bookquestions
+\begin{enumerate}[label={},leftmargin=2.6em]
+  \item[10.1] \textbf{数据缩减}\recmark
+  \begin{enumerate}[label=(\alph*)]
+    \item 什么是候选预测因子？它与纳入模型的预测因子有何区别？
+    \item 考虑将大量候选预测因子纳入预测模型时，可能会出现哪些问题（亦见第 5 章\footnote{译注：原书作第 4 章，应为讨论过拟合与乐观度的第 5 章。}）？
+    \item 在减少候选预测因子数量和自由度的策略中，哪些策略不利用预测因子与结局之间的关系？
+    \item 在试图减少候选预测因子数量和自由度的策略中，哪些策略利用了预测因子与结局之间的关系（亦见第 11 章）？
+  \end{enumerate}
+
+  \item[10.2] \textbf{合并相似变量}\recmark\quad 将相似变量合并为汇总预测因子（例如合并症评分），或合并相似预测因子的效应（例如家族史中的年龄效应），可能会面临哪些反对意见？
+
+  \item[10.3] \textbf{案例研究的解释（10.4 节）}\quad 本案例研究展示了如何对家族史作稳健编码，以预测 Lynch 综合征患者潜在的基因突变。
+  \begin{enumerate}[label=(\alph*)]
+    \item 可将 \code{CRCage} 编码为 $(45 - \text{年龄})/10$。此时，应如何解释以下回归公式中 \code{CRCage}、\code{CRC1} 和 \code{CRC2} 的系数？
+    \[
+      \text{Mutation} \sim \text{CRC1} + \text{CRC2} + \text{CRCage}
+    \]
+    \item 针对家族中结直肠癌各方面特征的模型为
+    \[
+      \begin{aligned}\text{Mutation} \sim{}& \text{CRC1} + \text{CRC2} + \text{adenoma} + \text{CRCfam}\\ &+ \text{CRC.Adenoma.CRC1st.CRC2nd.age}\end{aligned}
+    \]
+    对于本人既无结直肠癌也无腺瘤、且家族中无结直肠癌病史的个体，各预测因子的取值应是多少？
+    \item 如何检验变量 \code{CRC.Adenoma.CRC1st.CRC2nd.age} 中一级与二级亲属年龄效应的偏离（即亲属采用 2 个年龄效应与采用 1 个年龄效应的比较）？
+    \item 子宫内膜癌仅发生于女性。应如何编码预测因子 \code{Endo} 和 \code{EndoFam}，以获得可解释的系数？
+  \end{enumerate}
+
+  \item[10.4] \textbf{拆分分析}\recmark\quad 一位研究者考虑分别分析男性和女性，并提议拆分数据文件开展分析。一位同事认为没有必要这样做。如何在同一个数据集中分析预测因子在男性和女性中的效应？请写出以 $y$ 为结局、包含预测因子 $p$ 和 $\mathit{sex}$ 的回归公式。
+\end{enumerate}

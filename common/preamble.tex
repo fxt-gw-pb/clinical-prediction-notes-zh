@@ -1,0 +1,123 @@
+% 临床预测模型译注：四卷共用的导言区（2026-12-13 由因果推断讲义改出）。各卷入口在 \usepackage{pku-notes} 之后写 \input{../common/preamble}。
+% 冻结：各会话不改本文件；要加宏，写进任务日志的“建议”，由用户或主会话统一加。
+\usepackage{enumitem}
+\usepackage{environ}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage[normalem]{ulem}  % \sout：原书表中的删除线（如表 5.4）
+\usepackage{needspace}
+\usepackage{multicol}
+\usepackage{xurl}  % 长网址可在任意字符处断行
+\urlstyle{same}
+\usetikzlibrary{arrows.meta,decorations.pathreplacing,calc,positioning,shapes.geometric,trees}
+
+% ---- 章节：\section 显示“第 N 章”，\subsection 显示 N.1 ----
+\titleformat{\section}
+  {\centering\sffamily\bfseries\LARGE\color{black}}
+  {第\,\thesection\,章}{1em}{#1}
+\titlespacing*{\section}{0pt}{0.5\baselineskip}{1.2\baselineskip}
+% 剩余空间不足 #1 时换页；与 needspace 的区别是不加 -100 的惩罚点，避免页面没排满就提前断开
+\newcommand{\keepspace}[1]{\par\penalty0\begingroup\dimen0=\dimexpr#1\relax\dimen2=\pagegoal\advance\dimen2-\pagetotal
+  \ifdim\pagegoal<\maxdimen\ifdim\dimen0>\dimen2\ifdim\dimen2>0pt\vfil\fi\break\fi
+  \else\ifdim\dimen0>\vsize\hbox{}\vfil\break\fi\fi\endgroup}% 页首有浮动体时 \vsize 已扣除其高度
+\AddToHook{cmd/subsection/before}{\keepspace{7\baselineskip}}% 节标题后紧跟小节标题时，不单独留在页底
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+\titlecontents{section}[0em]
+  {\addvspace{0.5\baselineskip}\PKUTOCFont}
+  {第\,\thecontentslabel\,章\quad}{}
+  {\titlerule*[0.7em]{.}\contentspage}
+\makeatletter\renewcommand{\@pnumwidth}{2.2em}\makeatother
+% 节号最长为“19.10”，比模板默认的 2.5em 宽
+\titlecontents{subsection}[4.8em]
+  {\PKUTOCFont}{\contentslabel{2.8em}}{\hspace*{-2.8em}}
+  {\titlerule*[0.7em]{.}\contentspage}
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+\setlength{\emergencystretch}{2em}
+\tolerance=1000
+\AtBeginDocument{\renewcommand{\boldsymbol}[1]{\symbfit{#1}}}
+
+% ---- 正文命令 ----
+\newcommand{\term}[2]{\textbf{#1}（#2）}                         % 术语首次出现：中文（English）
+\newcommand{\origfig}[2][0.75]{\includegraphics[width=#1\linewidth]{figures/orig/#2}}   % 原书图：\origfig{fig5-1.png}
+\newcommand{\indep}{\mathrel{\perp\mkern-9mu\perp}}               % 独立：A \indep B \mid L
+\newcommand{\nindep}{\mathrel{\ooalign{$\perp\mkern-9mu\perp$\cr\hidewidth$/$\hidewidth\cr}}}        % 不独立
+\renewcommand{\E}{\mathrm{E}}                                     % pku-notes 里已有 \E，这里统一成正体 E
+\newcommand{\hardmark}{\texorpdfstring{\,{\color{black!55}\textsf{\small［难］}}}{［难］}}
+\newcommand{\recmark}{\ifshowsup{\color{black!55}\textsf{\small［推荐］}}\,\fi}
+\newtcolorbox{algobox}[2]{pkubase,colbacktitle=white,title={#1\quad #2}}
+
+% ---- 原书自带的框（属于原书正文，纯译本也有） ----
+% 章首摘要（原书标题 Background）：\begin{chapbg} … \end{chapbg}
+\newtcolorbox{chapbg}{pkubase,before upper={\parskip=4pt\relax},colframe=black!35!white,colbacktitle=black!6!white,title={背景}}
+% 原书 Box：\begin{bookbox}{22.1}{GUSTO-I 研究中 Lee 等论文的摘要} … \end{bookbox}
+\newtcolorbox{bookbox}[2]{pkubase,before upper={\parskip=4pt\relax},colframe=black!45!white,colbacktitle=black!10!white,
+  title={框 #1\quad #2}}
+% 原书小结框（第 9、10 章，原书标题 Summary）
+\newtcolorbox{booksummary}{pkubase,before upper={\parskip=4pt\relax},colframe=black!35!white,colbacktitle=black!6!white,title={小结}}
+% 部分导语页：\bookpart{第二部分}{开发有效的预测模型}，后面接导语正文
+\newcommand{\bookpart}[2]{\clearpage\phantomsection\addcontentsline{toc}{section}{#1\quad #2}%
+  \begin{center}{\sffamily\bfseries\Large #1\par\medskip\LARGE #2\par}\end{center}\bigskip}
+% 章末习题（原书 Questions）：\bookquestions，然后 \begin{enumerate}[label={},leftmargin=2.6em] \item[5.1] …
+\newcommand{\bookquestions}{\subsection*{习题}\phantomsection\addcontentsline{toc}{subsection}{习题}}
+% 原书照录的 R 代码与输出：\begin{RCode}[原书代码] … \end{RCode}（pku-notes 提供）；行内代码 \code{lrm}
+\providecommand{\code}[1]{\texttt{#1}}
+
+% ---- 因果图（DAG、SWIG）：一律用 TikZ 重绘，不裁图 ----
+% \begin{causaldag} \node (L) at (0,0) {$L$}; \node (A) at (1.6,0) {$A$}; \draw (L) -- (A); \draw (L) to[bend left=35] (Y); \end{causaldag}
+% 条件于（原书加方框）：\node[cond] (C) …；未测变量：照原书写 $U$，不另加样式；确定性粗箭头：\draw[det]；
+% 不同路径要着色时用 \draw[hi]（橙）、\draw[hi2]（蓝）；双向或虚线：\draw[<->,dashed]。SWIG 分裂节点：\node[swig] {$A \mid a$}。
+\tikzset{
+  dagpic/.style={->,>={Stealth[length=2.1mm,width=1.6mm]},semithick,shorten >=0.5pt,shorten <=0.5pt,
+    every node/.append style={inner sep=2.6pt,font=\normalsize}},
+  cond/.style={draw,rectangle,-,inner sep=3.6pt},
+  swig/.style={draw,rounded rectangle,-,inner sep=3.6pt},
+  det/.style={line width=1.4pt},
+  hi/.style={draw={rgb,255:red,213;green,94;blue,0}},
+  hi2/.style={draw={rgb,255:red,0;green,114;blue,178}},
+}
+\usetikzlibrary{shapes.misc}
+\newenvironment{causaldag}[1][]{\begin{tikzpicture}[dagpic,#1]}{\end{tikzpicture}}
+
+% ---- 补充框：原书之外另加，可整体隐藏（纯译本） ----
+\newif\ifshowsup
+\showsuptrue
+\makeatletter\@ifundefined{PUREBOOK}{}{\showsupfalse}\makeatother
+\ifshowsup
+  \newtcolorbox{supnote}[1][补充理解]{pkunote,before upper={\parskip=4pt\relax},title={#1}}
+  \newtcolorbox{supderiv}[1][补充推导]{pkubase,colbacktitle=white,title={#1}}
+  \newtcolorbox{supfig}[1]{pkunote,title={补充图：#1}}
+  \AddToHook{env/supfig/before}{\keepspace{0.36\textheight}}% 防止标题单独留在页底
+  \newtcolorbox{extbox}[1][延伸]{pkubase,before upper={\parskip=4pt\relax},frame hidden,colback=black!3!white,
+    borderline west={1.2pt}{0pt}{PKURed!70!black},title={#1}}
+  \newtcolorbox{selftest}[1][自测与动手]{pkubase,colbacktitle=white,title={#1}}
+  \newtcolorbox{rcore}[1][R 核心代码]{pkubase,frame hidden,colback=black!3!white,
+    borderline west={1.2pt}{0pt}{black!60!white},title={#1}}
+\else
+  \NewEnviron{supnote}[1][]{}
+  \NewEnviron{supderiv}[1][]{}
+  \NewEnviron{supfig}[1]{}
+  \NewEnviron{extbox}[1][]{}
+  \NewEnviron{selftest}[1][]{}
+  \NewEnviron{rcore}[1][]{}
+\fi
+\newcommand{\supgraphic}[2][0.8]{\begin{center}\includegraphics[width=#1\linewidth]{figures/sup/#2}\end{center}}
+
+% ---- 配套译读：论文、指南的对应内容，放在主线各章章末 ----
+\newif\ifshowcomp
+\showcomptrue
+\ifshowsup\else\showcompfalse\fi
+\newcommand{\compstart}[3]{%
+  \clearpage
+  \subsection*{配套译读：#1\quad #2}%
+  \phantomsection\addcontentsline{toc}{subsection}{配套译读：#1\texorpdfstring{\quad}{ }#2}%
+  {\small\color{black!60}原题：\emph{#3}\par}\medskip}
+\newcommand{\compsub}[2]{\subsubsection*{#1\quad #2}}
+\newcommand{\compfig}[2][0.62]{\includegraphics[width=#1\linewidth]{figures/comp/#2}}
+\newenvironment{comprefs}% 配套译读的参考文献表：小字、紧排
+  {\begingroup\footnotesize\raggedright\begin{itemize}[itemsep=1pt,parsep=0pt,topsep=2pt,leftmargin=1.4em]}
+  {\end{itemize}\endgroup}
+
+% 原书 R 代码注释中的希腊字母 χ、α、β：等宽字体缺字形，交给中文字体排出（代码文本不变）
+\xeCJKDeclareCharClass{CJK}{"03C7, "03B1, "03B2}

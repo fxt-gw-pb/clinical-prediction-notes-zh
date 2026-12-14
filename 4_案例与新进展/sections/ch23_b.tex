@@ -1,0 +1,441 @@
+\subsection{模型设定}
+
+\subsubsection{全模型}
+
+定义一个主效应全模型，纳入常见人口学特征（年龄和性别）、重要的经典危险因素（吸烟状况、饮酒情况、体质指数、血压、血脂水平和糖尿病）、先前动脉粥样硬化症状总分，以及反映动脉粥样硬化病变程度的标志物（包括高同型半胱氨酸血症、肌酐、颈动脉内膜中层厚度、颈动脉狭窄和白蛋白尿）。由于近期文献强调在预测心血管事件方面收缩压比舒张压更为重要 [571]，我们重点考察收缩压。事实上，在单变量分析中，收缩压的效应确实强于舒张压（表 23.3）。
+
+全模型包含 14 个预测因子，跨 10 个插补数据集的结果见表 23.4。若干预测因子对模型 $\chi^2$ 的贡献相当有限。预后强度较大的预测因子为年龄和动脉粥样硬化症状总分（两者的 $\chi^2$ 均为 33）。肾损伤标志物肌酐的 $\chi^2$ 为 13。其他特征的预后重要程度较小：动脉粥样硬化通用标志物内膜中层厚度有一定影响（$\chi^2$ 为 7），同型半胱氨酸的贡献则微乎其微。经典危险因素的 $\chi^2$ 最高仅为 5.6（HDL），因而对模型预测几乎没有贡献（表 23.4\footnote{译注：原书作“表 23.5”，$\chi^2$ 值列在表 23.4。}）。
+
+我们在全模型中加入各预测因子与性别的乘积项，以检验它们与性别之间的交互作用（整体 $\chi^2 = 17.5$，16 个 $\mathit{df}$，$P = 0.35$）。最强的交互作用出现在性别与先前症状性动脉粥样硬化总分之间（$\chi^2 = 6.7$，1 个 $\mathit{df}$，$P = 0.01$）。总体而言，这些交互作用的重要程度尚不足以在模型中纳入性别交互项。我们还检验了随访期间危险率的比例性。整体检验无统计显著性（整体 $\chi^2 = 26$，17 个 $\mathit{df}$，$P = 0.07$，使用 \code{cox.zph} 函数），其中年龄和吸烟提示存在一定程度的非比例性。
+
+\begin{table}[htbp]
+  \centering
+  \caption{SMART 研究 3873 例患者全模型中各预测因子的危险率比（HR，《生存分析》讲义译作“风险比”）及对 Cox 回归模型的贡献（$\chi^2$ 与 $\mathit{df}$）。结果基于 10 个插补数据集} % book: Table 23.4
+  \small
+  \begin{tabular}{llll}
+  \toprule
+  预测因子 & HR [95\% CI]$^*$ & $\chi^2$ & \emph{df} \\
+  \midrule
+  $(\text{Age}-50)^{2}_{+}$（68 岁 vs. 52 岁） & 1.5 [1.3--1.7] & 33 & 1 \\
+  性别（男性） & 0.9 [0.7--1.2] & 0.2 & 1 \\
+  \multicolumn{4}{c}{\emph{经典危险因素}} \\
+  吸烟 &  & 1.6 & 2 \\
+  \quad 从不 & 0.8 [0.6--1.1] &  &  \\
+  \quad 曾经 & 1 &  &  \\
+  \quad 当前 & 1.1 [0.7--1.6] &  &  \\
+  饮酒 &  & 1.2 & 2 \\
+  \quad 从不 & 1.1 [0.9--1.4] &  &  \\
+  \quad 曾经 & 1 &  &  \\
+  \quad 当前 & 1.0 [0.7--1.3] &  &  \\
+  体质指数（kg/m\textsuperscript{2}，29 vs. 24） & 0.9 [0.8--1.0] & 2.7 & 1 \\
+  收缩压（mmHg，156 vs. 127） & 1.0 [0.9--1.2] & 0.7 & 1 \\
+  HDL（1.42 vs. 0.96） & 0.8 [0.7--1.0] & 5.6 & 1 \\
+  糖尿病 & 1.2 [1.0--1.5] & 2.7 & 1 \\
+  \multicolumn{4}{c}{\emph{先前症状性动脉粥样硬化}} \\
+  总分（AAA 计 2 分，每增加 1 分） & 1.4 [1.3--1.6] & 33 & 1 \\
+  \multicolumn{4}{c}{\emph{动脉粥样硬化标志物}} \\
+  同型半胱氨酸（mmol/l，16 vs. 10.5） & 1.0 [0.9--1.1] & 0.4 & 1 \\
+  肌酐（mmol/l，101 vs. 78） & 1.2 [1.1--1.2] & 13 & 1 \\
+  白蛋白 &  & 9 & 2 \\
+  \quad 无 & 1.0 &  &  \\
+  \quad 微量 & 1.3 [1.0--1.6] &  &  \\
+  \quad 大量 & 1.8 [1.2--2.7] &  &  \\
+  内膜中层厚度（mm，1.07 vs. 0.75） & 1.2 [1.0--1.3] & 7.4 & 1 \\
+  颈动脉狭窄 $>50\%$ & 1.2 [1.0--1.5] & 2.6 & 1 \\
+  \bottomrule
+  \end{tabular}
+  \par\smallskip
+  {\small\raggedright 注：$^*$ 连续预测因子的危险率比 [95\% 置信区间] 对应四分位距。译注：同型半胱氨酸和肌酐的单位应为 $\mu$mol/l；饮酒一栏“曾经”与“当前”两行的数值疑为对调：按表 23.5 的系数和各组例数，实际参照组应是人数最多的“当前”。\par}
+\end{table}
+
+\subsubsection{插补的影响}
+
+我们在完整病例（$n = 2053$）及多种插补方案下重复拟合全模型，并比较以下几种拟合结果：完整病例分析；单一插补（采用 \code{aregImpute} 或 \code{mice}，各作两套 SI 分析）；以及多重插补（基于堆叠数据的加权分析，或用 \code{fit.mult.impute} 按 Rubin 法则合并）。各方法估计的回归系数总体上较为一致（图 23.7）。最强的两个预测因子是年龄和总分（\code{HISTCAR2}），两者均无缺失值，因而回归系数估计值十分接近。缺失较多且预后效应较弱的预测因子估计差异最大，例如收缩压（\code{SYSTH}）和同型半胱氨酸（\code{HOMOC}）。\code{SEX} 的效应非常小，在 CC 分析和插补分析中的估计值均接近零，尽管符号相反。
+
+% book: Figure 23.7
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig23-7.png}
+  \caption{采用完整病例（CC）分析（$n = 2053$）或各类插补分析所得 Cox 回归模型系数估计值。SI1 和 SI2 表示用 \code{aregImpute} 或 \code{mice} 算法生成的两套单一插补；多重插补有两种做法：在堆叠数据上作加权回归（“mice, stacked”），或对 10 个插补数据集的系数估计取均值（“mice, MI”，使用 \code{fit.mult.impute}）}
+\end{figure}
+
+我们还考察了回归系数的标准误（图 23.8）。不出所料，CC 分析的标准误最大。不同单一插补方案的结果相近。堆叠数据分析相当于对各 SI 数据集结果取某种平均，其方差估计值低于 Rubin 法则。因此，堆叠数据法在估计回归系数方面表现良好，但低估了跨插补数据集的方差。
+
+% book: Figure 23.8
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig23-8.png}
+  \caption{采用完整病例（CC）分析（$n = 2053$）或各类插补分析所得 Cox 回归模型标准误估计值，方法同图 23.7。“mice, MI”应用 Rubin 法则恰当估计方差（使用 \code{fit.mult.impute}）}
+\end{figure}
+
+\begin{supnote}[堆叠加权法为何系数准确但标准误偏小]
+将 $m = 10$ 份补全数据集纵向堆叠并对每条记录赋权 $w = 1/m$，等价于最大化各份补全数据集偏对数似然的均值。当各补全集上的参数估计彼此接近时，该目标函数的极值点近似等于 10 份估计值的算术平均，因此图 23.7 中堆叠加权法的回归系数与按 Rubin 法则合并的多重插补结果几乎一致。
+
+标准误则不同。常规加权回归把 38\,730 条记录中插补出来的取值视作已知的真实观测，所得方差估计近似只反映抽样变异（插补内方差 $\bar U$），完全遗漏了不同补全集之间估计值波动所体现的插补不确定性（插补间方差 $B$）。按 Rubin 法则，总方差应为 $T = \bar U + (1 + 1/m)B$。以数值为例：若某高缺失率预测因子在 10 份补全集内的平均方差 $\bar U = 0.010$，各补全集间系数的样本方差 $B = 0.008$，则堆叠加权法给出的标准误约为 $\sqrt{0.010} = 0.100$，而 Rubin 法则给出的总标准误为 $\sqrt{0.010 + 1.1 \times 0.008} = 0.137$，标准误被低估约 27\%。变量缺失比例越高、插补间分歧 $B$ 越大，堆叠加权法低估标准误的幅度就越明显（如图 23.8 中的手动测量的收缩压与同型半胱氨酸）。Rubin 法则与多重插补方差分解见《GLMLMM》讲义卷三 Fitzmaurice 18.1--18.2 节（第 18 章，PDF 第 417--445 页）及《ESL》讲义卷二配套译读 RMS 第 3 章（PDF 第 194 页起）。
+\end{supnote}
+
+\subsubsection{含插补的全模型 R 代码}
+
+完整数据（未插补）中的全模型\footnote{译注：输出中的 \code{d.f.} 为 14，而表 23.4 的全模型为 17；这里吸烟、饮酒和白蛋白似乎按数值变量拟合，各占 1 个自由度。}：
+
+\begin{RCode}[原书代码]
+Frequencies of Missing Values Due to Each Variable
+AGE  SEX SMOKING ALCOHOL BMI SYSTH HDL DIABETES HISTCAR2
+0    0   25      25      3   1498  30  40       0
+HOMOC  CREAT ALBUMIN STENOSIS IMT
+463    17    207     93       98
+
+Cox Proportional Hazards Model
+ cph(formula = Surv(TEVENT, EVENT) ~
+    ifelse(AGE>50, (AGE/10-5)^2, 0) +SEX +SMOKING +ALCOHOL +BMI +SYSTH +HDL +
+     DIABETES +HISTCAR2 +HOMOC +log(CREAT) +ALBUMIN +STENOSIS+IMT, data = SMART,
+...)
+
+                     Model Tests       Discrimination Indexes
+ Obs      2053    LR chi2    104.34    R2       0.080
+ Events    142    d.f.           14    Dxy      0.401
+ Center 3.6122    Pr(> chi2) 0.0000
+\end{RCode}
+
+10 个插补数据集中的全模型：
+
+\begin{RCode}[原书代码]
+cph(.~..., data=SMART10, ..., weights=w) # stacked data
+cox01.m <- fit.mult.impute(.~..., fitter=cph, xtrans=gm, ...) # Rubin’s
+rules
+\end{RCode}
+
+比较各种系数估计值\footnote{译注：下面代码中的 \code{matcoef} 应为 \code{mcoef}，所绘为图 23.7。}：
+
+\begin{RCode}[原书代码]
+mcoef <- rbind(coef(cox0), ... , coef(cox01.m)) # coefficients in matrix
+barchart(mcoef,group=rownames(matcoef),scales=list(x="free"), ...) # Fig
+23.6
+\end{RCode}
+
+\subsection{模型选择与估计}
+
+\subsubsection{逐步选择}
+
+我们判断现有样本量足够大，允许适度缩减模型以便实际应用（460 例事件，全模型含 17 个 $\mathit{df}$，此处暂未计入预测因子编码所消耗的部分有效自由度）。一种方法是采用高于常规 $P$ 值阈值的向后选择过程。我们使用赤池信息准则（AIC），对 1 个 $\mathit{df}$ 的预测因子，这相当于以 $P < 0.157$ 作为入选标准 [14]。另一种颇具前景的替代方法是应用 lasso，它通过对标准化回归系数绝对值之和施加约束，将部分系数收缩为零，从而实现预测因子选择 [582]。
+
+逐步选择与 lasso 方法均应用于堆叠数据集 [678]。实施向后逐步选择相对直接：我们依托加权回归的系数估计，同时意识到含有大量插补值的预测因子其方差可能略有低估。另一种替代做法是多次调用 \code{fit.mult.impute} 过程，依次剔除候选预测因子。两种做法下，均从原先的 14 个预测因子中选出了含 9 个预测因子的模型。所选模型在堆叠数据中估计的回归系数与按 Rubin 法则估计的系数非常相近（表 23.5）。
+
+\begin{table}[htbp]
+  \centering
+  \caption{全模型、逐步选择模型（基于赤池信息准则）和 lasso 模型中的 Cox 回归系数。译注：年龄项的系数对应 $\{(\text{Age}-50)/10\}^{2}_{+}$，即以 10 岁为单位（见 23.5.3 节的代码）；同型半胱氨酸和肌酐的单位应为 $\mu$mol/l} % book: Table 23.5
+  \small
+  \begin{tabular}{llll}
+  \toprule
+  预测因子 & 全模型（mice，MI） & 逐步选择（AIC） & lasso \\
+  \midrule
+  $(\text{Age}-50)^{2}_{+}$（超过 50 岁的年数） & 0.13 & 0.13 & 0.12 \\
+  性别（男性） & $-0.05$ & 未入选 & 未入选 \\
+  吸烟 &  & 未入选 & 未入选 \\
+  \quad 从不 & 0 &  &  \\
+  \quad 曾经 & 0.17 &  &  \\
+  \quad 当前 & 0.25 &  &  \\
+  饮酒 &  &  &  \\
+  \quad 从不 & 0 & 未入选 & 未入选 \\
+  \quad 曾经 & $-0.15$ &  &  \\
+  \quad 当前 & $-0.12$ &  &  \\
+  体质指数（kg/m\textsuperscript{2}） & $-0.023$ & $-0.025$ & $-0.01$ \\
+  血压（每 10 mmHg） & 0.026 & 未入选 & 0.019 \\
+  HDL & $-0.38$ & $-0.40$ & $-0.27$ \\
+  糖尿病 & 0.18 & 0.18 & 0.11 \\
+  先前血管疾病 & 0.33 & 0.35 & 0.33 \\
+  同型半胱氨酸（每 10 mmol/l） & 0.073 & 未入选 & 0.070 \\
+  $\log(\text{肌酐})$（mmol/l） & 0.55 & 0.71 & 0.55 \\
+  白蛋白 &  &  &  \\
+  \quad 无 & 0 & 0 & 0 \\
+  \quad 微量 & 0.24 & 0.29 & 0.21 \\
+  \quad 大量 & 0.57 & 0.60 & 0.51 \\
+  内膜中层厚度（mm） & 0.50 & 0.55 & 0.49 \\
+  颈动脉狭窄 $>50\%$ & 0.18 & 0.21 & 0.16 \\
+  \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection{插补数据中的 lasso 选择}
+
+lasso 模型需要搜索最优惩罚因子（$\lambda$），对单个插补数据集可通过交叉验证完成（图 23.9）。这一交叉验证过程在堆叠数据集的加权回归中无法正常工作。作为一种务实的替代方案，我们在每个插补数据集内分别确定最优惩罚（$\lambda$）。结果显示，各插补集所得 $\lambda$ 值差异颇大（图 23.10）。跨 10 个插补数据集，平均有效收缩因子为 0.94，典型自由度为 13（范围 10--17），平均表观区分能力为 0.697（范围 0.6930--0.703）。
+
+% book: Figure 23.9
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig23-9.png}
+  \caption{以 \code{mice} 补全缺失值的第 1 个数据集上的 lasso 结果。系数路径表明，惩罚越小（即 L1 范数——标准化系数绝对值之和——越大），留在模型中的系数越多。经交叉验证确定的最优惩罚为 0.003；$\log(\mathrm{Lambda}) = \log(0.003) = -5.8$（右图）}
+\end{figure}
+
+% book: Figure 23.10
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig23-10.png}
+  \caption{每个插补数据集分别实施 lasso 的结果。第 A 行对应第 1 个插补集，其 $\lambda = 0.003$，如图 23.9 所示}
+\end{figure}
+
+平均惩罚值为 0.0034，我们在堆叠数据集上以该值拟合 lasso 模型。所得模型纳入了吸烟变量的一个成分和饮酒变量的一个成分。为剔除这两项，可将惩罚略微提高至 0.004 而非 0.0034，也可采用分组 lasso。最终的 lasso 模型与逐步模型颇为相似，保留了 11 个预测因子，回归系数略有收缩（表 23.5）。
+
+\subsection{模型性能与内部验证}
+
+全模型的区分度以 $c$ 统计量衡量，为 0.697。逐步模型与 lasso 模型的表观性能非常接近，分别为 0.694 和 0.695。更具意义的是乐观度校正性能。为此，我们在每个插补数据集内实施自助法流程。这是一种在插补数据中结合模型选择的务实做法，可给出相当合理的乐观度校正性能估计 [401]。在每个插补数据集内照常确定乐观度，再取均值得到总体的乐观度校正性能估计。所有模型选择与估计步骤均在每个自助样本内完整重复。
+
+\subsubsection{性能乐观度的估计}
+
+具体而言，我们遵循与 5.3.4 节（\emph{乐观度校正性能的计算}）一致的下列步骤，并给出关键 R 命令。记插补数据集为 $I$，插补集内的自助样本为 $\mathit{Bi}$。样本 $\mathit{Bi}$ 通过从 $I$ 中有放回抽取的索引 $j$ 生成。我们重点说明 lasso 模型的内部验证，因为全模型与逐步模型的内部验证可在每个插补集 $I$ 中直接调用 \code{rms} 包的 \code{validate} 函数完成\footnote{译注：原书把这段代码与步骤 0 的代码排反了，此处已对调。}：
+
+\begin{RCode}[原书代码]
+for (i in 1:m) { # m imputed sets
+data1   <- as.data.frame(complete(gm,i)) # this is set I
+S1      <- Surv(time=data1$TEVENT, event=data1$EVENT)
+cox01.1 <-cph(S1 ~ ..., data=data1, x=T, y=T) # full model in I
+validate(cox01.1, B=200) # 200 bootstraps per imputed sets
+validate(cox01.1, B=200, bw=T, rule='aic') } # end over m imputed sets
+\end{RCode}
+
+\begin{enumerate}[start=0]
+  \item 从 $1:m$ 个插补集中取第 $i$ 个插补数据集 $I$，同上。
+\begin{RCode}[原书代码]
+data1 <- as.data.frame(complete(gm,i)) # this is set I
+S1    <- Surv(time=data1$TEVENT, event=data1$EVENT) # for later use
+\end{RCode}
+
+  \item 在插补样本 $I$ 中构建 lasso 模型
+\begin{RCode}[原书代码]
+cv.glmmod <- cv.glmnet(x=cox01.1$x, y=S1, alpha = 1, family="cox")
+model.L1 <- glmnet(x=cox01.1$x, y=S1, alpha = 1,
+lambda=cv.glmmod$lambda.min, family="cox") # use optimum penalty
+lp1      <- cox01.1$x %*% coef(model.L1)   # for apparent performance
+\end{RCode}
+
+  \item 从插补样本中有放回地抽取一个自助样本 $\mathit{Bi}$
+\begin{RCode}[原书代码]
+j    <- sample(nrow(data1), replace=T) # for sample Bi
+S1j  <- Surv(data1[j,"TEVENT"],data1[j,"EVENT"]) # for cph fit
+\end{RCode}
+
+  \item 在样本 $\mathit{Bi}$ 中构建模型，完整重放在插补样本 $I$ 中执行的每一步操作，特别是预测因子选择等模型设定步骤。将样本 $\mathit{Bi}$ 中的表观性能定为自助性能。
+\begin{RCode}[原书代码]
+cv.j <- cv.glmnet(x=cox01.1$x[j,], y=S1j, alpha = 1, family="cox")
+model.L1j <- glmnet(x=cox01.1$x[j,], y=S1j, alpha=1,
+lambda=cv.j$lambda.min, family="cox") # use optimum penalty from Bi
+lp1j <-  cox01.1$x[j,] %*% coef(model.L1j) # apparent performance in Bi
+App <- rcorr.cens(-as.numeric(lp1j),S1j)[2] # apparent Dxy for Bi
+\end{RCode}
+
+  \item 不作任何修改，将 $\mathit{Bi}$ 所得模型应用于原始样本 $I$，以确定测试性能\footnote{译注：下面的代码又用了对象名 \code{lp1}，会覆盖步骤 1 的结果，使步骤 7 的表观性能算错；实际编写时应换一个名字，例如 \code{lp1.test}。}
+\begin{RCode}[原书代码]
+lp1  <- cox01.1$x %*% coef(model.L1j)      # validated performance in I
+Test <- rcorr.cens(-as.numeric(lp1),S1)[2] # test Dxy in I; c=D/2+.5
+\end{RCode}
+
+  \item 将自助性能与测试性能之差算作乐观度
+\begin{RCode}[原书代码]
+Opt <- (App-Test) / 2 # optimism in c statistic
+\end{RCode}
+
+  \item 多次重复步骤 2--5\footnote{译注：原书作“步骤 1--4”，与第 5 章 5.3.4 节的错误相同；步骤 1 只需在插补集 $I$ 上做一次。}（至少 200 次），以获得稳定的平均乐观度估计。
+\begin{RCode}[原书代码]
+B <- 200
+\end{RCode}
+
+  \item 从每个插补集 $I$ 的表观性能中减去平均乐观度估计（步骤 6），得到乐观度校正性能估计\footnote{译注：下面代码末行求的是各插补集乐观度校正 $c$ 统计量的均值，不是注释所写的乐观度。}
+\begin{RCode}[原书代码]
+AppI <- rcorr.cens(-as.numeric(lp1),S1)[2]/2 + .5  # # apparent c for I
+Opt.mean.Bi <- mean(Opt) # optimism over 200 bootstrap samples B
+CoptI <- AppI - Opt.mean.Bi # optimism-corrected for set I
+Opt.mean.i  <- mean(CoptI) # optimism over 10 imputed sets m
+\end{RCode}
+\end{enumerate}
+
+各插补集上的验证性能呈现出与表观性能相同的格局：全模型、逐步模型与 lasso 模型的表观一致性统计量分别为 0.697、0.694 和 0.695（图 23.11）。按每个插补集内的自助法验证结果，验证一致性统计量（$c$）证实全模型表现最佳。乐观度校正 $c$ 统计量的均值为 0.687。平均乐观度为 0.014；将其应用于堆叠数据的表观拟合结果，所得乐观度校正估计值为 0.683。lasso 模型在多数插补集中位列第二\footnote{译注：按图 23.11，lasso 在 B、C、H 三个插补集中最高，在 E、G、I 三个插补集中最低，其余四个居第二或与全模型相当；就均值而言居第二位。}（平均 $c$ 为 0.682），基于 AIC 的向后逐步选择也并未差太多（平均 $c$ 为 0.677，图 23.11）。总体而言，在与 SMART 预测模型开发队列相似的患者中，预期 $c$ 统计量约在 0.68 左右。
+
+% book: Figure 23.11
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig23-11.png}
+  \caption{10 个插补数据集中不同建模方法的验证一致性统计量。根据每个插补集内的自助法验证，全模型性能最佳，lasso 在多数插补集中居第二位，基于 AIC 的向后逐步选择也并未差太多}
+\end{figure}
+
+\begin{supfig}{多重插补、自助法与 lasso 交叉验证的嵌套流程对比}
+\begin{center}
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  >=Stealth,
+  box/.style={
+    draw=black!55, rounded corners=2pt, fill=white,
+    align=center, inner sep=3.2pt, minimum height=0.96cm, font=\scriptsize
+  },
+  cvbox/.style={
+    draw={rgb,255:red,0;green,158;blue,115}, line width=0.9pt,
+    rounded corners=2pt, fill={rgb,255:red,235;green,247;blue,244},
+    align=center, inner sep=3.2pt, minimum height=0.96cm, font=\scriptsize
+  },
+  arr/.style={->, semithick, draw=black!65}
+]
+  % 上轨（实用路径）虚线循环框
+  \draw[dashed, line width=0.8pt, draw={rgb,255:red,0;green,114;blue,178},
+        fill={rgb,255:red,237;green,245;blue,250}, rounded corners=3pt]
+        (4.42, 4.30) rectangle (11.82, 6.32);
+  \node[anchor=west, font=\scriptsize\bfseries, text={rgb,255:red,0;green,114;blue,178}]
+        at (2.05, 6.58) {实用路径（23.7.1 节，先插补、后自助）：计算可行，但忽略插补本身的不确定性};
+  \node[anchor=west, font=\scriptsize, text={rgb,255:red,0;green,114;blue,178}]
+        at (4.55, 6.07) {对每份补全集 $I_i$ 重复 $B$ 次（$i = 1,\dots,m$）};
+
+  % 下轨（严格路径）虚线循环框
+  \draw[dashed, line width=0.8pt, draw={rgb,255:red,213;green,94;blue,0},
+        fill={rgb,255:red,252;green,244;blue,237}, rounded corners=3pt]
+        (2.05, 1.38) rectangle (11.82, 3.40);
+  \node[anchor=west, font=\scriptsize\bfseries, text={rgb,255:red,213;green,94;blue,0}]
+        at (2.05, 3.66) {严格路径（先自助、后插补）：完整反映插补不确定性，避免全样本插补泄露};
+  \node[anchor=west, font=\scriptsize, text={rgb,255:red,213;green,94;blue,0}]
+        at (2.18, 3.15) {重复 $B$ 次（插补与交叉验证调参均嵌套在自助循环内）};
+
+  % 共享起点
+  \node[box, text width=1.42cm, fill=black!4!white] (orig) at (0.85, 3.65)
+        {含缺失\\原始数据};
+
+  % 上轨节点
+  \node[box, text width=1.72cm] (a1) at (3.12, 5.10) {多重插补\\生成 $m$ 份 $I_i$};
+  \node[box, text width=1.52cm] (a2) at (5.42, 5.10) {有放回抽样\\自助样本 $B_i$};
+  \node[cvbox, text width=2.48cm] (a3) at (8.10, 5.10) {在 $B_i$ 内重做\\$K$ 折 CV 选 $\lambda$\\并拟合 lasso};
+  \node[box, text width=1.62cm] (a4) at (10.80, 5.10) {$B_i$ 表观性能\\减回测 $I_i$ 性能};
+  \node[box, text width=1.80cm] (a5) at (13.15, 5.10) {跨 $B$ 与 $m$ 平均\\校正乐观度};
+
+  % 下轨节点
+  \node[box, text width=1.72cm] (b1) at (3.12, 2.18) {对含缺失数据\\抽自助样本 $B^*$};
+  \node[box, text width=1.52cm] (b2) at (5.42, 2.18) {在 $B^*$ 内\\独立重做插补};
+  \node[cvbox, text width=2.48cm] (b3) at (8.10, 2.18) {在补全 $B^*$ 内重做\\$K$ 折 CV 选 $\lambda$\\并拟合 lasso};
+  \node[box, text width=1.62cm] (b4) at (10.80, 2.18) {回测原样本\\估计单次乐观度};
+  \node[box, text width=1.80cm] (b5) at (13.15, 2.18) {跨 $B$ 次平均\\校正乐观度};
+
+  % 连线
+  \draw[arr] (orig.east) -- (1.84, 3.65) |- (a1.west);
+  \draw[arr] (orig.east) -- (1.84, 3.65) |- (b1.west);
+  \draw[arr] (a1) -- (a2);
+  \draw[arr] (a2) -- (a3);
+  \draw[arr] (a3) -- (a4);
+  \draw[arr] (a4) -- (a5);
+  \draw[arr] (b1) -- (b2);
+  \draw[arr] (b2) -- (b3);
+  \draw[arr] (b3) -- (b4);
+  \draw[arr] (b4) -- (b5);
+
+  % 底部警示说明
+  \node[draw=black!35, rounded corners=2pt, fill=black!3!white,
+        text width=13.75cm, align=left, inner sep=4pt, font=\scriptsize]
+        at (7.10, 0.56)
+        {\textbf{防信息泄露要点：}无论采用哪条路径，$K$ 折交叉验证选择惩罚参数 $\lambda$（绿色框）都必须嵌套在每次自助抽样内部重演；若在自助循环外预先固定原样本选出的 $\lambda$，将遗漏调参消耗的自由度并系统低估乐观度。};
+\end{tikzpicture}
+\end{center}
+概念示意图对比含缺失数据下结合多重插补与 lasso 惩罚回归的两种内部验证嵌套顺序。上轨为原书 23.7.1 节采用的实用路径（插补数据集内自助法）：先在完整原始队列上做 $m$ 重插补，再在每份补全集 $I_i$ 内抽取 $B$ 份自助样本 $B_i$，于 $B_i$ 内完整重做 $K$ 折交叉验证选 $\lambda$ 与模型拟合，最后回测 $I_i$ 计算乐观度并跨 $B$ 与 $m$ 取均值。下轨为更严格的嵌套路径：先对含缺失原始数据抽样，再于每次自助样本内重新执行插补与交叉验证，避免全样本插补阶段跨训练与测试边界传递信息。内部验证必须把调参与变量选择完整嵌套在自助循环内部；先插补后自助可大幅降低计算开销，但会略微低估由插补步骤引入的额外不确定性。lasso、交叉验证与自助法乐观度校正见《ESL》讲义卷一 3.4 节（PDF 第 72 页）与 7.10--7.11 节（PDF 第 220、228 页）。
+\end{supfig}
+
+我们还评估了采用 lasso 后可预期的校准斜率。lasso 实现了因子为 0.94 的有效收缩。根据自助法验证，预期校准斜率为 0.99，十分接近理想值 1。
+
+\subsubsection{模型呈现}
+
+建模过程的结果可以通过多种形式呈现。表 23.4 展示了各预测因子对模型的相对贡献，图 23.12 给出了对应的图形展示。对于 SMART 预测模型这类生存模型，可用分组 Kaplan--Meier 图汇总其区分能力（图 23.13）。最后，还可以将 lasso 模型呈现为列线图（图 23.14）。在列线图中，既可根据各预测因子取值范围内所赋分值判断其相对重要性，也可计算 3 年和 5 年生存概率估计值。此处的“生存”指未发生心血管事件的概率。
+
+% book: Figure 23.12
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig23-12.png}
+  \caption{各预测因子对全预测模型的相对贡献，基于表 23.4 所列卡方统计量信息绘制}
+\end{figure}
+
+% book: Figure 23.13
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig23-13.png}
+  \caption{依据 lasso 模型预后风险特征划分的 4 组患者无事件比例。第 1 组 969 例患者中仅 33 例发生心血管事件，5 年心血管事件风险为 4.6\%（$1 - 0.954$）；第 4 组 968 例患者中有 247 例发生心血管事件，5 年风险为 27\%（$1 - 0.73$）}
+\end{figure}
+
+% book: Figure 23.14
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig23-14.png}
+  \caption{SMART 研究（$n = 3873$）中采用多重插补开发的 lasso 模型列线图，用于预测 3 年和 5 年生存概率（未发生心血管事件的概率）。例如，一名 75 岁患者，BMI 为 28，HDL 为 1，无糖尿病，曾患主动脉瘤但无其他动脉粥样硬化症状（\code{HISTCAR2} $= 2$），肌酐为 100，白蛋白尿为“无”，无颈动脉狭窄，IMT 为 1 mm，其总分为 $5 + 1 + 3 + 0 + 2 + 2 + 0 + 0 + 2 = 15$，对应的 3 年和 5 年预测生存概率分别约为 85\% 和 75\%。译注：示例没有给出收缩压和同型半胱氨酸，合计时漏了这两项的分值；原书“low albumin”指图中 \code{ALBUMIN} 取 1，即尿白蛋白“无”}
+\end{figure}
+
+\keepspace{0.5\textheight}
+\begin{supfig}{分组 Kaplan--Meier 曲线与 5 年生存校准曲线的评估维度对比}
+\supgraphic[0.92]{S23-km-calib.pdf}
+模拟仿 SMART 队列特征（$n = 3\,873$，472 例事件，平均随访 4.02 年，5 年总体观测风险 13.9\%），比较两个对患者风险排序完全一致的生存预测模型：模型 A 校准良好；模型 B 将线性预测子拉伸 1.35 倍（模拟过拟合）并将基线累积危险率高估 30\%。上排按预测风险四分位绘制无心血管事件生存曲线：由于单调变换不改变排序，两模型的 Harrell $c$ 统计量同为 0.683，四条分组 Kaplan--Meier 曲线完全重合（第 1 组与第 4 组 5 年观测风险均为 4.9\% 与 25.7\%）。下排给出基于限制性立方样条 Cox 模型的 5 年平滑校准曲线（附 95\% 自助法置信带、十分位组观测点及底部预测风险分布）：模型 A 紧贴 45 度对角线（平均预测 15.0\%，O/E 比 0.93，校准斜率 1.03，综合校准指数 ICI 为 0.013）；模型 B 明显落于对角线下方（平均预测 20.8\%，O/E 比 0.67，校准斜率 0.77，ICI 升至 0.069，最高十分位组平均预测 56.3\% 而实际观测仅 31.9\%）。分组 Kaplan--Meier 曲线与 $c$ 统计量仅反映风险排序的区分度，无法发现绝对风险的系统偏移或极端化，生存预测模型须配合固定时间点的校准曲线共同评估。区分度与校准评价框架见《ESL》讲义卷一卷末专题 Steyerberg 15.2--15.3 节（PDF 第 250 页起）。
+\end{supfig}
+
+\subsubsection{生存模型呈现的 R 代码}
+
+全模型中各预测因子的相对贡献\footnote{译注：本节代码注释中的图号都少 1，依次对应图 23.12、图 23.14 和图 23.13。}：
+
+\begin{RCode}[原书代码]
+plot(anova(cox01.multfit), what='proportion chisq', ...) # Fig 23.11
+\end{RCode}
+
+lasso 模型的列线图；将系数复制到 \code{cph} 对象中\footnote{译注：下面代码第 2 行缺一个右括号，应为 \code{as.numeric(coef(model.L1))}。}：
+
+\begin{RCode}[原书代码]
+LASSOsel <- update(cox01.multfit, .~. -SEX - ALCOHOL - SMOKING, surv=T)
+coefL    <- as.numeric(coef(model.L1) # extract coefs from LASSO fit
+LASSOsel$coefficients <- coefL[abs(coefL)>0] # select non-NULL
+surv  <- Survival(LASSOsel) # Predicted survival from model
+surv3 <- function(x) surv(3*365.25,lp=x)
+surv5 <- function(x) surv(5*365.25,lp=x)
+plot(nomogram(LASSOsel, fun=list(surv3, surv5), AGE=c(30,seq(50,85,5)),
+CREAT=c(60,80,100,150,200,400), funlabel=c('3-year survival', '5-year
+survival'), maxscale=10, ...)) # Fig 23.13
+\end{RCode}
+
+Kaplan--Meier 曲线中的 4 个预后分组如下：
+
+\begin{RCode}[原书代码]
+S1 <- Surv(SMART$TEVENT/365.25, SMART$EVENT) # survival time in years
+g4 <- cut2(LASSOsel$linear.predictors, g=4)  # 4 groups
+levels(g4) <- 1:4
+survplot(npsurv(S1 ~ g4), n.risk=T, conf="bars", ...)  # Fig 23.12
+\end{RCode}
+
+\subsection{结语}
+
+本案例研究展示了如何在多重插补数据中采用进阶建模方法（lasso），针对生存分析问题开发并内部验证预测模型。目前将 lasso 与插补结合的做法仍偏务实，尚需进一步的方法学研究加以改进。在用于内部验证的自助法流程中，绝大多数建模步骤都可以纳入考量。
+
+本案例研究也印证了普通人群（无心血管疾病）中的危险因素与有症状患者中的预后因素之间的区别。在临床场景下，吸烟、饮酒、BMI、血压、HDL 和糖尿病等经典危险因素的预后价值十分有限。因此，一旦心血管疾病已经发生，这些特征便难以用于预测未来事件。先前症状性心血管疾病及动脉粥样硬化病变程度的指标则更具价值。这一发现与 GUSTO-I 研究（第 22 章）的结果相似，例如在 GUSTO-I 中吸烟与急性心肌梗死后更好的结局相关：疾病一旦发生，危险因素未必具有预后作用。
+
+\begin{supnote}[传统危险因素在二级预防人群中预测力减弱的原因]
+在一般人群的一级预防模型（如 Framingham 评分）中，吸烟、血压、血脂、体质指数与糖尿病均是核心危险因素；但在表 23.4 的 SMART 二级预防队列中，这些传统因素的多变量 $\chi^2$ 均不超过 5.6，体质指数的危险率比甚至略低于 1（0.9）。这一现象可从三方面理解。第一，临床治疗与行为干预压缩了暴露差异：已确诊动脉粥样硬化的患者入组时大多已接受降压、调脂或戒烟干预，基线测得的血压与血脂反映的是治疗后状态，而非既往长期累积暴露。第二，疾病负荷处于因果链下游：反映既有血管病变范围与靶器官损害的指标（如受累血管床加权总分、肌酐、白蛋白尿与颈动脉内膜中层厚度）综合体现了既往危险因素长期作用的后果，因此在多变量模型中包含了上游传统因素的大部分预测信息。第三，索引事件选择引发对撞偏倚：研究仅纳入已经发生临床显性血管病的患者，相当于在“首次发病”这一共同结局上条件化；在多个致病因素共同导致发病的队列中，条件化于发病状态会使各致病因素之间诱发负相关，进而导致部分传统危险因素的预后关联衰减甚至反号（与第 22 章 GUSTO-I 中的吸烟关联类似）。选择偏倚与对撞节点的结构机制见《因果推断》讲义卷一第 8 章（8.1--8.6 节，PDF 第 187--203 页）。
+\end{supnote}
+
+\bookquestions
+\begin{enumerate}[label={},leftmargin=2.6em]
+  \item[23.1] \textbf{复合结局（23.2.2 节与表 23.1）}\recmark\quad 上述分析将不同结局合并处理。
+  \begin{enumerate}[label=(\alph*)]
+    \item 这对各预测因子在每种结局上的效应隐含了哪些假定？
+    \item 如何对此加以检验？参见 Glynn 和 Rosner 的文献 [186]。
+  \end{enumerate}
+
+  \item[23.2] \textbf{缺失值（图 23.2 与图 23.3）}
+  \begin{enumerate}[label=(\alph*)]
+    \item 有人可能主张排除缺失值较多的患者。在本案例分析中，每名患者允许的最大缺失值个数设为多少较为合理？
+    \item 也有人可能主张排除缺失值较多的候选预测因子。在本案例分析中，每个预测因子允许的最大缺失值个数设为多少较为合理？
+    \item 注意到某些预测因子的缺失值会同时出现。我们也可以选择排除在特定预测因子组合上存在缺失值（“NA”）的患者。你会如何选择？
+  \end{enumerate}
+
+  \item[23.3] \textbf{lasso 与逐步选择的效应比较（表 23.5）}\recmark\quad 采用 lasso 过程与基于 AIC 的逐步选择所选出的预测因子大致相同。
+  \begin{enumerate}[label=(\alph*)]
+    \item 这两种不同方法为何能得到相同的选择结果？
+    \item 年龄的效应在两种方法中相近，而 BMI 的效应在 lasso 中却非常弱，原因何在？
+  \end{enumerate}
+
+  \item[23.4] \textbf{插补集间与自助样本间的变异}
+  \begin{enumerate}[label=(\alph*)]
+    \item 在图 23.10 中，惩罚因子 $\lambda$ 在各插补集之间的变异有多大？
+    \item 这种变异是否具有实际意义？
+    \item 当前内部验证的设定为：10 个插补集，每个插补集内作 200 次自助抽样，每次自助抽样内作 10 折交叉验证，即 $B = 200$、$m = 10$、$\mathrm{cv} = 10$，共拟合 20,000 次模型。如何更合理地权衡这几个数值？
+  \end{enumerate}
+
+  \item[23.5] \textbf{lasso 与插补的结合}\recmark\quad 本案例研究先跨插补数据集估计平均 $\lambda$，再在堆叠数据中用该平均 $\lambda$ 拟合单个 lasso 模型。另一种替代方案是在每个插补集内分别拟合 lasso 模型，再跨插补集取回归系数的均值 [401]。
+  \begin{enumerate}[label=(\alph*)]
+    \item 后一种做法（$\mathrm{mean}(\text{系数})$）有哪些优势？
+    \item 本案例研究采用的做法（$\text{系数} \mid \mathrm{mean}(\lambda)$）有哪些优势？
+  \end{enumerate}
+\end{enumerate}

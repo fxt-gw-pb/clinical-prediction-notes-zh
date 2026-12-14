@@ -1,0 +1,470 @@
+\subsection{预测模型的报告与偏倚风险}
+
+\subsubsection{报告规范}
+
+预测模型的报告往往不够清晰，缺少方法与结果的细节。继面向随机临床试验的 CONSORT 倡议、面向诊断研究的 STARD 以及面向预后因素研究的 REMARK 之后，学界已提出多种报告规范，均可在 \url{http://www.equator-network.org/} 便捷获取并持续维护。2015 年，一项专门针对预测模型开发与验证的报告规范正式提出，即个体预后或诊断多变量预测模型透明报告规范（Transparent Reporting of a multivariable prediction model for Individual Prognosis Or Diagnosis, TRIPOD）[105]。TRIPOD 倡议为预测模型开发、验证或更新研究制定了一套报告建议，无论该模型用于诊断还是预后目的。核心主张是：“唯有全面、清晰地报告预测模型各方面的信息，才能充分评估预测模型的偏倚风险与潜在效用。”
+
+方法学家、医疗卫生专业人员与期刊编辑经讨论对一份庞大的候选条目清单加以精简和修订，最终形成了包含 22 个条目的 TRIPOD 声明清单。无论研究采用何种方法，TRIPOD 声明的目标都是提高预测模型研究报告的透明度。同样重要的是，配套的解释与详述文件就模型开发与验证的诸多方面提供了详细说明 [383]。
+
+该清单共 22 个条目（表 24.2，亦可从 \url{www.tripod-statement.org} 获取）。这些条目涵盖以下内容：文题与摘要，以便读者检索及用于系统综述；引言，用以阐明模型的背景与目的；所用方法与结果，涉及本书讨论的各项内容；讨论，须同时关注内部效度与外部效度方面的局限性，因为两者均会影响模型的潜在临床应用。清单还要求报告其他相关信息，例如补充材料的可及性（这一做法值得鼓励，尤其是分析所用的统计代码）以及资助来源。相关清单还包括：
+
+\begin{itemize}
+  \item 肿瘤标志物预后研究报告建议（REporting recommendations for tumor MARKer prognostic studies, REMARK）[373]；
+  \item RiGoR：针对风险模型开发中常见偏倚来源的报告规范（reporting guidelines to address common sources of bias in risk model development）[303]；
+  \item 加强遗传风险预测研究报告规范（Strengthening the reporting of Genetic RIsk Prediction Studies, GRIPS）[280]。
+\end{itemize}
+
+{\footnotesize
+\begin{longtable}{lllp{10.2cm}}
+\caption{用于预测模型开发与验证的 TRIPOD 清单 [105]} \\ % book: Table 24.2
+\toprule
+部分/主题 & 条目 &  & 清单条目 \\
+\midrule
+\endfirsthead
+\toprule
+部分/主题 & 条目 &  & 清单条目 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+\multicolumn{4}{c}{\emph{文题与摘要}} \\*
+文题 & 1 & D;V & 指明研究为开发和/或验证多变量预测模型，并说明目标人群与待预测结局 \\
+摘要 & 2 & D;V & 概括研究目标、研究设计、研究场景、研究对象、样本量、预测因子、结局、统计分析、结果与结论 \\
+\multicolumn{4}{c}{\emph{引言}} \\*
+\multirow{2}{*}{背景与目标} & 3a & D;V & 阐明开发或验证该多变量预测模型的医学背景（包括用于诊断还是预后）与理论依据，并引用已有模型 \\*
+ & 3b & D;V & 明确研究目标，包括研究是否涉及模型开发、模型验证或两者兼有 \\
+\multicolumn{4}{c}{\emph{方法}} \\*
+\multirow{2}{*}{数据来源} & 4a & D;V & 描述研究设计或数据来源（如随机试验、队列或登记数据）；如适用，分别说明开发集与验证集 \\*
+ & 4b & D;V & 写明关键研究日期，包括入组开始时间、入组结束时间，以及（如适用）随访结束时间 \\
+\multirow{3}{*}{研究对象} & 5a & D;V & 说明研究场景的关键要素（如初级医疗、二级医疗、一般人群），包括中心数量与地点 \\*
+ & 5b & D;V & 描述研究对象的入选标准 \\*
+ & 5c & D;V & 如相关，详细说明研究对象所接受的治疗 \\
+\multirow{2}{*}{结局} & 6a & D;V & 清晰界定预测模型所预测的结局，包括评估方式与评估时间 \\*
+ & 6b & D;V & 报告对待预测结局评估采取的所有设盲措施 \\
+\multirow{2}{*}{预测因子} & 7a & D;V & 清晰界定开发或验证多变量预测模型所用的全部预测因子，包括测量方式与测量时间 \\*
+ & 7b & D;V & 报告在评估预测因子时对结局及其他预测因子采取的所有设盲措施 \\
+样本量 & 8 & D;V & 说明研究样本量是如何确定的 \\
+缺失数据 & 9 & D;V & 描述缺失数据的处理方式（如完整病例分析、单一插补、多重插补），并给出所用插补方法的细节 \\
+\multirow{5}{*}{统计分析方法} & 10a & D & 描述分析中如何处理预测因子 \\*
+ & 10b & D & 说明模型类型、全部建模步骤（包括任何预测因子选择）以及内部验证方法 \\*
+ & 10c & V & 验证研究须说明预测值是如何计算的 \\*
+ & 10d & D;V & 说明用于评估模型性能的全部指标，以及（如相关）比较多个模型的方法 \\*
+ & 10e & V & 若验证中实施了任何模型更新（如再校准），加以描述 \\
+风险分组 & 11 & D;V & 若划分了风险组，提供风险分组构建的详细信息 \\
+开发对验证 & 12 & V & 验证研究须指明验证数据与开发数据在研究场景、入选标准、结局和预测因子方面的任何差异 \\
+\multicolumn{4}{c}{\emph{结果}} \\*
+\multirow{3}{*}{研究对象} & 13a & D;V & 描述研究对象在研究中的流程，包括发生与未发生结局的人数，以及（如适用）随访时间的汇总；可借助流程图说明 \\*
+ & 13b & D;V & 描述研究对象的特征（基本人口学特征、临床特征、可用预测因子），包括预测因子与结局存在缺失值的人数 \\*
+ & 13c & V & 验证研究须展示重要变量（人口学特征、预测因子与结局）分布在验证数据与开发数据间的比较 \\
+\multirow{2}{*}{模型开发} & 14a & D & 说明各项分析中的研究对象例数与结局事件数 \\*
+ & 14b & D & 如已开展，报告各候选预测因子与结局之间的未校正关联 \\
+\multirow{2}{*}{模型设定} & 15a & D & 呈现完整的预测模型以支持个体预测（即全部回归系数，以及模型截距或给定时间点的基线生存率） \\*
+ & 15b & D & 说明如何使用该预测模型 \\
+模型性能 & 16 & D;V & 报告预测模型的性能指标（附置信区间） \\
+模型更新 & 17 & V & 如已开展，报告所有模型更新的结果（即模型设定与模型性能） \\
+\multicolumn{4}{c}{\emph{讨论}} \\*
+局限性 & 18 & D;V & 讨论研究的各项局限性（如样本缺乏代表性、每预测因子事件数偏少、缺失数据） \\
+\multirow{2}{*}{结果解释} & 19a & V & 验证研究须参照开发数据及其他验证数据中的性能来讨论结果 \\*
+ & 19b & D;V & 结合研究目标、局限性、同类研究结果及其他相关证据，给出结果的总体解释 \\
+意义与启示 & 20 & D;V & 讨论模型的潜在临床应用及对未来研究的启示 \\
+\multicolumn{4}{c}{\emph{其他信息}} \\*
+补充信息 & 21 & D;V & 提供补充资源的可及性信息，如研究方案、网页计算器和数据集 \\
+资助 & 22 & D;V & 说明本研究的资助来源及资助方所起的作用 \\
+\end{longtable}
+}
+\vspace{-4pt}
+{\small\raggedright 注：* 仅与预测模型开发相关的条目记为 D，仅与预测模型验证相关的条目记为 V，与两者均相关的条目记为 D;V。另见 TRIPOD 解释与详述文件 [383]。\par}
+
+科学界许多人（包括期刊编辑）都已认识到透明度的必要性，但遗憾的是，实践中的依从性仍然有限。背后的一个难点在于，这 22 个条目是否全部都对评估预测模型的偏倚风险与潜在效用真正关键。
+
+\subsubsection{偏倚风险评价}
+
+学界已提出多种评价预测模型偏倚风险的工具，其中之一是 PROBAST（预测模型偏倚风险评价工具，Prediction model Risk Of Bias ASsessment Tool）[389]。该工具用于评价诊断与预后预测模型研究的偏倚风险与适用性。与 TRIPOD 类似，PROBAST 同样仅基于专家判断构建。这与治疗性研究 [679] 和诊断性研究 [337, 480] 形成对比——在这两类研究中，已有证据表明多项设计特征与治疗效应或试验特征估计值的偏倚相关。PROBAST 分为研究对象、预测因子、结局与分析 4 个领域，共含 20 个信号问题。偏倚风险界定为：研究设计、实施或分析中的缺陷预期会导致模型预测性能估计值出现系统性失真。然而，关于这 20 个建议问题与性能失真之间的关联，目前的实证依据十分有限。预测模型偏倚风险的大小，关键可以归结为两点：
+
+\begin{enumerate}[label=(\arabic*)]
+  \item 采用合理的方法；
+  \item 充足的样本量。
+\end{enumerate}
+
+当然，在预测建模中，采用合理的方法并非易事，尽管有些警示信号很容易识别，例如图 24.6 中所示的情形。同样，界定充足的样本量也并不容易。
+
+从更广阔的视角看，PROBAST 对评估预测模型的适用性或许颇具价值，而适用性与外部效度密切相关。PROBAST 专为系统综述设计，该领域早先还有一份可用清单：预测模型研究系统综述的批判性评价与数据提取清单（CHecklist for critical Appraisal and data extraction for systematic Reviews of prediction Modeling Studies, CHARMS）[384]。CHARMS 清单用于支持预测模型研究系统综述的设计，并确定在原始研究中应提取和评价哪些内容。该清单列出了与界定综述问题相关的 7 个关键条目，并围绕 11 个领域对原始研究提取信息并作批判性评价。
+
+\begin{supfig}{预测模型研究流程与 TRIPOD、PROBAST、CHARMS 规范的对应关系}
+\begin{center}
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  font=\sffamily\scriptsize,
+  >={Stealth[length=2.0mm,width=1.5mm]},
+  stage/.style={draw=black!55, fill=black!4, rounded corners=2.5pt,
+    minimum height=0.82cm, text width=2.16cm, align=center, semithick, inner sep=2.5pt},
+  tcard/.style={draw={rgb,255:red,0;green,114;blue,178}, fill=white, rounded corners=2pt,
+    minimum height=1.12cm, align=center, thin, inner sep=2.5pt},
+  pcard/.style={draw={rgb,255:red,213;green,94;blue,0}, fill=white, rounded corners=2pt,
+    minimum height=1.12cm, align=center, thin, inner sep=2.5pt},
+  ccard/.style={draw={rgb,255:red,0;green,158;blue,115}, fill=white, rounded corners=2pt,
+    minimum height=1.12cm, align=center, thin, inner sep=2.5pt}
+]
+\definecolor{oiBlue}{RGB}{0,114,178}
+\definecolor{oiOrange}{RGB}{213,94,0}
+\definecolor{oiGreen}{RGB}{0,158,115}
+\definecolor{oiInk}{RGB}{55,55,55}
+
+% 上方：TRIPOD
+\draw[draw=oiBlue, fill=oiBlue!5, rounded corners=3pt, semithick] (0,4.68) rectangle (14.6,6.78);
+\node[anchor=west, font=\sffamily\footnotesize\bfseries, text=oiBlue] at (0.20,6.46)
+  {TRIPOD 报告规范（22 条）：规范“是否写清楚”};
+\node[anchor=east, font=\sffamily\scriptsize, text=oiBlue!85!black] at (14.40,6.46)
+  {2024 更新：TRIPOD+AI（卷四第 33 章）};
+
+\node[tcard, text width=2.75cm] (T1) at (1.68,5.44)
+  {\textbf{条目 1--3}\\[2pt]标题、摘要、\\背景与目的};
+\node[tcard, text width=3.45cm] (T2) at (5.05,5.44)
+  {\textbf{条目 4--7}\\[2pt]数据来源、研究对象、\\结局与预测因子定义};
+\node[tcard, text width=3.45cm] (T3) at (8.78,5.44)
+  {\textbf{条目 8--12}\\[2pt]样本量、缺失值、\\建模与验证方法};
+\node[tcard, text width=3.45cm] (T4) at (12.52,5.44)
+  {\textbf{条目 13--22}\\[2pt]完整模型、性能、\\讨论与公开材料};
+
+% 中轴：研究全流程
+\node[stage] (S1) at (1.28,3.62) {\textbf{1. 研究设计}\\来源与入选对象};
+\node[stage] (S2) at (4.20,3.62) {\textbf{2. 测量定义}\\预测因子与结局};
+\node[stage] (S3) at (7.12,3.62) {\textbf{3. 建模验证}\\开发、验证与更新};
+\node[stage] (S4) at (10.04,3.62) {\textbf{4. 撰写发布}\\报告模型与代码};
+\node[stage, text width=2.50cm] (S5) at (13.15,3.62) {\textbf{5. 评价与综述}\\批判性评价与合并};
+
+\draw[->, thick, oiInk] (S1) -- (S2);
+\draw[->, thick, oiInk] (S2) -- (S3);
+\draw[->, thick, oiInk] (S3) -- (S4);
+\draw[->, thick, oiInk] (S4) -- (S5);
+
+% 中轴 -> TRIPOD
+\draw[->, thin, oiBlue!85] (S1.north) -- (S1.north |- 0,4.68);
+\draw[->, thin, oiBlue!85] (S2.north) -- (S2.north |- 0,4.68);
+\draw[->, thin, oiBlue!85] (S3.north) -- (S3.north |- 0,4.68);
+\draw[->, thin, oiBlue!85] (S4.north) -- (S4.north |- 0,4.68);
+
+% 下方左：PROBAST
+\draw[draw=oiOrange, fill=oiOrange!5, rounded corners=3pt, semithick] (0,0.68) rectangle (9.88,2.78);
+\node[anchor=west, font=\sffamily\footnotesize\bfseries, text=oiOrange] at (0.20,2.46)
+  {PROBAST 偏倚风险评价（4 域 20 题）};
+\node[anchor=east, font=\sffamily\scriptsize, text=oiOrange!85!black] at (9.70,2.46)
+  {PROBAST+AI（第 33 章）};
+
+\node[pcard, text width=2.05cm] (P1) at (1.25,1.45)
+  {\textbf{域 1：研究对象}\\[2pt]对应 TRIPOD\\条目 4--5};
+\node[pcard, text width=2.05cm] (P2) at (3.63,1.45)
+  {\textbf{域 2：预测因子}\\[2pt]对应 TRIPOD\\条目 7};
+\node[pcard, text width=2.05cm] (P3) at (6.01,1.45)
+  {\textbf{域 3：结局}\\[2pt]对应 TRIPOD\\条目 6};
+\node[pcard, text width=2.24cm] (P4) at (8.48,1.45)
+  {\textbf{域 4：统计分析}\\[2pt]对应 TRIPOD\\条目 8--10, 14--16};
+
+% 下方右：CHARMS
+\draw[draw=oiGreen, fill=oiGreen!5, rounded corners=3pt, semithick] (10.22,0.68) rectangle (14.60,2.78);
+\node[anchor=west, font=\sffamily\footnotesize\bfseries, text=oiGreen] at (10.40,2.46)
+  {CHARMS 系统综述清单};
+\node[ccard, text width=3.88cm] (C1) at (12.41,1.45)
+  {\textbf{7 项综述问题界定}\\+\,\textbf{11 个提取与评价领域}\\[2pt]系统综述与 meta 分析（第 32 章）};
+
+% 中轴 -> PROBAST / CHARMS
+\draw[->, dashed, oiOrange] (S1.south) -- (S1.south |- 0,2.78);
+\draw[->, dashed, oiOrange] (S2.south) -- (S2.south |- 0,2.78);
+\draw[->, dashed, oiOrange] (S3.south) -- (S3.south |- 0,2.78);
+\draw[->, dashed, oiGreen] (S5.south) -- (S5.south |- 0,2.78);
+\draw[<->, dashed, oiInk!75] (9.88,1.45) -- (10.22,1.45);
+
+% 底部总结条
+\draw[draw=black!30, fill=black!3, rounded corners=2pt] (0,0.00) rectangle (14.6,0.50);
+\node[font=\sffamily\scriptsize, text=black!85] at (7.30,0.25)
+  {\textbf{核心区分}：TRIPOD 规范报告透明度，PROBAST 评价偏倚风险与适用性，CHARMS 指导系统综述提取；三者互补。};
+\end{tikzpicture}
+\end{center}
+中轴为预测模型研究的五个阶段，蓝、橙、绿三框分别为 TRIPOD、PROBAST 和 CHARMS。TRIPOD（22 条，表 24.2）覆盖设计到发表，规范方法与完整模型参数的透明披露；PROBAST 从研究对象、预测因子、结局与统计分析 4 个领域（20 题）评价偏倚风险与适用性，判断所需的信息来自按 TRIPOD 相应条目报告的内容；CHARMS（7 项综述界定加 11 个提取领域）用于系统综述的数据提取，常与 PROBAST 并用。透明报告不等于低偏倚风险，三者互补。系统综述与 CHARMS 详见本卷第 32 章，TRIPOD+AI 与 PROBAST+AI 详见第 33 章。
+\end{supfig}
+
+\begin{supnote}[透明报告（TRIPOD）不等于低偏倚风险（PROBAST）]
+报告规范与方法学质量是两个独立维度，如同临床流行病学中 CONSORT 清单与随机试验偏倚风险评价的关系：一项未设盲且失访 40\% 的试验，若按 CONSORT 如实报告全部细节，透明度很高，但证据仍属高偏倚风险。
+
+例如，某模型研究只有 35 例事件，对 40 个候选预测因子做单变量 $P < 0.10$ 初筛，删除 30\% 缺失病例做完整病例分析，连续预测因子按中位数二分化，且只报告表观 $c$ 统计量而不评校准。若论文将上述缺陷逐条如实写出，其 TRIPOD 报告完整度很高，但按 PROBAST 分析域可明确判为\textbf{高偏倚风险}。观察性因果研究报告规范 TARGET 与 ICH E9(R1) 见《因果推断》讲义卷三配套译读（PDF 第 88 页），预测与因果在变量选择目标上的区别见卷二 18.1 节（PDF 第 168 页）。
+\end{supnote}
+
+\subsection{数据集}
+
+全书考察了许多实例。其中部分案例研究的经验数据可从本书网站（\url{www.clinicalpredictionmodels.org}）获取（表 24.3）。下文将以简洁形式介绍这些案例研究：首先，如相关，列出研究关键文献的摘要；随后列出数据集的具体内容。这些数据集仅限教学用途；若打算以任何形式发表成果，研究者须联系原文献作者及本书作者。
+
+\begin{table}[htbp]
+\centering
+\caption{可在 \url{www.clinicalpredictionmodels.org} 获取数据集的案例研究汇总} % book: Table 24.3
+{\small
+\begin{tabular}{lp{4.6cm}p{6.6cm}}
+\toprule
+案例研究 & 特征 & 患者数（事件数）；预测因子数 \\
+\midrule
+GUSTO-I & 预测急性心肌梗死 30 天死亡率 & 原始数据：$n = 40,830$（2851）。西部地区 $n = 2,188$（135）；Sample4，$n = 785$（52）；Sample5，$n = 429$（24）；17 个预测因子 \\
+SMART & 预测再发心血管事件 & $n = 3873$（460）；26 个预测因子 \\
+睾丸癌 & 诊断残余肿块组织学（良性对其他，或分 3 类） & 开发集，$n = 544$（245 例良性）；验证集，$n = 273$（76 例良性）；6 个预测因子 \\
+腹主动脉瘤 & 预测择期手术围手术期死亡率 & $n = 238$（18）；7 个预测因子 \\
+创伤性脑损伤 & 预测 6 个月结局 & $n = 2159$；503 例死亡，851 例不良结局；14 个预测因子 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{supfig}{全书五个公开案例数据集的样本量、事件数与候选预测因子规模}
+\supgraphic[0.92]{S24-datasets.pdf}
+依据表 24.3--24.8 汇总全书五个案例（10 个子集与结局）：横轴为候选预测因子数 $p$，纵轴为事件数 $E$（对数刻度），气泡面积与 $\sqrt{N}$ 成正比，颜色区分结局类型；虚线标出 $\text{EPV} = 10, 20, 50$，灰区为 $\text{EPV} < 10$ 高过拟合风险区。腹主动脉瘤（AAA，$E = 18$，$p = 7$，EPV = 2.6）与 GUSTO-I 的 Sample5（$E = 24$，EPV = 1.4）、Sample4（$E = 52$，EPV = 3.1）落入高风险区，分别用于说明文献信息的利用、小样本逐步选择的危害和惩罚估计；睾丸癌验证集仅 76 例事件（开发集 245 例），呼应 24.2.1 节验证样本量不足的讨论；SMART（$E = 460$，$p = 26$）与 TBI（死亡 503 例、不良结局 851 例）用于说明生存结局、多重插补与有序结局；GUSTO-I 全集（$N = 40\,830$，$E = 2\,851$，EPV = 167.7）用于全书的大规模模拟。事件数与候选预测因子数之比是选择建模策略的主要依据。
+\end{supfig}
+
+\subsubsection{GUSTO-I 预测模型}
+
+关于 GUSTO-I 预测研究的关键论文由 Kerry Lee 发表于 Circulation（1995 年，见框 22.1）[329]。此外还有许多使用 GUSTO-I 数据的文献，其中包括 Rob Califf 提出的实用预测工具 [86]。本书公开了 GUSTO-I 数据集的若干小样本子集：\code{sample5} 包含 429 例患者，\code{sample4} 包含 785 例患者，西部地区样本包含 2188 例患者。各子集中的患者存在部分重叠，可通过匹配数据集中的 17 个预测因子及结局加以识别（表 24.4）。
+
+\begin{table}[htbp]
+\centering
+\caption{本书所考察的 GUSTO-I 试验各子样本数据说明。完整 GUSTO-I 试验共纳入 40,830 例患者，其中 2,851 例死亡} % book: Table 24.4
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllllll}
+\toprule
+变量名 & 说明（否/是编码为 0/1） & \makecell[l]{GUSTO-I\\2851/40830} & \makecell[l]{美国\\1565/23034} & \makecell[l]{西部地区\\135/2188} & \makecell[l]{Sample4\\52/785} & \makecell[l]{Sample5\\24/429} \\
+\midrule
+\code{AGE} & 年龄（岁，范围：19--110） & 61 & 61 & 60 & 62 & 60 \\
+\code{A65} & 年龄 $> 65$ 岁（0/1） & 40\% & 39\% & 38\% & 42\% & 37\% \\
+\code{SEX} & 性别（男 $= 0$，女 $= 1$） & 25\% & 27\% & 25\% & 26\% & 27\% \\
+\code{KILLIP} & 左心室功能指标（1--4 级） & 85/13/1/1\% & 87/11/1/1\% & 89/10/1/1\% & 78/19/3/0\% & 86/13/1/1\% \\
+\code{SHO} & 休克：Killip 3/4 级对 1/2 级（0/1） & 2\% & 2\% & 1\% & 3\% & 2\% \\
+\code{DIA} & 糖尿病（0/1） & 15\% & 17\% & 14\% & 11\% & 13\% \\
+\code{HYP} & 低血压：收缩压 $< 100$（0/1） & 8\% & 10\% & 10\% & 5\% & 11\% \\
+\code{HRT} & 心率：脉搏 $> 80$（“心动过速”，0/1） & 33\% & 34\% & 33\% & 27\% & 35\% \\
+\code{ANT} & 前壁梗死部位（0/1） & 39\% & 37\% & 37\% & 36\% & 36\% \\
+\code{PMI} & 曾患心肌梗死（0/1） & 16\% & 17\% & 17\% & 18\% & 15\% \\
+\code{HIG} & 高风险：\code{ANT} 或 \code{PMI}（0/1） & 49\% & 48\% & 49\% & 46\% & 47\% \\
+\code{HEI} & 身高（cm，范围：140--212） & 171 & 172 & 172 & 169 & 172 \\
+\code{WEI} & 体重（kg，范围：36--213） & 79 & 82 & 83 & 75 & 83 \\
+\code{SMK} & 吸烟（1 = 当前；2 = 曾吸；3 = 从不）\textsuperscript{译注} & 43/27/30\% & 43/28/29\% & 41/31/28\% & 33/39/28\% & 43/30/28\% \\
+\code{HTN} & 高血压病史（0/1） & 38\% & 43\% & 40\% & 38\% & 39\% \\
+\code{LIP} & 血脂：高胆固醇血症（0/1） & 34\% & 38\% & 40\% & 39\% & 35\% \\
+\code{PAN} & 曾患心绞痛（0/1） & 37\% & 35\% & 34\% & 38\% & 31\% \\
+\code{FAM} & 心肌梗死家族史（0/1） & 42\% & 49\% & 48\% & 41\% & 48\% \\
+\code{STE} & 心电图 ST 段抬高：导联数（范围：0--11） & 4.1 & 4.0 & 4.0 & 4.3 & 4.0 \\
+\code{ST4} & 心电图 ST 段抬高：$> 4$ 个导联（0/1） & 38\% & 37\% & 36\% & 41\% & 36\% \\
+\code{TTR} & 胸痛缓解时间 $> 1$ 小时（0/1） & 65\% & 66\% & 61\% & 50\% & 61\% \\
+\bottomrule
+\end{tabular}}
+\par\smallskip
+{\small\raggedright 译注：\code{SMK} 的编码原书作“1 = 从不，3 = 当前”，与表 22.3 和公开数据不符：编码 1 占 43\%，是当前吸烟者。\par}
+\end{table}
+
+依托 GUSTO-I 数据库已开展多项方法学研究。Ennis 等比较了多种现代学习方法，包括 logistic 回归、树模型、GAM 与 MARS 方法（见第 6 章）[153]。GUSTO-I 数据集在比较预测建模策略的各个方面同样发挥了重要作用 [536, 539, 540]。由于 GUSTO-I 样本量庞大，研究者可以划分出若干子样本用于开发模型，随后在数据集的其余独立部分上测试模型。这一做法已用于实证检验 logistic 回归建模的多个环节，例如预后模型中的预测因子选择及回归系数估计（图 24.1、24.2、24.3、24.4 和 24.5）[541--543, 547]。
+
+\subsubsection{SMART 案例研究}
+
+SMART（Second Manifestations of ARTerial disease）研究已在第 23 章详述 [512]。该分析遵循了第二部分的七步建模法，并附有 R 代码以复现所述分析。数据说明见表 24.5。
+
+\begin{table}[htbp]
+\centering
+\caption{SMART 研究数据集（$n = 3,873$）。主要结局为心血管事件，随访期间共有 460 例患者发生该事件（5 年累积发生率：14\%）} % book: Table 24.5
+{\small
+\begin{tabular}{lll}
+\toprule
+变量名 & 说明（编码：否/是编码为 0/1） & 开发集 460/3,873 \\
+\midrule
+\code{Tevent} & 至心血管事件的时间（天） & 1370 \\
+\code{Event} & 心血管事件（临床，0/1） & 460 \\
+\code{Sex} & 1 = 男性，2 = 女性 & 25\% \\
+\code{Age} & 年龄（岁） & 60 \\
+\code{Diabetes} & 曾患糖尿病（0/1） & 22\% \\
+\code{Cerebral} & 曾患脑血管病（0/1） & 30\% \\
+\code{Cardiac} & 曾患心血管病（0/1） & 56\% \\
+\code{AAA} & 曾患腹主动脉瘤（0/1） & 11\% \\
+\code{Periph} & 曾患外周血管病（0/1） & 24\% \\
+\code{Stenosis} & 双功超声示颈动脉狭窄 $\ge 50\%$（0/1） & 19\% \\
+\code{Systbp} & 收缩压（自动测量，mmHg） & 141 \\
+\code{Diastbp} & 舒张压（自动测量，mmHg） & 80 \\
+\code{Systh} & 收缩压（手动测量，mmHg） & 142 \\
+\code{Diasth} & 舒张压（手动测量，mmHg） & 82 \\
+\code{Length} & 身高（m） & 1.74 \\
+\code{Weight} & 体重（kg） & 81 \\
+\code{BMI} & 体质指数（kg/m\textsuperscript{2}） & 26.7 \\
+\code{Chol} & 胆固醇水平（mmol/L） & 5.2 \\
+\code{HDL} & 高密度脂蛋白胆固醇（mmol/L） & 1.2 \\
+\code{LDL} & 低密度脂蛋白胆固醇（mmol/L） & 3.1 \\
+\code{Trig} & 甘油三酯水平（mmol/L） & 1.9 \\
+\code{Homoc} & 同型半胱氨酸水平（$\mu\mathrm{mol/L}$） & 13.8 \\
+\code{Glut} & 谷氨酰胺（$\mu\mathrm{mol/L}$） & 6.3 \\
+\code{Creat} & 肌酐清除率（mL/min） & 98 \\
+\code{IMT} & 内膜中层厚度（mm） & 0.93 \\
+\code{Albumin} & 尿白蛋白：1 = 无；2 = 低；3 = 高 & 79\%/18\%/3\% \\
+\code{Smoking} & 吸烟状况：1 = 不吸烟；2 = 曾吸烟；3 = 当前吸烟 & 18\%/70\%/12\% \\
+\code{Packyrs} & 吸烟包年数 & 23 \\
+\code{Alcohol} & 饮酒状况：1 = 不饮酒；2 = 曾饮酒；3 = 当前饮酒 & 20\%/11\%/70\% \\
+\bottomrule
+\end{tabular}\par\smallskip
+{\raggedright 译注：\code{Cardiac} 在表 23.2 中指冠心病；\code{Glut} 应为空腹血糖（mmol/L），\code{Creat} 应为血清肌酐（$\mu$mol/L），见表 23.2 的译注。\par}}
+\end{table}
+
+\subsubsection{睾丸癌案例研究}
+
+面向临床医生的关键论文于 1995 年发表在 JCO 上 [551]，验证研究于 1998 年发表于同一期刊 [545]。部分方法学问题则在 2001 年发表于 \emph{Statistics in Medicine} 的论文中有所讨论（框 24.1，表 24.6）[566]。
+
+\begin{table}[htbp]
+\centering
+\caption{睾丸癌开发集（$n = 544$）与验证集（$n = 273$）说明。主要结局为化疗后切除标本的良性组织学，在两数据集中的发生率分别为 45\% 和 28\%} % book: Table 24.6
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+变量名 & 说明（编码：否/是编码为 0/1） & 开发集 245/544（45\%） & 验证集 76/273（28\%） \\
+\midrule
+\code{patkey} & 患者编号 & -- & -- \\
+\code{hosp} & 医疗机构编号 & -- & -- \\
+\code{orchyr} & 睾丸切除术年份（原发肿瘤手术切除） & 1985 & 1993 \\
+\code{histr3} & 切除标本组织学：1 = 坏死；2 = 畸胎瘤；3 = 存活癌细胞 & 45\%/42\%/13\% & 28\%/58\%/13\% \\
+\code{ter} & 原发肿瘤是否为畸胎瘤阴性？（0--1） & 46\% & 38\% \\
+\code{preafp} & 化疗前 AFP 是否正常？（0--1） & 34\% & 25\% \\
+\code{prehcg} & 化疗前 HCG 是否正常？（0--1） & 38\% & 27\% \\
+\code{lnldhst} & 化疗前标准化 LDH 的自然对数（LDH/当地正常值上限） & \makecell[l]{0.46\\（LDHst 2.0）} & NA \\
+\code{sqpost} & 化疗后肿块大小的平方根（原始肿块大小，单位 mm） & 5.1（33 mm） & 7.8（70 mm） \\
+\code{reduc10} & 肿块缩小比例（每 10\%）：\code{(pre-pos)/pre*10} & 4.5（$= 45\%$） & 1.4（$= 14\%$） \\
+\code{nec} & 切除标本坏死（0--1） & 45\% & 28\% \\
+\code{matter} & 非坏死时成熟畸胎瘤对癌（0--1） & 77\% & 82\% \\
+\code{dev} & 数据集划分：1 = 开发集（$n = 544$）；0 = 验证集（$n = 273$） & 1 & 0 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{bookbox}{24.1}{关于预测睾丸癌患者残余肿块组织学的方法学论文摘要 [566]}
+\textbf{睾丸癌残余肿块组织学：临床预测规则的开发与验证}
+
+Ewout W. Steyerberg, Yvonne Vergouwe, H. Jan Keizer, J. Dik F. Habbema（代表 ReHiT 研究组）
+
+转移性非精原细胞性睾丸癌患者完成化疗后，外科切除是公认的治疗手段，用于清除原转移灶的残留物，因为其中可能仍存在残余肿瘤（成熟畸胎瘤或存活癌细胞）。本文回顾了一项用于预测无残余肿瘤的 logistic 回归模型的开发与外部验证过程。
+
+研究利用了三类信息来源。首先，一项定量综述从 19 项已发表研究（996 例切除手术）中识别出 6 个有关预测因子 [554]。其次，开发数据集纳入了来自 6 个中心的 544 例患者个体数据 [551]，用于评估 5 个连续预测因子的预测关联，最终对其中的 2 个采用二分化处理，其余 3 个分别采用对数、平方根和线性变换。基于自助法过程，用收缩因子（0.95）缩减多重 logistic 回归系数，以改善校准。第三，验证数据集纳入了 172 例较近期接受治疗的患者 [545]。模型在开发样本与验证样本中均表现出恰当的校准和良好的区分度（ROC 曲线下面积分别为 0.83 和 0.82）。
+
+本研究表明，审慎的建模策略能够构建出恰当的预测模型。进一步研究模型效度有望推动其在临床实践中的应用。
+\end{bookbox}
+
+\subsubsection{腹主动脉瘤案例研究}
+
+Leiden 队列共纳入 246 例接受腹主动脉瘤择期手术的患者，其中 238 例纳入分析。相关结果详载于 Alexander de Mol van Otterloo 博士的博士学位论文（他目前在海牙担任外科医生）。基于 Leiden 数据与文献数据联合构建的预测模型于 1995 年发表（框 24.2，表 24.7）[555]，具体方法随后在另文中进一步阐述 [544]。
+
+\begin{table}[htbp]
+\centering
+\caption{主动脉瘤数据集（$n = 238$）。主要结局为手术死亡率，仅 18 例患者死亡（7.6\%）} % book: Table 24.7
+{\small
+\begin{tabular}{lll}
+\toprule
+变量名 & 说明（编码：否/是编码为 0/1） & 开发集 18/238（8\%） \\
+\midrule
+\code{Sex} & 女性（0/1） & 9\% \\
+\code{Age10} & 年龄（以 10 岁为单位） & 6.6（66 岁） \\
+\code{MI} & 心电图梗死表现（0/1） & 24\% \\
+\code{CHF} & 充血性心力衰竭（0/1） & 34\% \\
+\code{Ischemia} & 心电图缺血表现（0/1） & 35\% \\
+\code{Lung} & 肺部合并症（0/1） & 19\% \\
+\code{Renal} & 肾脏合并症（0/1） & 6\% \\
+\code{Status} & 围手术期死亡（0/1） & 8\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{bookbox}{24.2}{关于预测 AAA 围手术期死亡率的论文摘要 [555]}
+\textbf{择期腹主动脉瘤手术的围手术期死亡率：一项基于文献与个体患者数据的临床预测规则}
+
+Steyerberg EW, Kievit J, de Mol Van Otterloo JC, van Bockel JH, Eijkemans MJ, Habbema JD.
+
+\textbf{背景：}腹主动脉瘤手术属于大型血管外科手术，伴随相当高的（主要为心源性）死亡风险。
+
+\textbf{目的：}为估计择期手术的围手术期死亡率，我们基于若干公认的危险因素开发了一项临床预测规则，包括年龄、性别、心肌梗死病史、充血性心力衰竭、心电图缺血表现、肺功能损害与肾功能损害。
+
+\textbf{方法：}采用两类数据来源：（1）在荷兰莱顿大学医院（University Hospital Leiden）接受手术的 246 例患者的个体患者数据；（2）1980 至 1994 年间发表的文献研究。对 Leiden 数据分别采用单变量与多变量 logistic 回归分析；对文献数据采用 meta 分析技术加以合并。临床预测规则以文献合并比值比为基础，并结合 Leiden 数据的回归结果作适应性调整。
+
+\textbf{结果：}文献中作用最强的不良危险因素为充血性心力衰竭与心电图心肌缺血，其次为肾功能损害、心肌梗死病史、肺功能损害与女性。文献数据还表明，年龄每增加 10 岁，手术风险增至两倍以上。在 Leiden 数据中，多数多变量效应小于单变量效应，这可用各危险因素之间的正相关来解释。在临床预测规则中，心脏、肾脏与肺部合并症是最重要的危险因素，而年龄本身对死亡率的影响较为温和。
+
+\textbf{结论：}结合文献数据与个体患者数据，可以构建出易于应用的临床预测规则。由此得到的风险估计值有望为个体患者的临床决策提供参考。
+\end{bookbox}
+
+\subsubsection{创伤性脑损伤数据集}
+
+基于 Tirilazad 试验入组患者开展的预后研究详载于 Chantal Hukkelhoven 的博士学位论文。报告预后模型的论文发表于某神经外科期刊（框 24.3，表 24.8）[259]。随后，个体患者数据（IPD）meta 分析项目 IMPACT（见第 8 章，由 Andrew Maas 牵头）汇集了规模更为庞大的数据，并产出一系列侧重方法学的论文 [129, 242, 340, 342, 343, 357, 358, 398, 559]。
+
+\begin{table}[htbp]
+\centering
+\caption{创伤性脑损伤数据集（$n = 2159$）。患者来自国际与美国 Tirilazad 试验。主要结局为伤后 6 个月 Glasgow 结局量表评分（范围从 1 分死亡至 5 分恢复良好）} % book: Table 24.8
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+变量名 & 说明（编码：否/是编码为 0/1） & \makecell[l]{开发集\\$n = 2159$} \\
+\midrule
+\code{trial} & Tirilazad 国际试验（$n = 1118$）/美国试验（$n = 1041$） & -- \\
+\multirow{6}{*}{\code{d.gos}} & \multicolumn{2}{c}{6 个月时的 GOS} \\
+ & 1 = 死亡 & 23\% \\
+ & 2 = 植物状态 & 4\% \\
+ & 3 = 重度残疾 & 12\% \\
+ & 4 = 中度残疾 & 16\% \\
+ & 5 = 恢复良好 & 44\% \\
+\code{d.mort} & 6 个月死亡（0/1） & 23\% \\
+\code{d.unfav} & 6 个月不良结局（0/1） & 39\% \\
+\code{age} & 年龄（岁，中位数 [四分位距]） & 29 [21--42] \\
+\code{d.motor} & 入院运动评分（1--6，中位数） & 4 \\
+\code{d.pupil} & 瞳孔对光反应（1 = 双侧有反应 / 2 = 单侧有反应 / 3 = 双侧无反应） & 70\%/14\%/16\% \\
+\code{pupil.i} & 单一插补后的瞳孔对光反应（1/2/3） & 70\%/14\%/16\% \\
+\code{hypoxia} & 入院前/入院时低氧血症（0/1） & 22\% \\
+\code{hypotens} & 入院前/入院时低血压 & 19\% \\
+\code{ctclass} & Marshall CT 分级（1--6，中位数） & 2 \\
+\code{tsah} & CT 示 tSAH（0/1） & 46\% \\
+\code{edh} & CT 示 EDH（0/1） & 13\% \\
+\code{cisterns} & CT 示脑池受压（0 = 无 / 1 = 轻度受压 / 2 = 完全受压） & 57\%/26\%/10\% \\
+\code{shift} & CT 示中线移位 $> 5$ mm（0/1） & 18\% \\
+\code{glucose} & 入院血糖（mmol/l，中位数 [四分位距]） & 8.2 [6.7--10.4] \\
+\code{glucoset} & 截断后的血糖值（中位数 [四分位距]） & 8.2 [6.7--10.4] \\
+\code{ph} & pH（中位数 [四分位距]） & 7.4 [7.3--7.5] \\
+\code{sodium} & 血钠（mmol/l，中位数 [四分位距]） & 140 [137--142] \\
+\code{sodiumt} & 截断后的血钠值（中位数 [四分位距]） & 140 [137--142] \\
+\code{hb} & Hb（g/dl，中位数 [四分位距]） & 12.8 [10.9--14.3] \\
+\code{hbt} & 截断后的 Hb 值（中位数 [四分位距]） & 12.8 [10.9--14.3] \\
+\bottomrule
+\end{tabular}}
+\par\smallskip
+{\small\raggedright 注：* 以“\code{d.}”开头的变量表示“衍生变量”（derived）。译注：\code{hb} 和 \code{hbt} 的上四分位数原书印作 4.3，应为 14.3；\code{cisterns} 三类合计 93\%，其余可能为缺失。\par}
+\end{table}
+
+\begin{bookbox}{24.3}{关于预测创伤性脑损伤结局的论文摘要 [259]}
+\textbf{预测创伤性脑损伤后的结局：基于入院特征的预后评分开发与验证}
+
+Hukkelhoven CW, Steyerberg EW, Habbema JD, Farace E, Marmarou A, Murray GD, Marshall LF, Maas AI.
+
+早期预测创伤性脑损伤（TBI）后的结局具有多方面的重要意义，但尚无预后模型在不同场景下展现出经证实的可推广性。本研究的目标是开发并验证一类预后模型，利用入院时即可获取的信息估计重度或中度 TBI 患者伤后 6 个月的结局。为此，本研究评估了伤后 6 个月的死亡率及不良结局——即 Glasgow 结局量表（GOS）上的死亡、植物状态或重度残疾。
+
+研究采用来自两项多中心临床试验的 2269 例前瞻性收集患者数据，以 logistic 回归分析分别针对两项结局开发预后模型。模型纳入了七项预测特征：年龄、运动评分、瞳孔对光反应、低氧血症、低血压、CT 分级以及外伤性蛛网膜下腔出血。采用自助法技术对模型作内部验证，并利用来自欧洲（$n = 796$）与北美（$n = 746$）两项相对未加筛选的调查研究的前瞻性数据评估外部效度。我们以受试者工作特征曲线下面积（AUC）评价模型的区分能力（即区分不同结局患者的能力），并进一步评估校准（即预测结局与观测结局之间的一致性）。
+
+模型在开发人群中区分良好（AUC 为 0.78--0.80），在外部验证中甚至表现更佳（AUC 为 0.83--0.89）。校准表现则相对欠佳，北美调查中的外部效度较差（$P < 0.001$）；特别是预后不良患者的观测风险高于预测风险。研究还依据回归模型推导出评分表，以便于临床应用。
+
+利用基线特征构建的相对简单的预后模型，能够准确预测重度或中度 TBI 患者伤后 6 个月的结局。较高的区分能力表明，该模型有潜力按预后风险对患者分层。
+\end{bookbox}
+
+\subsection{结语}
+
+在这最后一章中，我们探讨了成功开展预测建模的若干关键要素。建模应当采用恰当的方法，例如避免在小数据集上以 0.05 的标准 $P$ 值作逐步选择，而宜采用 lasso 等惩罚方法。充足的样本量对于防止模型在验证时性能下降至关重要。与机器学习相比，在小数据集上开展合理建模需要充分利用领域专业知识。本章还讨论了报告规范与偏倚风险评价工具，并发现它们尚需实证依据的支撑，因为目前许多条目仅基于常识提出。
+
+本书公开了部分数据集，以帮助读者就书中所介绍的技术积累实践经验。如今已有大量其他医学数据集可用于预测建模训练，鼓励读者加以探索。数据共享倡议或将引领我们步入大数据时代；在这一背景下，传统统计模型以及机器学习、人工智能算法等更前沿的方法均有望发挥作用。对于本书正文、章末习题、网站实践练习及数据集实用性的任何意见与改进建议，作者均深表欢迎。
+
+\bookquestions
+\begin{enumerate}[label={},leftmargin=2.6em]
+  \item[24.1] \textbf{样本量的影响（图 24.1）}\recmark\quad 在图 24.1 中，随着样本量增大，验证区分能力（ROC 曲线下面积，即 $c$ 统计量）确实有所提高，但表观性能反而下降。
+  \begin{enumerate}[label=(\alph*)]
+    \item 为什么样本量增大反而导致表观性能降低？
+    \item 又为什么会使验证性能提高？
+    \item 如何估计验证性能？
+    \item 为什么采用极大似然（ML）估计的模型与采用基于自助法验证的收缩的模型具有完全相同的区分能力？
+  \end{enumerate}
+
+  \item[24.2] \textbf{预测因子数量与样本量的影响（图 24.3）}\recmark\quad 图 24.3 显示，考虑 17 个预测因子并未比考虑 8 个预测因子带来改善。
+  \begin{enumerate}[label=(\alph*)]
+    \item 为什么考虑更多预测因子反而没有提高区分能力？
+    \item 采用标准 ML 估计时，17 个或 8 个预测因子对应的线性预测子斜率（即校准斜率）是多少\footnote{译注：(b)、(c) 两问的校准斜率见图 24.4。}？
+    \item 采用收缩估计或惩罚估计时，17 个或 8 个预测因子对应的斜率又是多少？
+    \item 若手头数据集约有 50 例事件，且有 17 个候选预测因子可用，目标是构建用于个体患者预测的模型，你会怎么做？
+  \end{enumerate}
+\end{enumerate}
