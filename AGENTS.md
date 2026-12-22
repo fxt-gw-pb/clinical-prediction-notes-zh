@@ -20,7 +20,7 @@
 - 卷末附录依次是中英术语对照表、与原书的差异说明（勘误）、R 核心代码、原书参考文献、自测提示。
 - 英文原文：`src/Steyerberg/ch<章>/<字母>/text.md`，与 `sections/ch<章>_<字母>.tex` 一一对应；整书 epub 在 `../教材/`。
 - 与其他讲义的衔接：`common/跨讲义速查.md`。
-- GitHub 私有仓库：`fxt-gw-pb/clinical-prediction-notes-zh`，仓库根目录就是本目录。仓库只放译注笔记：`src/`（原书切片和原书数据）、`board/`、`STATUS.md`、`规划.md`、`common/prompts/`、`common/scripts/`、`common/逐章设计.md` 和编译中间文件都被 `.gitignore` 排除。修订讲义后要提交并推送。
+- GitHub 仓库（公开，用户有意）：`fxt-gw-pb/clinical-prediction-notes-zh`，仓库根目录就是本目录。仓库只放译注笔记：`src/`（原书切片和原书数据）、`board/`、`STATUS.md`、`规划.md`、`common/prompts/`、`common/scripts/`、`common/逐章设计.md` 和编译中间文件都被 `.gitignore` 排除。修订讲义后要提交并推送。
 
 ## 三、答疑时怎样快速定位
 
